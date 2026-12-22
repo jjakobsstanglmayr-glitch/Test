@@ -32,7 +32,7 @@ export function makeTextures(an) {
 const STAMP = /* glsl */`in vec2 uv;uniform sampler2D uPrev;uniform vec2 uC,uCp;uniform float uSz;uniform vec4 uSeg[6];uniform vec4 uPar[6];uniform int uNS;
 void main(){vec2 w=uC+(fract(uv-uC/uSz+.5)-.5)*uSz;vec2 a=abs(w-uCp);vec4 v=max(a.x,a.y)>uSz*.5?vec4(0):texelFetch(uPrev,ivec2(gl_FragCoord.xy),0);
  for(int i=0;i<uNS;i++){vec2 p=uSeg[i].xy,q=uSeg[i].zw-p;float t=clamp(dot(w-p,q)/max(dot(q,q),1e-6),0.,1.),d=length(w-p-q*t),r=uPar[i].x;
-  if(d>r*3.5)continue;float n=vnoise(w*9.)*.6+vnoise(w*23.)*.4;float x=d/r*(.82+.36*n);
+  if(d>r*3.5)continue;float n=vnoise(w*4.5)*.55+vnoise(w*10.)*.45;float x=d/r*(.82+.36*n);
   float c=uPar[i].y*(1.-smoothstep(.45,1.25,x));float s=dot(w-p,vec2(-q.y,q.x))*uPar[i].w;float b=uPar[i].z*exp(-pow((x-1.75)/.62,2.))*(.35+1.3*n)*(s>0.?1.5:.6);
   v.r=max(v.r*(1.-.0*b),c);v.g=max(v.g*(1.-smoothstep(1.2,.6,x)),b);v.b=max(v.b,smoothstep(2.6,.4,x));}
  O=v;}`;
@@ -53,7 +53,10 @@ export class Tracks {
 /* ---------- clipmap ---------- */
 const TRK = /* glsl */`uniform sampler2D uTr;uniform vec4 uTrP;uniform sampler2D uTf;uniform vec4 uTfP;
 float trackFade(vec2 p,vec4 q){vec2 a=abs(p-q.xy)/q.z;return q.w*(1.-smoothstep(.42,.49,max(a.x,a.y)));}
-float trackH(vec2 p){float f=trackFade(p,uTrP);if(f<=0.)return 0.;vec4 t=textureLod(uTr,p/uTrP.z,0.);return f*(t.g-t.r);}`;
+// cubic lookup, so grooves have round walls instead of steps
+vec4 trk(vec2 p){float n=float(textureSize(uTr,0).x);vec2 q=p/uTrP.z*n-.5,i=floor(q),f=q-i,g=1.-f;vec2 w0=g*g*g/6.,w1=(3.*f*f*f-6.*f*f+4.)/6.,w3=f*f*f/6.,w2=1.-w0-w1-w3,a=w0+w1,b=w2+w3,A=(i-.5+w1/a)/n,B=(i+1.5+w3/b)/n;
+ return a.y*(a.x*textureLod(uTr,A,0.)+b.x*textureLod(uTr,vec2(B.x,A.y),0.))+b.y*(a.x*textureLod(uTr,vec2(A.x,B.y),0.)+b.x*textureLod(uTr,B,0.));}
+float trackH(vec2 p){float f=trackFade(p,uTrP);if(f<=0.)return 0.;vec4 t=trk(p);return f*(t.g-t.r);}`;
 const VS = /* glsl */`in vec2 position;uniform vec3 uL;uniform float uN2;out vec3 P;out vec2 X;${TRK}
 void main(){vec2 w=uL.xy+position*uL.z;vec2 a=abs(w-uCam.xz)/(uN2*uL.z);float k=clamp((max(a.x,a.y)-.68)/.22,0.,1.);
  w-=mod(position,2.)*uL.z*k;vec2 b=baseH(w);float d=length(vec3(w.x,b.x,w.y)-uCam),h=b.x;
@@ -62,8 +65,8 @@ void main(){vec2 w=uL.xy+position*uL.z;vec2 a=abs(w-uCam.xz)/(uN2*uL.z);float k=
 const FS = /* glsl */`in vec3 P;in vec2 X;uniform sampler2D uMicro,uRock;${TRK}
 vec3 rnm(vec2 a){return vec3(a.x,0.,a.y);}
 vec2 mic(vec2 p){return texture(uMicro,p).xy*2.-1.;}
-float glint(vec2 p,vec3 n,vec3 h,float px){float o=0.;float l=max(0.,log2(px*230.)),fl=floor(l);
- for(int k=0;k<2;k++){float s=230./exp2(fl+float(k));vec2 q=p*s;ivec2 c=ivec2(floor(q));vec2 f=q-floor(q);
+float glint(vec2 p,vec3 n,vec3 h,float px){float o=0.;float l=max(0.,log2(px*95.)),fl=floor(l);
+ for(int k=0;k<2;k++){float s=95./exp2(fl+float(k));vec2 q=p*s;ivec2 c=ivec2(floor(q));vec2 f=q-floor(q);
   float a=hash(c),b=hash(c+ivec2(311,17)),e=hash(c+ivec2(7,933));vec3 m=normalize(n+vec3(a-.5,(e-.5)*.5,b-.5)*1.5);
   float r=length(f-.25-.5*vec2(b,e));float g=pow(max(dot(m,h),0.),1400.)*smoothstep(.34,.08,r);o+=g*(k==0?1.-(l-fl):l-fl);}return o;}
 // little snowballs and crumbs that rolled out of the surface; xy = slope, z = occlusion
@@ -76,7 +79,7 @@ void main(){vec3 V=uCam-P;float D=length(V);V/=D;vec4 nt=texture(uN,(X/4.+.5)/20
  vec2 g=-N.xz/N.y;float px=D*.0011/max(.12,abs(dot(V,N)));
  if(D<600.){float e=.14+D*.004,c=detailH(X,snow),f=1.-smoothstep(380.,600.,D);g+=f*vec2(detailH(X+vec2(e,0),snow)-c,detailH(X+vec2(0,e),snow)-c)/e;}
  float churn=0.,carve=0.,berm=0.;float tf=trackFade(X,uTrP);
- if(tf>0.){float e=uTrP.z/float(textureSize(uTr,0).x);e=max(e,px*.7);vec4 t=textureLod(uTr,X/uTrP.z,0.);
+ if(tf>0.){float e=uTrP.z/float(textureSize(uTr,0).x);e=max(e,px*.7);vec4 t=trk(X);
   g+=vec2(trackH(X+vec2(e,0))-trackH(X-vec2(e,0)),trackH(X+vec2(0,e))-trackH(X-vec2(0,e)))/(2.*e);churn=t.b*tf;carve=t.r*tf;berm=t.g*tf;}
  float ff=trackFade(X,uTfP)*(1.-tf);if(ff>0.)carve=max(carve,.75*ff*texture(uTf,X/uTfP.z).r);
  vec3 Ng=normalize(vec3(-g.x,1.,-g.y));
@@ -90,7 +93,7 @@ void main(){vec3 V=uCam-P;float D=length(V);V/=D;vec4 nt=texture(uN,(X/4.+.5)/20
  m+=(t0.xy*2.-1.)*f0*.30+(t1.xy*2.-1.)*f1*.40*r1+(t2.xy*2.-1.)*f2*.46*r2+(t3.xy*2.-1.)*f3*.44*r1+mic(r2*X*.009)*.36*r2;
  float cav=1.-f1*.13*smoothstep(.62,.34,t1.z)-f2*.10*smoothstep(.62,.36,t2.z)-f3*.06*smoothstep(.62,.36,t3.z)-f0*.08*smoothstep(.62,.36,t0.z);
  float wind=smoothstep(.50,.74,vnoise(X/37.)*.65+vnoise(X/11.)*.35)*(1.-carve*4.)*step(D,260.);if(wind>.01){float e=.05+px,c=ridge(X);vec2 gr=vec2(ridge(X+vec2(e,0))-c,ridge(X+vec2(0,e))-c)/e;m-=gr*.12*wind*exp(-px*2.2);cav-=.05*wind*(1.-c)*f2;}
- if(D<32.){float den=.004+.05*smoothstep(.62,.85,vnoise(X/7.))+.50*churn,k=1.-smoothstep(18.,32.,D);vec3 a=crumbs(X,5.3,den*.5)*exp(-px*20.),b=crumbs(r1*X,9.,den)*f1,c=crumbs(r2*X,27.,den*1.3)*f0;m+=k*(a.xy+b.xy*r1+c.xy*r2);cav*=1.-k*min(.4,.6*(a.z+b.z+c.z));}
+ if(D<32.){float den=.004+.05*smoothstep(.62,.85,vnoise(X/7.))+.50*churn,k=1.-smoothstep(18.,32.,D);vec3 a=crumbs(X,5.3,den*.5)*exp(-px*20.),b=crumbs(r1*X,9.,den)*exp(-px*70.),c=crumbs(r2*X,27.,den*1.3)*exp(-px*300.);m+=k*(a.xy+b.xy*r1+c.xy*r2);cav*=1.-k*min(.4,.6*(a.z+b.z+c.z));}
  m+=churn*f1*(texture(uRock,X*2.3).xy*2.-1.)*1.0;
  vec3 n=normalize(Ng+rnm(m)*.62);
  float nl=dot(n,L),wl=max(0.,(nl+.08)/1.08);
@@ -106,7 +109,7 @@ void main(){vec3 V=uCam-P;float D=length(V);V/=D;vec4 nt=texture(uN,(X/4.+.5)/20
  float sp=(ggx(nh,.34)*.55+ggx(nh,.62)*.45)*fr*max(nl,0.)/(4.*max(nv,.12)*max(nl,.12)*1.);
  col+=uSunC*vis*min(sp,1.6)*.8;
  float fw=pow(max(dot(-V,L),0.),6.);col+=E*fw*.35*pow(1.-nv,3.)*max(nl,0.);
- if(D<90.)col+=uSunC*vis*glint(X,n,H,px)*(5.+20.*fw)*(1.-smoothstep(45.,90.,D))*step(0.,nl);
+ if(D<90.)col+=uSunC*vis*glint(X,n,H,px)*(3.4+15.*fw)*(1.-smoothstep(45.,90.,D))*step(0.,nl);
  // rock
  if(rk>.004){vec3 a=pow(abs(N0),vec3(4));a/=a.x+a.y+a.z;vec3 q=P*.085;float lodk=exp(-px*.6);
   vec3 t1=texture(uRock,q.zy).xyz,t2=texture(uRock,q.xz).xyz,t3=texture(uRock,q.xy).xyz;vec3 u1=texture(uRock,q.zy*6.1).xyz,u3=texture(uRock,q.xy*6.1).xyz;

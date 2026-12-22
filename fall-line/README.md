@@ -17,6 +17,7 @@ It needs WebGL 2 and a real GPU. Use Low graphics on phones and laptops with int
 | `js/player.js` | Riding, rails, air, wingsuit, landings, scoring |
 | `js/rider.js` | IK rider, gear, wingsuit fabric, grab list (`GRABS`), body language (`steez`), outfits (`FITS`) |
 | `js/fx.js` | Powder, avalanches, clouds, post-processing |
+| `js/pace.js` | Adapts the drawing resolution to the frame rate |
 | `js/main.js` | Camera, input, menus, race lines, frame loop |
 
 The mountain and the rider are generated, not downloaded:
