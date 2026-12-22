@@ -1,0 +1,6 @@
+{
+  "name": "Nachtsemester", "short_name": "Nachtsemester", "lang": "de",
+  "start_url": "/", "display": "standalone", "orientation": "portrait",
+  "background_color": "#0b1a2b", "theme_color": "#0b1a2b",
+  "icons": [{ "src": "/symbol.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

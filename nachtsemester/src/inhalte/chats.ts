@@ -1,0 +1,25 @@
+import type { KiEreignis } from '../logik/typen'
+type Thema = { text: string; optionen: [string, string, number][] }
+
+/** Feste Gespräche für die App "Aufwind": Antwort, Reaktion, Nähe. */
+const THEMEN: Thema[] = [
+  { text: 'Hallo! Ich habe drei Anfänge geschrieben und alle gelöscht. Das hier ist der vierte.', optionen: [['Der vierte ist sehr gut geworden.', 'Puh. Den fünften hätte es auch noch gegeben.', 5], ['Ich will die ersten drei sehen!', 'Nur gegen etwas Peinliches von dir.', 6], ['Hallo.', 'Oh. Kurz und bündig. Gut. Hallo.', 1]] },
+  { text: 'Wichtige Frage: Welches Wetter wärst du?', optionen: [['Nieselregen. Unterschätzt.', 'Endlich jemand, der es zugibt.', 5], ['Gewitter, aber pünktlich.', 'Ich stelle schon mal die Blumen raus.', 5], ['Kommt darauf an, wer fragt.', 'Ausweichend. Also Nebel.', 4]] },
+  { text: 'Hier unten in Unterwind riecht es gerade nach Zimt. Bei dir da oben?', optionen: [['Nach nassem Pullover und Ehrgeiz.', 'Das wird kein Parfüm, aber ich kann es mir vorstellen.', 5], ['Bring mir Zimt mit!', 'Notiert. Ganz oben auf der Liste.', 5], ['Hab Schnupfen.', 'Gute Besserung! Ich rieche für dich mit.', 3]] },
+  { text: 'Ich habe heute etwas sehr Dummes gemacht. Fragst du, was?', optionen: [['Was hast du gemacht?', 'Einer Möwe meinen Namen gesagt. Sie ruft ihn jetzt.', 6], ['Ich war zuerst dran: Ich hab heute im Hörsaal geschnarcht.', 'Okay, du gewinnst. Knapp.', 7], ['Lieber nicht.', 'Schade. Es war eine gute Geschichte.', -2]] },
+  { text: 'Was machst du, wenn du nicht schlafen kannst?', optionen: [['Dem Wolkenmeer zuhören.', 'Ich auch. Manchmal klingt es, als würde unten jemand abspülen.', 6], ['Lernen. Leider.', 'Du arme Seele. Ich schicke dir ein gedachtes Kissen.', 4], ['Dir schreiben, ab jetzt.', 'Dann hoffe ich fast, dass du schlecht schläfst. Nur ein bisschen.', 6]] },
+  { text: 'Auf einer Skala von Pfütze bis Ozean: Wie war dein Tag?', optionen: [['Pfütze. Mit Gummistiefeln.', 'Das sind die besten Pfützen.', 5], ['Ozean. Mit Haien.', 'Soll ich kommen? Ich habe ein Paddel.', 6], ['Trocken.', 'Verstehe. Ich lasse dir ein Glas Wasser da.', 2]] },
+  { text: 'Ich sammle Lieblingswörter. Meins ist „Übermorgen“. Und deins?', optionen: [['„Trotzdem“.', 'Oh. Das ist besser als meins. Darf ich es behalten?', 7], ['„Pfannkuchen“.', 'Ein Mensch mit Prioritäten!', 5], ['Ich mag Zahlen lieber.', 'Dann eben 14. 14 ist hübsch.', 3]] },
+  { text: 'Sei ehrlich: Hast du mein Profil zu Ende gelesen?', optionen: [['Zweimal. Einmal davon laut.', 'Jetzt muss ich es selbst noch mal lesen. Ist es peinlich?', 6], ['Bis zur Hälfte, dann kam ein Blitz.', 'Die beste Ausrede, die ich je gehört habe.', 5], ['Welches Profil?', 'Autsch. Aber ehrlich.', -1]] },
+  { text: 'Gestern habe ich ein Haus mit rundem Fenster gesehen und an dich gedacht. Weiß auch nicht, warum.', optionen: [['Runde Fenster sind ein Kompliment.', 'Dann habe ich es richtig gemacht.', 7], ['Weil ich auch rund bin?', 'Weil man gern hindurchschauen würde. Jetzt habe ich es gesagt.', 6], ['Komisch.', 'Ja. Ein bisschen. Vergiss es.', -3]] },
+  { text: 'Wenn wir uns treffen: laut oder leise?', optionen: [['Leise. Mit Aussicht.', 'Ich kenne da eine Mauer.', 6], ['Laut. Mit Musik.', 'Ich warne dich: Ich tanze wie ein Regenschirm.', 6], ['Erst leise, dann laut.', 'Du denkst in Wetterlagen. Gefällt mir.', 7]] },
+  { text: 'Kannst du eigentlich kochen? Reine Neugier. Vielleicht auch Hunger.', optionen: [['Ich kann einen Teekessel sehr gut ansehen.', 'Dann koche ich, und du siehst zu. Abgemacht.', 6], ['Mein Eintopf hat eine eigene Meinung.', 'Ich diskutiere gern beim Essen.', 6], ['Nein, und ich will nicht drüber reden.', 'Da steckt eine Geschichte dahinter. Ich warte.', 3]] },
+  { text: 'Heute hatte ich einen schlechten Tag. Schreib mir irgendwas.', optionen: [['Irgendwo schläft gerade ein Otter und hält Händchen.', 'Danke. Genau das habe ich gebraucht.', 8], ['Erzähl. Ich habe Zeit.', 'Es ist nur vieles auf einmal. Aber jetzt ist es schon weniger.', 9], ['Kopf hoch!', 'Mhm. Danke.', 1]] },
+  { text: 'Ich glaube, ich habe dich heute von weitem gesehen. Du hast mit einer Wolke geschimpft.', optionen: [['Sie hat angefangen.', 'Ich war auf deiner Seite. Die Wolke wirkte arrogant.', 6], ['Warum hast du nicht gewinkt?', 'Habe ich. Die Wolke hat zurückgewinkt.', 6], ['Das war jemand anderes.', 'Die Person hatte deinen Mantel, deine Haare und deine Wut.', 4]] },
+  { text: 'Was willst du eigentlich wirklich, wenn das alles vorbei ist?', optionen: [['Ein Fenster, durch das man weit schauen kann.', 'Das ist wenig und sehr viel.', 7], ['Ich weiß es noch nicht.', 'Gut. Dann muss ich nicht so tun, als wüsste ich es.', 6], ['Reich und berühmt sein.', 'Erinnere dich an mich. Ich nehme den Balkon.', 4]] },
+]
+export const ANZAHL_THEMEN = THEMEN.length
+export function thema(n: number, figur: string, name: string): KiEreignis {
+  const t = THEMEN[n]
+  return { titel: name, text: t.text, figur, optionen: t.optionen.map(([text, ergebnis, naehe]) => ({ text, ergebnis, naehe, werte: { laune: naehe > 0 ? 2 : -1 } })) }
+}

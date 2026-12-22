@@ -1,0 +1,36 @@
+{
+  "name": "nachtsemester",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lebenssimulation an einer Universität für Wettermagie",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "vite",
+    "dev:handy": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "start": "vite build && tsx server/index.ts",
+    "start:handy": "vite build && tsx server/index.ts --netz",
+    "test": "vitest run",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource/alegreya-sans": "^5.3.1",
+    "@fontsource/young-serif": "^5.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.16",
+    "vite": "^8.4.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
