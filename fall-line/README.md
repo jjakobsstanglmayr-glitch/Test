@@ -18,7 +18,8 @@ It needs WebGL 2 and a real GPU. Use Low graphics on phones and laptops with int
 | `js/rider.js` | IK rider, gear, wingsuit fabric, grab list (`GRABS`), body language (`steez`), outfits (`FITS`) |
 | `js/fx.js` | Powder, avalanches, sky, temporal smoothing, post-processing |
 | `js/scenery.js` | Trapper cabins, summit cairns, birds, rock towers |
-| `js/duel.js` | Head to head: key maps, gamepads, computer rival, contact between riders |
+| `js/duel.js` | Head to head: key maps, gamepads, computer rival and its `LEVELS`, contact between riders |
+| `js/map.js` | Course map with relief, route, gates and riders |
 | `js/pace.js` | Adapts the drawing resolution to the frame rate |
 | `js/main.js` | Camera, input, menus, race lines, frame loop |
 

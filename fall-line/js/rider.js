@@ -25,6 +25,8 @@ void main(){Q=position;AM=am;mat4 m=uB[int(bi.x)]*bw.x+uB[int(bi.y)]*bw.y+uB[int
  vec4 w=m*vec4(q,1);P=w.xyz;Nn=mat3(m)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const FAB = /* glsl */`
 uniform float uMe;
+// the other rider thins out where they would stand between this view's camera and its own rider
+void veil(vec3 P){if(uMe<.5)return;float dc=length(P-uCam),k=smoothstep(.8,1.9,dc);if(uEye.w>.5){vec3 e=uEye.xyz-uCam;float Lr=max(length(e),.01),t=dot(P-uCam,e/Lr),r=length(P-uCam-e/Lr*t);k=min(k,max(smoothstep(.45,1.1,r/max(.4,.3+t/Lr)),smoothstep(Lr-1.1,Lr-.35,t)));}if(k<.06+.92*ign(gl_FragCoord.xy))discard;}
 vec3 surf(vec3 al,vec3 n,vec3 P,float rough,float f0,float ao,float sheen){vec3 V=normalize(uCam-P),L=uSun,H=normalize(L+V);float v=sunVis(P,n),nl=max(dot(n,L),0.),nv=max(dot(n,V),.03);
  float F=f0+(1.-f0)*pow(1.-max(dot(H,V),0.),5.);vec3 d=al*(uSunC*v*(nl*.92+.08*max(0.,.4+dot(n,L)))/PI+ambient(n,ao));
  float a=rough*rough;vec3 s=uSunC*v*nl*ggx(max(dot(n,H),0.),a)*F/(4.*max(nl*nv,.04));vec3 R=reflect(-V,n);float fe=f0+(max(1.-rough,f0)-f0)*pow(1.-nv,5.);
@@ -33,7 +35,7 @@ const MATF = /* glsl */`in vec3 P,Nn,Q;in vec2 AM;uniform vec3 cJ,cJ2,cP;uniform
 float h3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);ivec2 a=ivec2(i.xy)+ivec2(i.z*57.,i.z*113.),z=ivec2(57,113);vec2 X=vec2(0,1);
  return mix(mix(mix(hash(a),hash(a+ivec2(1,0)),f.x),mix(hash(a+ivec2(0,1)),hash(a+1),f.x),f.y),mix(mix(hash(a+z),hash(a+z+ivec2(1,0)),f.x),mix(hash(a+z+ivec2(0,1)),hash(a+z+1),f.x),f.y),f.z);}
 float box(vec2 p,vec2 c,vec2 h){vec2 d=abs(p-c)-h;return max(d.x,d.y);}
-void main(){vec3 n=normalize(Nn);float ao=AM.x;int m=int(AM.y+.5);if((m==4&&uHat>.5)||(m==9&&uHat<.5)||(m==0&&Q.y<.843+.014*cos(Q.x*9.)&&abs(Q.x)<.3))discard; // open hem
+void main(){veil(P);vec3 n=normalize(Nn);float ao=AM.x;int m=int(AM.y+.5);if((m==4&&uHat>.5)||(m==9&&uHat<.5)||(m==0&&Q.y<.843+.014*cos(Q.x*9.)&&abs(Q.x)<.3))discard; // open hem
 
  if(uHide>.5){if(m>=4||(uHide>1.5&&(m==0||m==2)&&Q.x*(2.5-uHide)>0.)||(m==0&&(abs(Q.x)<.235||length(P-uCam)<.20))||(m==1&&Q.y>.98))discard;if(!gl_FrontFacing){O=vec4(cJ*.30*ambient(-n,.7),0);return;}}else if(!gl_FrontFacing)discard;vec3 a=vec3(.05);float r=.7,f=.04,sh=.3;float w=fwidth(Q.x)+fwidth(Q.y)+.0005;
  float wv=sin((Q.x+Q.y)*2600.)*sin((Q.y-Q.x+Q.z)*2600.)*exp(-w*900.);
@@ -66,7 +68,7 @@ void main(){vec3 n=normalize(Nn);float ao=AM.x;int m=int(AM.y+.5);if((m==4&&uHat
  O=vec4(atmos(surf(a,n,P,r,f,ao,sh),P),uMe);}`;
 const GV = /* glsl */`in vec3 position,normal;uniform mat4 uM;uniform float uBend;out vec3 P,Nn,Q;void main(){Q=position;vec3 q=position;q.y+=uBend*q.z*q.z;vec4 w=uM*vec4(q,1);P=w.xyz;Nn=normalize(mat3(uM)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
 const GF = /* glsl */`in vec3 P,Nn,Q;uniform int uKind;uniform vec3 cJ,cJ2;uniform float uL;${FAB}
-void main(){vec3 n=normalize(Nn);vec3 a=vec3(.03);float r=.35,f=.05;
+void main(){veil(P);vec3 n=normalize(Nn);vec3 a=vec3(.03);float r=.35,f=.05;
  if(uKind<2){float z=Q.z/uL,w=fwidth(Q.x)+fwidth(Q.z);bool top=Q.y>.004&&uKind<2;
   if(top){float s=sin(z*7.+Q.x*(uKind==1?9.:16.)+1.3*sin(z*5.));a=mix(vec3(.80,.79,.75),cJ,smoothstep(-w*6.,w*6.,s-.15));a=mix(a,vec3(.03),smoothstep(-w*6.,w*6.,s-.72));a=mix(a,cJ2,smoothstep(w*6.,-w*6.,s+.80));}
   else{a=mix(vec3(.04),cJ,smoothstep(.0,.02,sin(z*11.)*.5));r=.25;}
@@ -76,7 +78,7 @@ void main(){vec3 n=normalize(Nn);vec3 a=vec3(.03);float r=.35,f=.05;
  O=vec4(atmos(surf(a,n,P,r,f,1.,0.),P),uMe);}`;
 const WV = /* glsl */`in vec3 position,normal;in vec2 uv;out vec3 P,Nn;out vec2 U;void main(){P=position;Nn=normal;U=uv;gl_Position=projectionMatrix*viewMatrix*vec4(P,1);}`;
 const WF = /* glsl */`in vec3 P,Nn;in vec2 U;uniform vec3 cJ,cJ2;${FAB}
-void main(){vec3 n=normalize(Nn);if(!gl_FrontFacing)n=-n;float w=fwidth(U.x)+fwidth(U.y);float rib=abs(fract(U.y*6.)-.5);vec3 a=mix(cJ,vec3(.75,.74,.71),smoothstep(-w,w,U.x-.62+.25*U.y));a=mix(a,vec3(.03),smoothstep(-w,w,U.x-.95));a*=1.-.35*smoothstep(.03+w*3.,.0,.5-rib);
+void main(){veil(P);vec3 n=normalize(Nn);if(!gl_FrontFacing)n=-n;float w=fwidth(U.x)+fwidth(U.y);float rib=abs(fract(U.y*6.)-.5);vec3 a=mix(cJ,vec3(.75,.74,.71),smoothstep(-w,w,U.x-.62+.25*U.y));a=mix(a,vec3(.03),smoothstep(-w,w,U.x-.95));a*=1.-.35*smoothstep(.03+w*3.,.0,.5-rib);
  n=normalize(n+vec3(0,.10*sin(U.y*37.7),0));vec3 V=normalize(uCam-P);vec3 c=surf(a,n,P,.5,.04,.9,.3);float tr=max(dot(-n,uSun),0.);c+=a*uSunC*tr*.10*sunVis(P,-n);O=vec4(atmos(c,P),uMe);}`;
 
 function plank(L, wt, ww, tip, tail, th) {           // sidecut, rocker, rounded tips, solid edges

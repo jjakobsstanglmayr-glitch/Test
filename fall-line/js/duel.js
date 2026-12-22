@@ -11,11 +11,18 @@ export function readPad(gp, was) {
   if (!gp) return null; const d = v => Math.abs(v || 0) < .16 ? 0 : v, b = gp.buttons.map(q => q.pressed), hit = k => b[k] && !was[k];
   return { b, x: -d(gp.axes[0]), y: -d(gp.axes[1]), jump: b[0], b1: b[1], L: b[6], R: b[7], ck: (b[4] ? 1 : 0) - (b[5] ? 1 : 0), ski: hit(14), board: hit(15), view: hit(3), sw: hit(2), back: hit(8), menu: hit(9) };
 }
-/** the computer rival: aims for the next gate, looks out for trees, rides a little harder when behind */
-export function rival(pl, gate, near, gap, t, woods) {
+/** speed in m/s on open slopes and in the woods; band = how much it waits for you or chases you; tidy = how cleanly it steers */
+export const LEVELS = {
+  easy: { n: 'Easy', v: 15.5, w: 12, band: 3, tidy: .55 },
+  medium: { n: 'Medium', v: 20, w: 15, band: 2.5, tidy: .8 },
+  hard: { n: 'Hard', v: 24.5, w: 18.5, band: 1.6, tidy: 1 },
+  pro: { n: 'Pro', v: 31, w: 23, band: 0, tidy: 1.15 },
+};
+/** the computer rival: aims for the next gate, looks out for trees, and rides at the pace of its level */
+export function rival(pl, gate, near, gap, t, woods, lv) {
   if (!gate) return { x: 0, y: -.6, cork: 0 }; const h = pl.h, dx = gate.x - pl.pos.x, dz = gate.z - pl.pos.z; let a = Math.atan2(h.z * dx - h.x * dz, h.x * dx + h.z * dz) * 2.2, dodge = 0;
   for (const o of near) { const ox = o[0] - pl.pos.x, oz = o[2] - pl.pos.z, f = ox * h.x + oz * h.z, s = ox * h.z - oz * h.x, w = o[3] + 1.9; if (f > 0 && f < 24 && Math.abs(s) < w) dodge += (s > 0 ? -1 : 1) * (1 - f / 24) * (1.3 - Math.abs(s) / w) * 2.6; }
-  const lim = (woods ? 17 : 22.5) + clamp(gap * .05, -2.5, 4), sp = pl.vel.length(), I = { x: clamp(a + dodge + .12 * Math.sin(t * .9), -1, 1), y: sp > lim + 1.5 ? -.55 : sp < lim - 2 ? .6 : 0, cork: 0 };
+  const wob = (1 - Math.min(1, lv.tidy)) * .5 * Math.sin(t * .7) * Math.sin(t * .31 + 1), lim = (woods ? lv.w : lv.v) + clamp(gap * .03, -1, 1) * lv.band, sp = pl.vel.length(), I = { x: clamp(a * lv.tidy + dodge + wob, -1, 1), y: sp > lim + 1.5 ? -.55 : sp < lim - 2 ? .6 : 0, cork: 0 };
   if (pl.air) { I.y = 0; I.x = 0; if (pl.airT > .2 && pl.t2g > .55) { I.grab = pl.pos.x % 2 > 1 ? 'L' : 'X'; I.gdir = 'n'; } } return I;
 }
 /** solid riders: push apart, trade some speed; true when they touched hard enough to feel */
