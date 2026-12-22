@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { FARBE } from '../../daten/farben';
 import type { Bauplatz } from '../bauplatz';
+import { spitzbogen } from '../bogen';
 import { wand, type Oeffnung } from '../wand';
 import { bank, bogentuer, topfpflanze, tueroeffnung } from './gemeinsam';
 import { BODEN, GANG as G, SAAL } from './masse';
 
-const fenster = (mitte: number): Oeffnung => ({ mitte, breite: 1.7, unten: 1.15, oben: 3.1, art: 'fenster', bogen: true });
+const fenster = (mitte: number): Oeffnung => ({ mitte, breite: 1.7, unten: 1.15, oben: 3.75, art: 'fenster', bogen: true });
 
-/** Der Flur zwischen Kielsaal, Hof und Großem Turm. */
-export function baueMuschelgang(p: Bauplatz): void {
+/** Der Flur zwischen Klangsaal, Hof und Großem Turm. */
+export function baueRunengang(p: Bauplatz): void {
   const b = p.innen;
   const lang = { achse: 'x' as const, von: G.west, bis: G.ost, unten: -0.6, oben: G.traufe + 0.4, dicke: G.dicke, sockel: BODEN + 0.6 + 0.85 };
   wand(p, { ...lang, fest: G.sued, innenSeite: -1, oeffnungen: [fenster(-19.5), fenster(-14.5), fenster(-9.5), fenster(-4.6), tueroeffnung(0), fenster(4.6), fenster(9.5), fenster(14.5), fenster(19.5)] });
@@ -19,17 +20,13 @@ export function baueMuschelgang(p: Bauplatz): void {
   bogentuer(p, G.west, G.mitteZ, 'z', 'tuer_west');
 
   // Stirnseiten unter dem Gewölbe
-  const stirn = (halb: number, hoehe: number) => {
-    const s = new THREE.Shape();
-    s.absellipse(0, 0, halb, hoehe, 0, Math.PI, false, 0);
-    return s;
-  };
+  const stirn = (halb: number, hoehe: number) => new THREE.Shape(spitzbogen(halb, hoehe).umriss());
   b.form(stirn(G.halb + 0.3, G.wolbung + 0.05), 0.35, G.west, G.traufe, G.mitteZ, FARBE.putzInnen, { ry: Math.PI / 2 }, 10);
-  p.aussen.form(stirn(G.halb + 0.8, G.wolbung + 0.5), 0.35, G.west - 0.35, G.traufe, G.mitteZ, FARBE.kalk, { ry: Math.PI / 2 }, 10);
+  p.aussen.form(stirn(G.halb + 0.8, G.wolbung + 0.9), 0.35, G.west - 0.35, G.traufe, G.mitteZ, FARBE.kalk, { ry: Math.PI / 2 }, 10);
   // Im Gang ist die Saalwand innen verputzt
   const x = SAAL.west - SAAL.dicke / 2 - 0.06;
   for (const v of [-1, 1]) b.quader(x, 2, G.mitteZ + v * (G.halb + 1.2) / 2, 0.1, 4, G.halb - 1.2, FARBE.putzInnen);
-  b.quader(x, 4.4, G.mitteZ, 0.1, 1.8, G.halb * 2, FARBE.putzInnen);
+  b.quader(x, 5.45, G.mitteZ, 0.1, 3, G.halb * 2, FARBE.putzInnen);
 
   // Boden mit Läufer
   b.platten(G.west, G.nord, G.ost, G.sued, BODEN, 0.75, (i, k) => ((i + k) % 2 ? FARBE.fliese : FARBE.flieseDunkel));
@@ -38,19 +35,19 @@ export function baueMuschelgang(p: Bauplatz): void {
 
   b.tonne({ achse: 'x', von: G.west, bis: G.ost, quer: G.mitteZ, halb: G.halb + 0.02, y: G.traufe, hoehe: G.wolbung, bahnen: 10, laenge: 1.6, innen: true,
     farbe: (bahn) => (bahn % 2 ? 0xded0b2 : FARBE.putzInnen) });
-  p.aussen.tonne({ achse: 'x', von: G.west - 0.5, bis: G.ost, quer: G.mitteZ, halb: G.halb + 1.1, y: G.traufe, hoehe: G.wolbung + 1, bahnen: 12, laenge: 1.4, innen: false,
+  p.aussen.tonne({ achse: 'x', von: G.west - 0.5, bis: G.ost, quer: G.mitteZ, halb: G.halb + 1.1, y: G.traufe, hoehe: G.wolbung + 1.6, bahnen: 12, laenge: 1.4, innen: false,
     farbe: (bahn, t) => ((bahn * 2 + t) % 5 ? FARBE.schiefer : FARBE.schieferHell) });
 
-  // Rippen wie bei einer Muschel
+  // Gewölberippen mit leuchtenden Schlusssteinen
+  const rippe = spitzbogen(G.halb - 0.06, G.wolbung - 0.06);
   for (let rx = -22; rx <= 22; rx += 4.9) {
     const n = 10;
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI;
-      const c = ((i + 1) / n) * Math.PI;
-      b.balken(
-        [rx, G.traufe + Math.sin(a) * (G.wolbung - 0.06), G.mitteZ + Math.cos(a) * (G.halb - 0.06)],
-        [rx, G.traufe + Math.sin(c) * (G.wolbung - 0.06), G.mitteZ + Math.cos(c) * (G.halb - 0.06)], 0.24, 0.24, FARBE.sandstein);
+      const [z0, y0] = rippe.punkt(i / n);
+      const [z1, y1] = rippe.punkt((i + 1) / n);
+      b.balken([rx, G.traufe + y0, G.mitteZ + z0], [rx, G.traufe + y1, G.mitteZ + z1], 0.24, 0.24, FARBE.sandstein);
     }
+    p.kristall(rx, G.traufe + G.wolbung - 0.85, G.mitteZ, 0.2, Math.abs(Math.round(rx)) % 4);
     for (const v of [-1, 1]) {
       const z = G.mitteZ + v * (G.halb - 0.08);
       b.quader(rx, (G.traufe + BODEN) / 2, z, 0.3, G.traufe - BODEN, 0.22, FARBE.sandstein);
@@ -67,6 +64,9 @@ export function baueMuschelgang(p: Bauplatz): void {
   p.betrachte('banner_gezeiten', -11, 1.5, nordwand, 1.9);
   p.betrachte('banner_glut', -8.4, 1.5, nordwand, 1.9);
   p.betrachte('banner_wurzel', -5.8, 1.5, nordwand, 1.9);
+
+  // Leuchtende Runen im Boden
+  for (let i = 0; i < 9; i++) p.rune(-20 + i * 5, BODEN + 0.02, G.mitteZ, 0.5, i);
 
   // Schwarzes Brett
   b.quader(6, 1.85, nordwand + 0.05, 2.4, 1.3, 0.08, FARBE.holzDunkel);

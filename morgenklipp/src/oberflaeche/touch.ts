@@ -9,6 +9,7 @@ const RENNEN_AB = 1.3;
 const SYMBOLE: Record<string, string> = {
   springen: '<path d="M12 19V6M6 12l6-6 6 6"/>',
   schleichen: '<path d="M12 4v9M7 9l5 5 5-5M5 19h14"/>',
+  zaubern: '<path d="M12 3l2.4 6.6L21 12l-6.600 2.400L12 21l-2.400-6.600L3 12l6.600-2.400z"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
 };
 
@@ -30,6 +31,7 @@ export class TouchSteuerung {
     this.stick.append(this.knauf);
     this.feld.append(this.stick);
     this.taste('springen', 'Springen');
+    this.taste('zaubern', 'Zaubern');
     this.schleichen = this.taste('schleichen', 'Schleichen');
     this.taste('pause', 'Pause');
     wurzel.prepend(this.feld);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { zufallsquelle } from '../kern/zufall';
+import { spitzbogen } from './bogen';
 
 export interface Drehung { rx?: number; ry?: number; rz?: number }
 export type Punkt = [number, number, number];
@@ -125,16 +126,17 @@ export class Baukasten {
     }
   }
 
-  /** Halbe Tonne wie ein Schiffsrumpf. `innen` dreht die Sichtseite nach unten. */
+  /** Spitztonne: Gewölbe oder steiles Dach. `innen` dreht die Sichtseite nach unten. */
   tonne(o: {
     achse: 'x' | 'z'; von: number; bis: number; quer: number; halb: number; y: number; hoehe: number;
     bahnen: number; laenge: number; innen: boolean; farbe: (bahn: number, teil: number) => number;
   }): void {
     const teile = Math.max(1, Math.round((o.bis - o.von) / o.laenge));
+    const bogen = spitzbogen(o.halb, o.hoehe);
     const p = (bahn: number, s: number): Punkt => {
-      const w = (bahn / o.bahnen) * Math.PI;
-      const q = o.quer + Math.cos(w) * o.halb;
-      const y = o.y + Math.sin(w) * o.hoehe;
+      const [x, h] = bogen.punkt(bahn / o.bahnen);
+      const q = o.quer + x;
+      const y = o.y + h;
       return o.achse === 'z' ? [q, y, s] : [s, y, q];
     };
     for (let t = 0; t < teile; t++) {

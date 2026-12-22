@@ -53,7 +53,7 @@ describe('Welt', { timeout: 30000 }, () => {
   it('hat bei geschlossenen Türen keinen Zugang nach innen', () => {
     const { orte } = erreichbar(welt);
     expect(orte.has('speisesaal')).toBe(false);
-    expect(orte.has('muschelgang')).toBe(false);
+    expect(orte.has('runengang')).toBe(false);
   });
 
   it('macht mit offenen Türen alle Orte zu Fuß erreichbar', () => {

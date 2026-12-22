@@ -4,14 +4,15 @@ import { KLIPPENWEG } from '../daten/orte';
 import { zufallsquelle } from '../kern/zufall';
 import { Physikwelt } from '../physik/kollision';
 import { baueHof, hoflaterne } from './akademie/hof';
-import { baueKielsaal } from './akademie/kielsaal';
-import { baueMuschelgang } from './akademie/muschelgang';
+import { baueKlangsaal } from './akademie/klangsaal';
+import { baueRunengang } from './akademie/runengang';
 import { baueTuerme } from './akademie/tuerme';
 import { Baukasten } from './baukasten';
 import { Bauplatz, type Interaktion } from './bauplatz';
 import { Gelaende, MEERESHOEHE } from './gelaende';
 import { Lampen } from './lampen';
 import { MATERIAL } from './material';
+import { Magie } from './magie';
 import { bauePflanzen, pflanzenSichtweite } from './pflanzen';
 import type { Tuer } from './tuer';
 
@@ -22,22 +23,25 @@ export class Welt {
   readonly physik = new Physikwelt(this.gelaende);
   readonly interaktionen: Interaktion[];
   readonly tueren: Tuer[];
+  readonly magie: Magie;
   private lampen: Lampen;
   private pflanzen: THREE.Group;
   private strahl: THREE.Group;
 
   constructor() {
     const p = new Bauplatz(this.physik);
-    baueMuschelgang(p);
-    baueKielsaal(p);
+    baueRunengang(p);
+    baueKlangsaal(p);
     baueHof(p, this.gelaende);
     this.strahl = baueTuerme(p);
     this.baueKlippenweg(p);
+    this.baueKristallwald(p);
     this.interaktionen = p.interaktionen;
     this.tueren = p.tueren;
+    this.magie = new Magie(p.kristalle);
     this.lampen = new Lampen(p.lampen);
     this.pflanzen = bauePflanzen(this.gelaende, this.physik);
-    this.gruppe.add(this.gelaende.baue(), p.baue(), this.pflanzen, this.lampen.gruppe, this.strahl, this.baueSchaeren());
+    this.gruppe.add(this.gelaende.baue(), p.baue(), this.pflanzen, this.lampen.gruppe, this.strahl, this.baueSchaeren(), this.magie.gruppe);
   }
 
   private baueKlippenweg(p: Bauplatz): void {
@@ -65,6 +69,33 @@ export class Welt {
     }
   }
 
+  /** Leuchtende Kristalle und Pilzringe im Wald und am Wegrand. */
+  private baueKristallwald(p: Bauplatz): void {
+    const z01 = zufallsquelle(17);
+    for (let i = 0; i < 90; i++) {
+      const amWeg = i < 26;
+      const [wx, wz] = KLIPPENWEG[1 + Math.floor(z01() * (KLIPPENWEG.length - 2))];
+      const w = z01() * Math.PI * 2;
+      const x = amWeg ? wx + Math.cos(w) * (4 + z01() * 6) : -45 - z01() * 80;
+      const z = amWeg ? wz + Math.sin(w) * (4 + z01() * 6) : -5 + z01() * 110;
+      const y = this.gelaende.hoehe(x, z);
+      if (y < MEERESHOEHE + 3 || this.gelaende.gefaelle(x, z).staerke > 0.6) continue;
+      if (i % 3) {
+        p.kristallgruppe(x, y, z, 0.7 + z01() * 1.1, i);
+        continue;
+      }
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        const px = x + Math.cos(a) * 0.8;
+        const pz = z + Math.sin(a) * 0.8;
+        const py = this.gelaende.hoehe(px, pz);
+        const h = 0.22 + (k % 3) * 0.09;
+        p.aussen.zylinder(px, py - 0.05, pz, 0.04, 0.035, h, FARBE.creme, 5);
+        p.glueh.zylinder(px, py + h - 0.06, pz, 0.16, 0.03, 0.13, k % 2 ? 0x8ff0dc : 0xc79bff, 7);
+      }
+    }
+  }
+
   /** Felsinseln vor der Küste. */
   private baueSchaeren(): THREE.Mesh {
     const b = new Baukasten(61, 0.1);
@@ -84,6 +115,7 @@ export class Welt {
   aktualisiere(dt: number, figur: THREE.Vector3, kamera: THREE.Vector3): void {
     for (const t of this.tueren) t.aktualisiere(dt);
     this.lampen.aktualisiere(dt, figur);
+    this.magie.aktualisiere(dt, figur);
     this.strahl.rotation.y += dt * 0.35;
     pflanzenSichtweite(this.pflanzen, kamera);
   }

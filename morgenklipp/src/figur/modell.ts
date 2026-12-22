@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FARBE } from '../daten/farben';
 import { zufallsquelle } from '../kern/zufall';
+import { Baukasten } from '../welt/baukasten';
 import { flachMaterial, type FlachMaterial } from '../welt/material';
 import type { Aussehen } from './aussehen';
 
@@ -10,6 +11,7 @@ const GELENKE = [
   ['brust', 'huefte', 0, 1.13, 0],
   ['kopf', 'brust', 0, 1.5, 0],
   ['schal', 'brust', 0.07, 1.48, -0.11],
+  ['umhang', 'brust', 0, 1.42, -0.1],
   ['armL', 'brust', 0.2, 1.41, 0],
   ['ellbogenL', 'armL', 0.235, 1.15, 0],
   ['armR', 'brust', -0.2, 1.41, 0],
@@ -75,6 +77,12 @@ class Koerperbauer {
     }
   }
 
+  flaeche(ecken: { p: THREE.Vector3; an: Gewicht }[], farbe: number): void {
+    this.f.set(farbe).multiplyScalar(1 + (this.z() - 0.5) * 0.08);
+    const [a, b, c, d] = ecken;
+    for (const e of [a, b, c, a, c, d]) this.ecke(e.p, this.f, e.an);
+  }
+
   form(geo: THREE.BufferGeometry, x: number, y: number, z: number, farbe: number, an: Gelenk, dreh: [number, number, number] = [0, 0, 0], sx = 1, sy = 1, sz = 1): void {
     const g = geo.index ? geo.toNonIndexed() : geo;
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...dreh)), new THREE.Vector3(sx, sy, sz));
@@ -95,6 +103,8 @@ export interface Figur {
   netz: THREE.SkinnedMesh;
   gelenke: Record<Gelenk, THREE.Bone>;
   material: FlachMaterial;
+  /** Die Stimmgabel in der Hand, nur beim Zaubern sichtbar */
+  gabel: THREE.Mesh;
 }
 
 /** Baut eine Figur als ein einziges Netz mit Skelett. */
@@ -129,7 +139,7 @@ export function baueFigur(a: Aussehen): Figur {
     ], 8);
   }
 
-  // Klippenmantel: kurz, nach unten ausgestellt, der Saum folgt den Beinen
+  // Akademiemantel: kurz, nach unten ausgestellt, der Saum folgt den Beinen
   const saum = (anteil: number) => (x: number): Gewicht => [['huefte', 1 - anteil], [x > 0 ? 'beinL' : 'beinR', anteil]];
   k.schlauch([
     { y: 0.66, rx: 0.235 * h, rz: 0.19, farbe: dunkel, an: saum(0.55) },
@@ -170,7 +180,29 @@ export function baueFigur(a: Aussehen): Figur {
     k.form(kugel(0), x(0.243), 0.855, 0.052, a.haut, ell, [0.4, 0, 0], 0.014, 0.034, 0.016);
   }
 
-  // Schal mit wehendem Ende
+  // Umhang: außen dunkel, innen farbig gefüttert, mit Messingsaum
+  const reihen = [[1.47, 0.115, 0.1], [1.4, 0.225, 0.14], [1.2, 0.25, 0.175], [0.95, 0.275, 0.215], [0.68, 0.31, 0.26], [0.42, 0.345, 0.3], [0.38, 0.35, 0.305]];
+  const spalten = 10;
+  const stoff = (i: number, j: number, tief: number) => {
+    const [y, rx, rz] = reihen[i];
+    const w = (j / spalten - 0.5) * (i < 2 ? 3.9 : 3.3);
+    const falte = i > 1 ? (j % 2 ? 0.014 : -0.014) * (i - 1) * 0.6 : 0;
+    const frei = Math.min(1, Math.max(0, (1.42 - y) / 0.3));
+    return {
+      p: new THREE.Vector3(Math.sin(w) * (rx * (0.6 + s * 0.4) + falte - tief), y, -Math.cos(w) * (rz + falte - tief)),
+      an: [['umhang', frei], ['brust', 1 - frei]] as Gewicht,
+    };
+  };
+  for (let i = 0; i + 1 < reihen.length; i++) {
+    for (let j = 0; j < spalten; j++) {
+      const farbe = i === reihen.length - 2 ? FARBE.messing : a.umhang;
+      k.flaeche([stoff(i, j, 0), stoff(i, j + 1, 0), stoff(i + 1, j + 1, 0), stoff(i + 1, j, 0)], farbe);
+      k.flaeche([stoff(i + 1, j, 0.012), stoff(i + 1, j + 1, 0.012), stoff(i, j + 1, 0.012), stoff(i, j, 0.012)], a.futter);
+    }
+  }
+  for (const v of [-1, 1]) k.form(kugel(0), v * 0.12, 1.415, 0.105, FARBE.messing, 'brust', [0, 0, 0], 0.024, 0.024, 0.014);
+
+  // Schal
   k.schlauch([
     { y: 1.44, z: 0.008, rx: 0.115, rz: 0.108, farbe: a.schal, an: [['brust', 1]] },
     { y: 1.465, z: 0.012, rx: 0.132, rz: 0.126, farbe: a.schal, an: [['brust', 1]] },
@@ -209,9 +241,19 @@ export function baueFigur(a: Aussehen): Figur {
   netz.bind(new THREE.Skeleton(GELENKNAMEN.map((n) => gelenke[n])));
   netz.castShadow = netz.receiveShadow = true;
   netz.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.5);
+  const g2 = new Baukasten(5, 0.05);
+  g2.zylinder(0, 0, 0, 0.009, 0.009, 0.13, FARBE.messing, 5);
+  g2.quader(0, 0.135, 0, 0.055, 0.014, 0.014, FARBE.messing);
+  for (const v of [-1, 1]) g2.quader(v * 0.022, 0.22, 0, 0.012, 0.17, 0.012, 0xffe6a0);
+  const gabel = g2.baue(material, false, false);
+  gabel.matrixAutoUpdate = true;
+  gabel.position.set(-0.025, -0.33, 0.03);
+  gabel.rotation.x = Math.PI - 0.5;
+  gabel.visible = false;
+  gelenke.ellbogenR.add(gabel);
   const wurzel = new THREE.Group();
   wurzel.add(netz);
-  return { wurzel, netz, gelenke, material };
+  return { wurzel, netz, gelenke, material, gabel };
 }
 
 function baueKopf(k: Koerperbauer, a: Aussehen): void {

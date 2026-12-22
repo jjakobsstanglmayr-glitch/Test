@@ -19,7 +19,7 @@ export function flachMaterial(umgebung = 1, optionen: THREE.MeshLambertMaterialP
   return m;
 }
 
-export const INNENLICHT = 0.6;
+export const INNENLICHT = 0.78;
 
 export const MATERIAL = {
   aussen: flachMaterial(1),

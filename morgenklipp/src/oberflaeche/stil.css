@@ -86,6 +86,8 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 .rund:active, .rund.an { background: var(--messing); color: var(--nacht); }
 .rund svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .rund.springen { right: calc(24px + var(--r)); bottom: calc(34px + var(--u)); width: 76px; height: 76px; }
+.rund.zaubern { right: calc(30px + var(--r)); bottom: calc(124px + var(--u)); color: #ffd98a; }
+.rund.zaubern:active { color: var(--nacht); }
 .rund.schleichen { right: calc(112px + var(--r)); bottom: calc(24px + var(--u)); }
 .rund.pause { right: calc(16px + var(--r)); top: calc(14px + var(--o)); width: 48px; height: 48px; }
 .rund.pause svg { width: 22px; height: 22px; }
@@ -97,8 +99,8 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 .touch .hinweis { bottom: calc(30px + var(--u)); min-height: 52px; padding: 0 24px; border-radius: 26px; background: var(--messing); color: var(--nacht); font-weight: 600; font-size: 17px; pointer-events: auto; touch-action: none; }
 .touch .tafel { bottom: calc(20px + var(--u)); }
 @media (orientation: portrait) {
-  .touch .hinweis { bottom: calc(176px + var(--u)); }
-  .touch .tafel { bottom: calc(176px + var(--u)); }
+  .touch .hinweis { bottom: calc(206px + var(--u)); }
+  .touch .tafel { bottom: calc(206px + var(--u)); }
 }
 .touch summary { padding: 14px 2px; }
 .touch td { padding-block: 5px; }

@@ -1,10 +1,10 @@
 # Plan: Akademie Morgenklipp
 
-Nach jeder Etappe ist das Spiel startbar, getestet und wartet auf Feedback.
+Nach jeder Etappe ist das Spiel startbar und getestet. Es geht ohne Zwischenfragen weiter.
 
 | Etappe | Inhalt | Stand |
 |---|---|---|
-| 1 | Figur, Kamera, Kielsaal (Speisesaal), Muschelgang (Flur), Innenhof, begehbare Insel | fertig, wartet auf Feedback |
+| 1 | Figur, Kamera, Klangsaal (Speisesaal), Runengang (Flur), Innenhof, begehbare Insel | fertig |
 | 2 | Charaktererstellung, Uhr, Tag/Nacht, Nachtruhe, Schlafen, Speichern | offen |
 | 3 | 15+ NPCs mit Tagesablauf, Dialoge mit Gedächtnis, Verzaubern | offen |
 | 4 | Unterricht, Minispiele, Zauber, Haupt- und Nebenquests | offen |
@@ -17,14 +17,14 @@ Die Insel ist einmal als Ganzes angelegt, damit spätere Orte nur noch
 eingesetzt werden müssen (x = Osten, z = Süden, Meter):
 
 - **Akademie** auf dem Nordplateau, Höhe 0: Innenhof in der Mitte,
-  Kielsaal im Osten, Muschelgang im Norden, dahinter der Große Turm,
+  Klangsaal im Osten, Runengang im Norden, dahinter der Große Turm,
   im Westen der Kuppelturm (spätere Sternwarte)
 - **Süden**: das Land fällt sanft bis zum Strand ab, Platz für das Hafendorf im Südosten
 - **Westen**: Wald, Platz für Wärterinnenhütte und Gehege
 - **Osten und Norden**: Steilküste, Platz für die Klippenhöhlen
 
 Leitmotiv: Alles klingt. Stimmgabeln sind Werkzeug, Wappen und Architektur.
-Der Kielsaal ist wie ein umgedrehtes Schiff gebaut, wie in alten Seefahrerkirchen.
+Gebaut ist gotisch: Spitzbögen, hohe Gewölbe, viele Türme, dazu schwebende Kristalle und Runen.
 
 ## Technische Entscheidungen
 

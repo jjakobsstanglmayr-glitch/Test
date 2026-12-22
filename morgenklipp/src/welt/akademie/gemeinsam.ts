@@ -3,6 +3,7 @@ import type { BETRACHTEN } from '../../daten/texte';
 import type { Bauplatz } from '../bauplatz';
 import { Tuer } from '../tuer';
 import type { Oeffnung } from '../wand';
+import { SPITZE, spitzbogen } from '../bogen';
 import { BODEN, TUER } from './masse';
 
 export const tueroeffnung = (mitte: number): Oeffnung => ({
@@ -11,16 +12,18 @@ export const tueroeffnung = (mitte: number): Oeffnung => ({
 
 /** Doppeltür mit Glasbogen darüber, passend zu `tueroeffnung`. */
 export function bogentuer(p: Bauplatz, x: number, z: number, achse: 'x' | 'z', schloss?: keyof typeof BETRACHTEN): Tuer {
-  const hoehe = TUER.oben - TUER.breite / 2 - BODEN;
+  const steigt = (TUER.breite / 2) * SPITZE;
+  const hoehe = TUER.oben - steigt - BODEN;
   const laengs = achse === 'x';
   const y = BODEN + hoehe;
   p.innen.quader(x, y + 0.06, z, laengs ? TUER.breite : 0.16, 0.12, laengs ? 0.16 : TUER.breite, FARBE.holzDunkel);
   // Hält die Kamera im Türrahmen unter dem Sturz
-  p.physik.quader(x, y + TUER.breite / 4, z, laengs ? TUER.breite : 0.2, TUER.breite / 2, laengs ? 0.2 : TUER.breite);
-  p.glas.quader(x, y + 0.65, z, laengs ? TUER.breite : 0.03, 1.1, laengs ? 0.03 : TUER.breite, 0xffd58a);
-  for (const w of [-0.6, 0, 0.6]) {
-    const q = Math.sin(w) * 1.15;
-    p.innen.balken([x, y + 0.1, z], [laengs ? x + q : x, y + 0.1 + Math.cos(w) * 1.08, laengs ? z : z + q], 0.05, 0.05, FARBE.holzDunkel);
+  p.physik.quader(x, y + steigt / 2, z, laengs ? TUER.breite : 0.2, steigt, laengs ? 0.2 : TUER.breite);
+  p.glas.quader(x, y + steigt / 2 + 0.06, z, laengs ? TUER.breite : 0.03, steigt, laengs ? 0.03 : TUER.breite, 0xffd58a);
+  const bogen = spitzbogen(TUER.breite / 2, steigt);
+  for (const t of [0.25, 0.5, 0.75]) {
+    const [q, h] = bogen.punkt(t);
+    p.innen.balken([x, y + 0.1, z], [laengs ? x + q : x, y + h, laengs ? z : z + q], 0.05, 0.05, FARBE.holzDunkel);
   }
   return p.tuer(new Tuer(p.physik, x, BODEN, z, achse, TUER.breite, hoehe, schloss));
 }

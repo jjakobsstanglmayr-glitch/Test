@@ -16,17 +16,17 @@ function arten(): Art[] {
   // Windkiefer: Etagen sind leewärts versetzt
   const kiefer = new Baukasten(51, 0.09);
   kiefer.zylinder(0, -0.5, 0, 0.24, 0.12, 4.6, FARBE.holzDunkel, 5);
-  for (let i = 0; i < 4; i++) kiefer.zylinder(0.12 * i, 1.5 + i * 1.15, 0.05 * i, 1.75 - i * 0.36, 0.12, 1.75, i % 2 ? 0x3f6b4a : 0x4b7a50, 7, { rz: -0.07, ry: i });
+  for (let i = 0; i < 4; i++) kiefer.zylinder(0.12 * i, 1.5 + i * 1.15, 0.05 * i, 1.75 - i * 0.36, 0.12, 1.75, i % 2 ? 0x2f5f5a : 0x3b7068, 7, { rz: -0.07, ry: i });
   // Harfenbaum: gegabelter Stamm wie eine Stimmgabel
   const harfe = new Baukasten(52, 0.09);
   harfe.zylinder(0, -0.5, 0, 0.32, 0.2, 2.4, FARBE.treibholz, 6);
   for (const v of [-1, 1]) {
     harfe.balken([0, 1.8, 0], [v * 0.75, 2.7, 0], 0.2, 0.2, FARBE.treibholz);
     harfe.balken([v * 0.75, 2.6, 0], [v * 0.85, 4.6, 0], 0.17, 0.17, FARBE.treibholz);
-    harfe.kugel(v * 1.0, 4.9, 0.1, 1.25, v > 0 ? 0x86a64f : 0x759a4a, 0.85);
-    harfe.kugel(v * 0.9, 5.8, -0.25, 0.8, 0x9ab45a, 0.85);
+    harfe.kugel(v * 1.0, 4.9, 0.1, 1.25, v > 0 ? 0x9a5fae : 0x7f55a8, 0.85);
+    harfe.kugel(v * 0.9, 5.8, -0.25, 0.8, 0xc07fc4, 0.85);
   }
-  harfe.kugel(0, 5.3, 0.5, 0.9, 0x6c9147, 0.8);
+  harfe.kugel(0, 5.3, 0.5, 0.9, 0x6f6ab8, 0.8);
   const busch = new Baukasten(53, 0.1);
   busch.kugel(0, 0.3, 0, 0.7, FARBE.stoffGruen, 0.75);
   busch.kugel(0.55, 0.22, 0.25, 0.5, FARBE.blatt, 0.75);

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FARBE } from '../../daten/farben';
 import type { Bauplatz } from '../bauplatz';
+import { spitzbogen } from '../bogen';
 import { wand, type Oeffnung } from '../wand';
 import { bogentuer, tueroeffnung, topfpflanze } from './gemeinsam';
 import { BODEN, SAAL as S } from './masse';
@@ -8,8 +9,8 @@ import { BODEN, SAAL as S } from './masse';
 const WANDUNTEN = -0.6;
 const fenster = (mitte: number): Oeffnung => ({ mitte, breite: 2, unten: 2.3, oben: 6.2, art: 'fenster', bogen: true });
 
-/** Der Große Speisesaal: ein umgedrehtes Schiff aus Holz auf weißen Mauern. */
-export function baueKielsaal(p: Bauplatz): void {
+/** Der Große Speisesaal: eine hohe gotische Halle, unter deren Gewölbe Klanglichter schweben. */
+export function baueKlangsaal(p: Bauplatz): void {
   const { innen, aussen } = p;
   const laengs = { unten: WANDUNTEN, oben: S.traufe, dicke: S.dicke, sockel: 1.3 + BODEN - WANDUNTEN };
   wand(p, { ...laengs, achse: 'z', fest: S.west, von: S.nord - 0.4, bis: S.sued + 0.4, innenSeite: 1,
@@ -24,33 +25,24 @@ export function baueKielsaal(p: Bauplatz): void {
   giebel(p, S.nord, 1);
   giebel(p, S.sued, -1);
 
-  // Boden im Fischgrät-Ton aus Treibholz und Stein
+  // Steinboden
   innen.platten(S.west, S.nord, S.ost, S.sued, BODEN, 0.9, (i, k) => ((i + k) % 2 ? FARBE.fliese : (i * 3 + k) % 5 ? 0xa89878 : FARBE.flieseDunkel));
   p.physik.quader(S.mitteX, BODEN - 0.5, (S.nord + S.sued) / 2, S.ost - S.west, 1, S.sued - S.nord);
 
-  // Rumpf: innen Planken, außen Schiefer
-  const rumpf = { achse: 'z' as const, von: S.nord - 0.1, bis: S.sued + 0.1, quer: S.mitteX, y: S.traufe };
-  innen.tonne({ ...rumpf, halb: S.halb + 0.1, hoehe: S.wolbung, bahnen: 18, laenge: 3, innen: true,
+  // Gewölbe innen, steiles Schieferdach außen
+  const dach = { achse: 'z' as const, von: S.nord - 0.1, bis: S.sued + 0.1, quer: S.mitteX, y: S.traufe };
+  innen.tonne({ ...dach, halb: S.halb + 0.1, hoehe: S.wolbung, bahnen: 18, laenge: 3, innen: true,
     farbe: (b, t) => ((b * 5 + t * 3) % 4 ? FARBE.holz : FARBE.holzHell) });
-  aussen.tonne({ ...rumpf, von: S.nord - 0.9, bis: S.sued + 0.9, halb: S.halb + 1.2, hoehe: S.wolbung + 1.1, bahnen: 20, laenge: 1.6, innen: false,
+  aussen.tonne({ ...dach, von: S.nord - 0.9, bis: S.sued + 0.9, halb: S.halb + 1.2, hoehe: S.wolbung + 1.9, bahnen: 20, laenge: 1.6, innen: false,
     farbe: (b, t) => ((b + t * 2) % 5 ? FARBE.schiefer : FARBE.schieferHell) });
   for (const z of [S.nord - 0.9, S.sued + 0.9]) dachrand(p, z);
-  aussen.quader(S.mitteX, S.traufe + S.wolbung + 1.2, -4, 0.5, 0.6, S.sued - S.nord + 2.4, FARBE.holzDunkel);
-  for (const z of [S.nord - 1, S.sued + 1]) p.stimmgabel(aussen, S.mitteX, S.traufe + S.wolbung + 1.3, z * 0.98, 2.4, FARBE.gruenspan);
+  aussen.quader(S.mitteX, S.traufe + S.wolbung + 1.95, -4, 0.5, 0.6, S.sued - S.nord + 2.4, FARBE.holzDunkel);
+  for (const z of [S.nord - 1, S.sued + 1]) p.stimmgabel(aussen, S.mitteX, S.traufe + S.wolbung + 2, z * 0.98, 3, FARBE.gruenspan);
   for (const x of [S.west - 0.45, S.ost + 0.45]) aussen.quader(x, S.traufe - 0.12, -4, 0.35, 0.35, S.sued - S.nord + 1.4, FARBE.sandstein);
 
   // Spanten
   for (let z = S.nord + 2.7; z < S.sued; z += 6) {
-    const schritte = 12;
-    for (let i = 0; i < schritte; i++) {
-      const a = (i / schritte) * Math.PI;
-      const b = ((i + 1) / schritte) * Math.PI;
-      const r = S.halb - 0.12;
-      const h = S.wolbung - 0.12;
-      innen.balken(
-        [S.mitteX + Math.cos(a) * r, S.traufe + Math.sin(a) * h, z],
-        [S.mitteX + Math.cos(b) * r, S.traufe + Math.sin(b) * h, z], 0.34, 0.3, FARBE.holzDunkel);
-    }
+    bogenbalken(p.innen, z, S.halb - 0.12, S.wolbung - 0.12, 14, 0.34);
     for (const v of [-1, 1]) {
       const x = S.mitteX + v * (S.halb - 0.2);
       innen.quader(x, (S.traufe + BODEN) / 2 + 0.7, z, 0.32, S.traufe - BODEN - 1.4, 0.36, FARBE.holzDunkel);
@@ -59,11 +51,16 @@ export function baueKielsaal(p: Bauplatz): void {
     }
     aussenStrebe(p, z);
   }
-  innen.quader(S.mitteX, S.traufe + S.wolbung - 0.2, -4, 0.4, 0.45, S.sued - S.nord, FARBE.holzDunkel);
+  innen.quader(S.mitteX, S.traufe + S.wolbung - 0.25, -4, 0.3, 0.3, S.sued - S.nord, FARBE.holzDunkel);
 
   for (const z of [-16, -7, 2]) leuchter(p, S.mitteX, z);
+  // Klanglichter in zwei verschlungenen Spiralen unter dem Gewölbe
+  for (let i = 0; i < 64; i++) {
+    const w = i * 0.42 + (i % 2) * Math.PI;
+    p.kristall(S.mitteX + Math.cos(w) * 4.4, 9.6 + Math.sin(w) * 1.9, S.nord + 2.5 + i * 0.6, 0.13 + (i % 3) * 0.04, i % 5 ? 0 : 1 + (i % 3));
+  }
   tische(p);
-  kombuese(p);
+  kueche(p);
   kamin(p);
   empore(p);
 
@@ -74,25 +71,23 @@ export function baueKielsaal(p: Bauplatz): void {
 }
 
 function giebel(p: Bauplatz, z: number, nachInnen: 1 | -1): void {
-  const loch = 2.1;
-  const mitte = 2.5;
+  const loch = 2.6;
+  const mitte = 3.6;
   const flaeche = (halb: number, hoehe: number) => {
-    const s = new THREE.Shape();
-    s.absellipse(0, 0, halb, hoehe, 0, Math.PI, false, 0);
-    s.closePath();
+    const s = new THREE.Shape(spitzbogen(halb, hoehe).umriss(20));
     const h = new THREE.Path();
     h.absarc(0, mitte, loch, 0, Math.PI * 2, true);
     s.holes.push(h);
     return s;
   };
   const d = S.dicke / 2;
-  p.aussen.form(flaeche(S.halb + 0.9, S.wolbung + 0.6), d, S.mitteX, S.traufe, nachInnen > 0 ? z - d : z, FARBE.kalk, undefined, 14);
+  p.aussen.form(flaeche(S.halb + 0.9, S.wolbung + 1.2), d, S.mitteX, S.traufe, nachInnen > 0 ? z - d : z, FARBE.kalk, undefined, 14);
   p.innen.form(flaeche(S.halb + 0.3, S.wolbung + 0.1), d, S.mitteX, S.traufe, nachInnen > 0 ? z : z - d, FARBE.putzInnen, undefined, 14);
-  p.physik.quader(S.mitteX, S.traufe + 3.2, z, S.halb * 2, 6.4, S.dicke);
+  p.physik.quader(S.mitteX, S.traufe + 5, z, S.halb * 2, 10, S.dicke);
 
-  // Das „Morgenauge": Rundfenster mit aufgehender Sonne
+  // Rosenfenster
   const y = S.traufe + mitte;
-  const farben = [0xffb65c, 0xffd98f, 0x8fc7c8, 0x5d9fb5];
+  const farben = [0xffb65c, 0xff8fb8, 0x9a7bff, 0x6fd6e0];
   const teile = 16;
   for (let i = 0; i < teile; i++) {
     const a0 = (i / teile) * Math.PI * 2;
@@ -112,17 +107,17 @@ function giebel(p: Bauplatz, z: number, nachInnen: 1 | -1): void {
   p.stimmgabel(p.innen, S.mitteX, y - 0.55, z, 1.15, FARBE.messing);
 }
 
-function dachrand(p: Bauplatz, z: number): void {
-  const n = 20;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI;
-    const b = ((i + 1) / n) * Math.PI;
-    const r = S.halb + 1.15;
-    const h = S.wolbung + 1.05;
-    p.aussen.balken(
-      [S.mitteX + Math.cos(a) * r, S.traufe + Math.sin(a) * h, z],
-      [S.mitteX + Math.cos(b) * r, S.traufe + Math.sin(b) * h, z], 0.2, 0.34, FARBE.holzDunkel);
+function bogenbalken(b: Bauplatz['innen'], z: number, halb: number, hoehe: number, teile: number, breite: number): void {
+  const bogen = spitzbogen(halb, hoehe);
+  for (let i = 0; i < teile; i++) {
+    const [x0, y0] = bogen.punkt(i / teile);
+    const [x1, y1] = bogen.punkt((i + 1) / teile);
+    b.balken([S.mitteX + x0, S.traufe + y0, z], [S.mitteX + x1, S.traufe + y1, z], breite, 0.32, FARBE.holzDunkel);
   }
+}
+
+function dachrand(p: Bauplatz, z: number): void {
+  bogenbalken(p.aussen, z, S.halb + 1.15, S.wolbung + 1.85, 20, 0.2);
 }
 
 function aussenStrebe(p: Bauplatz, z: number): void {
@@ -190,7 +185,7 @@ function rundtisch(p: Bauplatz, x: number, y: number, z: number, stoff: number, 
   }
 }
 
-function kombuese(p: Bauplatz): void {
+function kueche(p: Bauplatz): void {
   const b = p.innen;
   const z = -22.7;
   p.block(b, 35.4, BODEN + 0.5, z, 10.4, 1, 0.85, FARBE.taefer);
@@ -200,10 +195,10 @@ function kombuese(p: Bauplatz): void {
     b.zylinder(x, BODEN + 1.08, z, 0.1, 0.1, 2.1, FARBE.holzDunkel, 7);
     p.laterne(b, x, 2.6, z + 0.3, 7);
   }
-  // Gestreiftes Segel als Vordach
+  // Sternenbaldachin
   for (let i = 0; i < 12; i++) {
-    b.quader(30 + 0.45 + i * 0.9, 3.45, z + 0.1, 0.88, 0.05, 1.7, i % 2 ? FARBE.creme : FARBE.stoffBlau, { rx: 0.28 });
-    b.quader(30 + 0.45 + i * 0.9, 3.1, z + 0.92, 0.88, 0.28, 0.04, i % 2 ? FARBE.creme : FARBE.stoffBlau);
+    b.quader(30 + 0.45 + i * 0.9, 3.45, z + 0.1, 0.88, 0.05, 1.7, i % 2 ? FARBE.messing : FARBE.schiefer, { rx: 0.28 });
+    b.quader(30 + 0.45 + i * 0.9, 3.1, z + 0.92, 0.88, 0.28, 0.04, i % 2 ? FARBE.messing : FARBE.schiefer);
   }
   const auf = BODEN + 1.09;
   const topf = (x: number, r: number, farbe: number, inhalt: number) => {

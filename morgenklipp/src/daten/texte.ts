@@ -6,7 +6,7 @@ export const BETRACHTEN: Record<string, { name: string; text: string }> = {
   },
   aushang: {
     name: 'Schwarzes Brett',
-    text: '„Willkommen im neuen Semester! Frühstück im Kielsaal ab 7 Uhr. Wer seine Stimmgabel verloren hat: Bitte NICHT pfeifen, um sie zu suchen.“',
+    text: '„Willkommen im neuen Semester! Frühstück im Klangsaal ab 7 Uhr. Wer seine Stimmgabel verloren hat: Bitte NICHT pfeifen, um sie zu suchen.“',
   },
   banner_gezeiten: {
     name: 'Wohngemeinschaft Gezeiten',
@@ -18,15 +18,15 @@ export const BETRACHTEN: Record<string, { name: string; text: string }> = {
   },
   banner_wurzel: {
     name: 'Wohngemeinschaft Wurzel',
-    text: '„Tief genug hält jeder Sturm.“ Hier wohnt, wer geduldig ist, mit Pflanzen, Menschen und sich selbst.',
+    text: '„Tief genug hält jedem Sturm stand.“ Hier wohnt, wer geduldig ist, mit Pflanzen, Menschen und sich selbst.',
   },
   kamin: {
     name: 'Kaminfeuer',
-    text: 'Das Treibholz brennt an den Rändern grün. Jemand hat zwei Kartoffeln in die Glut gelegt und offenbar vergessen.',
+    text: 'Die Flammen brennen an den Rändern grün und summen leise. Jemand hat zwei Kartoffeln in die Glut gelegt und offenbar vergessen.',
   },
   tresen: {
-    name: 'Kombüse',
-    text: 'Es duftet nach Seegras-Fladen, Apfelmus und frischem Brot. Die Küche richtet noch an. (Essen kommt in Etappe 5.)',
+    name: 'Klangküche',
+    text: 'Es duftet nach Mondbeerkuchen, Honigbrot und Glockenblumensuppe. Die Töpfe rühren sich von selbst um, immer genau im Dreivierteltakt. (Essen kommt in Etappe 5.)',
   },
   fernrohr: {
     name: 'Altes Fernrohr',
@@ -54,5 +54,5 @@ export const TITEL = {
   name: 'Morgenklipp',
   vorzeile: 'Akademie',
   untertitel: 'Hochschule für Klangmagie auf der Klippeninsel',
-  stand: 'Etappe 1: Ankommen',
+  stand: 'Etappe 1: Ankommen in der Zauberschule',
 };

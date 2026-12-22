@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Physikwelt } from '../physik/kollision';
 import { BETRACHTEN } from '../daten/texte';
-import { FARBE, WOHNGEMEINSCHAFTEN, type Wohngemeinschaft } from '../daten/farben';
+import { FARBE, KLANGLICHT, WOHNGEMEINSCHAFTEN, type Wohngemeinschaft } from '../daten/farben';
 import { Baukasten, type Drehung } from './baukasten';
 import { MATERIAL } from './material';
 import { Tuer } from './tuer';
@@ -21,6 +21,9 @@ export interface Interaktion {
 
 export interface Lampe { x: number; y: number; z: number; farbe: number; staerke: number; reichweite: number; flackert?: boolean }
 
+/** Schwebender Klangkristall, `farbe` zählt in KLANGLICHT. */
+export interface Kristall { x: number; y: number; z: number; groesse: number; farbe: number; kreis: number }
+
 /** Alles, was beim Bauen gebraucht wird: Netze, Kollision, Lampen, Interaktionen. */
 export class Bauplatz {
   readonly aussen = new Baukasten(11);
@@ -30,6 +33,7 @@ export class Bauplatz {
   readonly interaktionen: Interaktion[] = [];
   readonly tueren: Tuer[] = [];
   readonly lampen: Lampe[] = [];
+  readonly kristalle: Kristall[] = [];
 
   constructor(readonly physik: Physikwelt) {}
 
@@ -58,6 +62,33 @@ export class Bauplatz {
       handlung: { art: 'tuer', tuer: t },
     });
     return t;
+  }
+
+  kristall(x: number, y: number, z: number, groesse: number, farbe: number, kreis = 0): void {
+    this.kristalle.push({ x, y, z, groesse, farbe: farbe % KLANGLICHT.length, kreis });
+  }
+
+  /** Leuchtendes Klangzeichen auf dem Boden: ein Ring mit wechselnden Strichen. */
+  rune(x: number, y: number, z: number, r: number, art: number): void {
+    const farbe = KLANGLICHT[art % KLANGLICHT.length];
+    const strich = (a: number, ra: number, b: number, rb: number) =>
+      this.glueh.balken([x + Math.cos(a) * ra, y, z + Math.sin(a) * ra], [x + Math.cos(b) * rb, y, z + Math.sin(b) * rb], r * 0.07, 0.012, farbe);
+    for (let i = 0; i < 12; i++) if ((i + art) % 6) strich((i / 12) * Math.PI * 2, r, ((i + 1) / 12) * Math.PI * 2, r);
+    for (let i = 0; i < 3 + (art % 3); i++) {
+      const w = (i / (3 + (art % 3))) * Math.PI * 2 + art;
+      strich(w, r * 0.2, w, r * 0.8);
+      strich(w, r * 0.8, w + 0.7, r * 0.5);
+    }
+  }
+
+  /** Gruppe leuchtender Kristalle, die aus dem Boden wächst. */
+  kristallgruppe(x: number, y: number, z: number, groesse: number, farbe: number): void {
+    for (let i = 0; i < 4; i++) {
+      const w = i * 1.9 + x;
+      const g = groesse * (i ? 0.45 + (i % 2) * 0.2 : 1);
+      this.glueh.zylinder(x + Math.cos(w) * groesse * 0.3 * Math.min(i, 1), y - 0.1, z + Math.sin(w) * groesse * 0.3 * Math.min(i, 1), 0.16 * g, 0, g, KLANGLICHT[(farbe + (i % 2) * 2) % 4], 5,
+        { rx: Math.sin(w) * 0.4 * Math.min(i, 1), rz: -Math.cos(w) * 0.4 * Math.min(i, 1) });
+    }
   }
 
   /** Wandlaterne aus Messing und Bernsteinglas. */

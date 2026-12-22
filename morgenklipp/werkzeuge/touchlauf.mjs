@@ -69,21 +69,25 @@ async function geraet(name, vorlage) {
     await s.getByRole('button', { name: 'Springen' }).tap();
     pruefe('springen', await s.waitForFunction(() => window.spiel.spieler.haltung === 'luft', null, { timeout: 4000 }).then(() => true, () => false));
 
+    await s.getByRole('button', { name: 'Zaubern' }).tap();
+    await s.waitForTimeout(300);
+    pruefe('zaubern', await s.evaluate(() => window.spiel.welt.magie.leuchtet));
+
     // Ansehen: Hinweis antippen, Tafel lesen, schließen
     await s.evaluate(() => {
       const { spieler, kamera } = window.spiel;
       spieler.setze(35.4, -20.9, Math.PI);
       kamera.gier = Math.PI + 0.3;
     });
-    await s.getByText('Kombüse ansehen').waitFor();
+    await s.getByText('Klangküche ansehen').waitFor();
     await s.screenshot({ path: `${ordner}/${name}-hinweis.png` });
-    await s.getByText('Kombüse ansehen').tap();
+    await s.getByText('Klangküche ansehen').tap();
     await s.waitForTimeout(500);
-    pruefe('Tafel öffnet und bleibt offen', await s.getByText('Seegras-Fladen').isVisible());
+    pruefe('Tafel öffnet und bleibt offen', await s.getByText('Mondbeerkuchen').isVisible());
     await s.screenshot({ path: `${ordner}/${name}-tafel.png` });
-    await s.getByText('Seegras-Fladen').tap();
+    await s.getByText('Mondbeerkuchen').tap();
     await s.waitForTimeout(400);
-    pruefe('Tafel schließt', !(await s.getByText('Seegras-Fladen').isVisible()));
+    pruefe('Tafel schließt', !(await s.getByText('Mondbeerkuchen').isVisible()));
 
     await s.getByRole('button', { name: 'Pause' }).tap();
     await s.waitForTimeout(400);

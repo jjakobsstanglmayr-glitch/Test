@@ -2,7 +2,7 @@ import { klemme, naehere } from '../kern/zufall';
 import { GELENKNAMEN, type Figur, type Gelenk } from './modell';
 
 export type Haltung = 'boden' | 'luft' | 'sitzen';
-export interface Bewegungszustand { tempo: number; schleichen: boolean; haltung: Haltung; steigt: number }
+export interface Bewegungszustand { tempo: number; schleichen: boolean; haltung: Haltung; steigt: number; zaubert?: boolean }
 
 type Pose = Partial<Record<Gelenk, [x: number, y?: number, z?: number]>>;
 const { sin, cos, max, PI } = Math;
@@ -11,7 +11,7 @@ const { sin, cos, max, PI } = Math;
 export class Animation {
   private phase = 0;
   private zeit = Math.random() * 10;
-  private anteil = { gehen: 0, rennen: 0, schleichen: 0, luft: 0, sitzen: 0 };
+  private anteil = { gehen: 0, rennen: 0, schleichen: 0, luft: 0, sitzen: 0, zaubern: 0 };
   private ziel = new Float32Array(GELENKNAMEN.length * 3);
   private senkung = 0;
 
@@ -27,6 +27,9 @@ export class Animation {
     a.schleichen = naehere(a.schleichen, z.schleichen && z.haltung !== 'sitzen' ? 1 : 0, 9, dt);
     a.luft = naehere(a.luft, z.haltung === 'luft' ? 1 : 0, 12, dt);
     a.sitzen = naehere(a.sitzen, z.haltung === 'sitzen' ? 1 : 0, 8, dt);
+
+    a.zaubern = naehere(a.zaubern, z.zaubert ? 1 : 0, 12, dt);
+    this.figur.gabel.visible = a.zaubern > 0.1;
 
     // Schrittlänge wächst mit dem Tempo, sonst rutschen die Füße.
     const schrittlaenge = z.schleichen ? 1.05 : 1.25 + klemme(z.tempo, 0, 6.5) * 0.23;
@@ -65,6 +68,13 @@ export class Animation {
     }, s);
     this.senkung += 0.135 * s;
 
+    const wehen = sin(this.zeit * 9) * 0.05;
+    this.mische({ umhang: [0.03 + atem * 0.02] }, ruhe);
+    this.mische({ umhang: [0.2 + sin(p * 2) * 0.05, sin(p) * 0.06] }, a.gehen);
+    this.mische({ umhang: [0.55 + wehen, sin(p) * 0.08] }, a.rennen);
+    this.mische({ umhang: [0.12] }, a.schleichen);
+    this.mische({ umhang: [klemme(-z.steigt * 0.14, 0, 0.9)] }, a.luft);
+    this.mische({ umhang: [0.3] }, a.sitzen);
     // Der Schal weht dem Tempo hinterher.
     this.mische({ schal: [0.95 + sin(this.zeit * 15) * 0.16, 0, sin(this.zeit * 11) * 0.12] }, a.rennen);
     this.mische({ schal: [0.16 + sin(p * 2) * 0.05] }, a.gehen);
@@ -81,6 +91,16 @@ export class Animation {
       armL: [-0.45, 0, 0.06], armR: [-0.45, 0, -0.06], ellbogenL: [-0.95], ellbogenR: [-0.95],
     }, a.sitzen);
 
+    if (a.zaubern > 0.001) {
+      // Der rechte Arm hebt die Stimmgabel, ganz gleich, was der Körper gerade tut.
+      const setze = (n: Gelenk, x: number, zz: number) => {
+        const i = GELENKNAMEN.indexOf(n) * 3;
+        this.ziel[i] += (x - this.ziel[i]) * a.zaubern;
+        this.ziel[i + 2] += (zz - this.ziel[i + 2]) * a.zaubern;
+      };
+      setze('armR', -2.35, -0.25);
+      setze('ellbogenR', -0.45, 0);
+    }
     GELENKNAMEN.forEach((n, i) => this.figur.gelenke[n].rotation.set(this.ziel[i * 3], this.ziel[i * 3 + 1], this.ziel[i * 3 + 2]));
     // Im Sitzen liegt das Becken auf der Sitzfläche, die Wurzel steht dann dort.
     this.figur.gelenke.huefte.position.y = 0.95 - this.senkung - 0.85 * a.sitzen;

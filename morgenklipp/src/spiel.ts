@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Optionen } from './daten/optionen';
 import { ortBei, START, type Ort } from './daten/orte';
 import { MELDUNGEN } from './daten/texte';
+import { ZAUBER } from './daten/zauber';
 import { Animation } from './figur/animation';
 import { STANDARDAUSSEHEN } from './figur/aussehen';
 import { baueFigur } from './figur/modell';
@@ -38,6 +39,7 @@ export class Spiel {
   private ort?: Ort;
   private tafelOffen = false;
   private zeit = 0;
+  private zaubert = 0;
   private letzte = 0;
   private titelwinkel = 0;
   private aufloesung = 1;
@@ -194,6 +196,14 @@ export class Spiel {
       this.oberflaeche.zeigeMeldung(MELDUNGEN.strandgut);
     }
 
+    this.zaubert = Math.max(0, this.zaubert - dt);
+    if (e.nimm('zaubern') && !this.tafelOffen && !this.zaubert) {
+      const z = ZAUBER.lichtklang;
+      this.zaubert = z.dauer;
+      this.welt.magie.wirkeLichtklang(this.spieler.ort);
+      this.oberflaeche.zeigeMeldung(this.welt.magie.leuchtet ? z.an : z.aus);
+    }
+
     const taste = e.touchAktiv ? '' : e.gamepadAktiv ? 'X' : 'E';
     const ziel = this.tafelOffen ? undefined : this.naechsteInteraktion();
     this.oberflaeche.zeigeHinweis(ziel?.beschriftung(), taste);
@@ -225,7 +235,7 @@ export class Spiel {
     const s = this.spieler;
     this.figur.wurzel.position.set(s.ort.x, s.sichtHoehe, s.ort.z);
     this.figur.wurzel.rotation.y = s.blick;
-    this.animation.aktualisiere(dt, { tempo: s.tempo, schleichen: s.schleicht, haltung: s.haltung, steigt: s.steigt });
+    this.animation.aktualisiere(dt, { tempo: s.tempo, schleichen: s.schleicht, haltung: s.haltung, steigt: s.steigt, zaubert: this.zaubert > 0 });
     const licht = this.figur.material.umgebung;
     licht.value = naehere(licht.value, this.ort?.innen ? INNENLICHT * 1.25 : 1, 4, dt);
   }

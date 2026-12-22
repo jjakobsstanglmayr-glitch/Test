@@ -12,18 +12,18 @@ export interface Ort {
 }
 
 export const ORTE: Ort[] = [
-  { id: 'empore', name: 'Empore', untertitel: 'Über dem Kielsaal', innen: true, flaeche: [24.5, 9.5, 42.5, 17], abHoehe: 3 },
-  { id: 'speisesaal', name: 'Kielsaal', untertitel: 'Der Große Speisesaal', innen: true, flaeche: [24.5, -25.4, 42.5, 17.4] },
-  { id: 'muschelgang', name: 'Muschelgang', untertitel: 'Hier hallt jeder Schritt', innen: true, flaeche: [-24, -24, 24.5, -18] },
+  { id: 'empore', name: 'Empore', untertitel: 'Über dem Klangsaal', innen: true, flaeche: [24.5, 9.5, 42.5, 17], abHoehe: 3 },
+  { id: 'speisesaal', name: 'Klangsaal', untertitel: 'Der Große Speisesaal', innen: true, flaeche: [24.5, -25.4, 42.5, 17.4] },
+  { id: 'runengang', name: 'Runengang', untertitel: 'Die Zeichen am Boden summen leise', innen: true, flaeche: [-24, -24, 24.5, -18] },
   { id: 'innenhof', name: 'Innenhof', untertitel: 'Akademie Morgenklipp', innen: false, flaeche: [-24, -18, 24.5, 18] },
-  { id: 'westklippe', name: 'Westterrasse', untertitel: 'Nur Wind und Weite', innen: false, flaeche: [-52, -26, -24, 26] },
+  { id: 'westklippe', name: 'Westterrasse', untertitel: 'Hier zeigen sich zuerst die Sterne', innen: false, flaeche: [-52, -26, -24, 26] },
   { id: 'suedstrand', name: 'Südstrand', untertitel: 'Angespültes und Verlorenes', innen: false, flaeche: [-150, 128, 150, 240], bisHoehe: -19.5 },
-  { id: 'wald', name: 'Harfenwald', untertitel: 'Die Bäume summen bei Wind', innen: false, flaeche: [-170, 26, -28, 140] },
+  { id: 'wald', name: 'Harfenwald', untertitel: 'Die Bäume singen, wenn niemand hinsieht', innen: false, flaeche: [-170, 26, -28, 140] },
   { id: 'klippenweg', name: 'Klippenweg', untertitel: 'Hinab zum Meer', innen: false, flaeche: [-28, 18, 90, 160] },
 ];
 
 export const WILDNIS: Ort = {
-  id: 'insel', name: 'Klippeninsel', untertitel: 'Zwischen Himmel und See', innen: false, flaeche: [-999, -999, 999, 999],
+  id: 'insel', name: 'Klippeninsel', untertitel: 'Zwischen Sternen und See', innen: false, flaeche: [-999, -999, 999, 999],
 };
 
 export function ortBei(x: number, y: number, z: number): Ort {

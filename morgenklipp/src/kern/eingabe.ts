@@ -26,8 +26,8 @@ export class Eingabe {
   private padVorher = new Set<number>();
   private maus = { x: 0, y: 0, rad: 0, zieht: false };
   private warGefangen = false;
-  /** Die erste Bewegung nach dem Fangen meldet den Sprung des Zeigers, nicht die Hand. */
-  private ersteBewegung = false;
+  /** Kurz nach dem Fangen melden Browser den Sprung des Zeigers, nicht die Hand. */
+  private gefangenSeit = 0;
 
   constructor(private flaeche: HTMLElement) {
     addEventListener('keydown', (e) => {
@@ -51,10 +51,7 @@ export class Eingabe {
     addEventListener('mouseup', () => (this.maus.zieht = false));
     addEventListener('mousemove', (e) => {
       if (!this.gefangen && !this.maus.zieht) return;
-      if (this.ersteBewegung) {
-        this.ersteBewegung = false;
-        return;
-      }
+      if (this.gefangen && performance.now() - this.gefangenSeit < 200) return;
       // Manche Browser melden beim Fangen einzelne Riesensprünge.
       if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;
       this.maus.x += e.movementX;
@@ -67,7 +64,7 @@ export class Eingabe {
     flaeche.addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('pointerlockchange', () => {
       if (this.warGefangen && !this.gefangen) this.beiFreigabe();
-      this.ersteBewegung = this.gefangen;
+      this.gefangenSeit = performance.now();
       this.warGefangen = this.gefangen;
     });
   }

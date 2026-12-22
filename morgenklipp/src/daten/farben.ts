@@ -1,14 +1,17 @@
-/** Farbwelt: Kalkputz, Schieferblau, Grünspan, Bernsteinglas, Treibholz. */
+/** Farbwelt: Burgstein, violetter Schiefer, Messing, Bernsteinlicht und leuchtende Kristalle. */
 export const FARBE = {
-  kalk: 0xe9dfc8, kalkDunkel: 0xcfc2a6, sandstein: 0xb9a27c, stein: 0x8d8f8c, steinDunkel: 0x63696c,
-  schiefer: 0x3f5666, schieferHell: 0x55707f, gruenspan: 0x4f9a8a, gruenspanDunkel: 0x2f6a63,
+  kalk: 0xaaa2a0, kalkDunkel: 0x8b8488, sandstein: 0xc9b58e, stein: 0x7f7c88, steinDunkel: 0x565363,
+  schiefer: 0x3b3766, schieferHell: 0x544f8a, gruenspan: 0x4f9a8a, gruenspanDunkel: 0x2c5f6b,
   messing: 0xd0a04a, bernstein: 0xffc978, glut: 0xff8a3c,
   holz: 0x8a5f3c, holzDunkel: 0x5b3d29, holzHell: 0xb98b5b, treibholz: 0xa5937c,
-  putzInnen: 0xe3d3b4, taefer: 0x3c5f63, fliese: 0xb8a88c, flieseDunkel: 0x6f7f80,
-  stoffRot: 0xb4493a, stoffBlau: 0x2f5f86, stoffGruen: 0x5d7a3c, creme: 0xf4ead2, nacht: 0x22303c,
-  gras: 0x7fa04c, grasDunkel: 0x5b8142, grasHell: 0xa3b45a, sand: 0xe0cb9a, fels: 0x8b8378, felsDunkel: 0x676561, erde: 0xa88a60,
+  putzInnen: 0xd2c3ae, taefer: 0x43315a, fliese: 0xb3a596, flieseDunkel: 0x5f5a80,
+  stoffRot: 0x9c2f45, stoffBlau: 0x3b3d8f, stoffGruen: 0x4f7a45, creme: 0xf4ead2, nacht: 0x22303c,
+  gras: 0x5f8f55, grasDunkel: 0x44725a, grasHell: 0x86a65c, sand: 0xe0cb9a, fels: 0x8b8378, felsDunkel: 0x676561, erde: 0xa88a60,
   brot: 0xc78a45, apfel: 0xc0392f, kaese: 0xe8bd4f, blatt: 0x6f9a45,
 } as const;
+
+/** Leuchtende Magie */
+export const KLANGLICHT = [0xffcf7a, 0x8ff0dc, 0xc79bff, 0xff9ecb] as const;
 
 export const WOHNGEMEINSCHAFTEN = {
   gezeiten: { name: 'Gezeiten', farbe: 0x2f6f8f, akzent: 0xdff0ea },

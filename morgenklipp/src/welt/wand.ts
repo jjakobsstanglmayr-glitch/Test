@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { FARBE } from '../daten/farben';
+import { SPITZE, spitzbogen } from './bogen';
 import type { Baukasten } from './baukasten';
 import type { Bauplatz } from './bauplatz';
 
 export interface Oeffnung {
   mitte: number; breite: number; unten: number; oben: number;
   art: 'fenster' | 'tuer';
-  /** Oberer Abschluss als Halbkreis */
+  /** Oberer Abschluss als Spitzbogen */
   bogen?: boolean;
 }
 
@@ -22,7 +23,7 @@ export interface Wandplan {
   sockel?: number;
 }
 
-const GLASFARBEN = [0x9fd0cf, 0xffd58a, 0x7fb3c9, 0xe8f0dc];
+const GLASFARBEN = [0xb59bff, 0xffd58a, 0x7fd0d9, 0xff9fc0];
 
 /** Gerade Wand mit Fenstern, Türöffnungen, Bögen, Sockel und Kollision. */
 export function wand(p: Bauplatz, w: Wandplan): void {
@@ -75,12 +76,11 @@ export function wand(p: Bauplatz, w: Wandplan): void {
     }
     if (o.bogen) {
       const radius = o.breite / 2;
-      const sh = new THREE.Shape();
-      sh.moveTo(-radius, 0); sh.lineTo(-radius, radius); sh.lineTo(radius, radius); sh.lineTo(radius, 0);
-      sh.absarc(0, 0, radius, 0, Math.PI, false);
+      const hoehe = radius * SPITZE;
+      const sh = new THREE.Shape([new THREE.Vector2(-radius, hoehe), new THREE.Vector2(radius, hoehe), ...spitzbogen(radius, hoehe).umriss()]);
       for (const e of schichten) {
-        if (w.achse === 'x') e.b.form(sh, e.dicke, o.mitte, o.oben - radius, e.mitte - e.dicke / 2, e.farbe);
-        else e.b.form(sh, e.dicke, e.mitte - e.dicke / 2, o.oben - radius, o.mitte, e.farbe, { ry: Math.PI / 2 });
+        if (w.achse === 'x') e.b.form(sh, e.dicke, o.mitte, o.oben - hoehe, e.mitte - e.dicke / 2, e.farbe);
+        else e.b.form(sh, e.dicke, e.mitte - e.dicke / 2, o.oben - hoehe, o.mitte, e.farbe, { ry: Math.PI / 2 });
       }
     }
     if (o.art === 'fenster') fenster(p, w, o, kasten, fest);
@@ -90,15 +90,16 @@ export function wand(p: Bauplatz, w: Wandplan): void {
       const seiten = e.vorn ? [e.vorn] : [-1, 1];
       for (const v of seiten) {
         const quer = w.fest + v * (w.dicke / 2 + 0.03);
-        const oben = o.bogen ? o.oben - o.breite / 2 : o.oben;
+        const oben = o.bogen ? o.oben - (o.breite / 2) * SPITZE : o.oben;
         kasten(e.b, l - 0.16, l, o.unten, oben, quer, 0.1, FARBE.sandstein);
         kasten(e.b, r, r + 0.16, o.unten, oben, quer, 0.1, FARBE.sandstein);
         if (o.art === 'fenster') kasten(e.b, l - 0.24, r + 0.24, o.unten - 0.14, o.unten, quer + v * 0.04, 0.22, FARBE.sandstein);
         if (o.bogen) {
           const radius = o.breite / 2;
-          const sh = new THREE.Shape();
-          sh.absarc(0, 0, radius + 0.17, 0, Math.PI, false);
-          sh.absarc(0, 0, radius, Math.PI, 0, true);
+          const sh = new THREE.Shape([
+            ...spitzbogen(radius + 0.17, radius * SPITZE + 0.22).umriss(),
+            ...spitzbogen(radius, radius * SPITZE).umriss().reverse(),
+          ]);
           if (w.achse === 'x') e.b.form(sh, 0.1, o.mitte, oben, quer - 0.05, FARBE.sandstein);
           else e.b.form(sh, 0.1, quer - 0.05, oben, o.mitte, FARBE.sandstein, { ry: Math.PI / 2 });
         } else kasten(e.b, l - 0.16, r + 0.16, o.oben, o.oben + 0.18, quer, 0.12, FARBE.sandstein);
@@ -126,15 +127,14 @@ function fenster(
       kasten(p.glas, l + i * b, l + (i + 1) * b, o.unten + k * h, o.unten + (k + 1) * h, w.fest, 0.02, farbe);
     }
   }
-  const hoeheBei = (s: number) => {
-    const r = o.breite / 2;
-    return o.bogen ? o.oben - r + Math.sqrt(Math.max(0, r * r - (s - o.mitte) ** 2)) : o.oben;
-  };
+  const kaempfer = o.oben - (o.breite / 2) * SPITZE;
+  const bogen = spitzbogen(o.breite / 2, (o.breite / 2) * SPITZE);
+  const hoeheBei = (s: number) => (o.bogen ? kaempfer + bogen.hoeheBei(s - o.mitte) : o.oben);
   for (let i = 1; i < spalten; i++) kasten(p.innen, l + i * b - 0.025, l + i * b + 0.025, o.unten, hoeheBei(l + i * b), w.fest, 0.07, FARBE.holzDunkel);
   for (let k = 1; k < reihen; k++) {
     const y = o.unten + k * h;
-    const ueber = o.bogen ? Math.max(0, y - (o.oben - o.breite / 2)) : 0;
-    const halb = Math.sqrt(Math.max(0, (o.breite / 2) ** 2 - ueber ** 2));
+    let halb = o.breite / 2;
+    while (o.bogen && y > kaempfer && halb > 0.05 && kaempfer + bogen.hoeheBei(halb) < y) halb -= 0.03;
     kasten(p.innen, o.mitte - halb, o.mitte + halb, y - 0.02, y + 0.02, w.fest, 0.06, FARBE.holzDunkel);
   }
   fest(l, l + o.breite, o.unten, o.oben);

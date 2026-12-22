@@ -47,11 +47,11 @@ const stationen = [
   }],
   ['saal-nord', blickpunkt(33.2, 7.5, P, P, 0.05)],
   ['saal-sued', blickpunkt(33.2, -18.5, 0, 0, 0)],
-  ['kombuese', async (s) => {
+  ['kueche', async (s) => {
     await stelle(s, 35.4, -20.9, P, P + 0.3, 0.12);
-    await s.getByText('Kombüse ansehen').waitFor();
+    await s.getByText('Klangküche ansehen').waitFor();
     await s.keyboard.press('KeyE');
-    await s.getByText('Seegras-Fladen').waitFor();
+    await s.getByText('Mondbeerkuchen').waitFor();
   }, (s) => s.keyboard.press('KeyE')],
   ['empore', blickpunkt(30, 12, 0, P - 0.4, 0.35, 4.5)],
   ['sitzen', async (s) => {
@@ -89,6 +89,11 @@ const stationen = [
     await s.keyboard.down('KeyD');
     await s.waitForTimeout(700);
   }, (s) => s.keyboard.up('KeyD')],
+  ['zauber', async (s) => {
+    await stelle(s, -8, -20.5, P / 2, P * 0.9, 0.12);
+    await s.keyboard.press('KeyQ');
+    await s.getByText('Ein Ton wird hell').waitFor();
+  }, (s) => s.keyboard.press('KeyQ')],
   ['pause', async (s) => { await s.keyboard.press('Escape'); await s.getByText('Weiterspielen').waitFor(); },
     async (s) => { await s.keyboard.press('Escape'); await s.waitForFunction(() => window.spiel.zustand === 'spiel'); }],
 ].filter(([name]) => filter.test(name));

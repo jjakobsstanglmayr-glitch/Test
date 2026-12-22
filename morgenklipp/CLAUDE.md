@@ -9,10 +9,12 @@
   und legt Bildschirmfotos ab (braucht Playwright)
 
 ## Arbeitsweise
-- Eine Etappe nach der anderen. Danach: startbar, getestet, kurze Anleitung, **auf Feedback warten**.
+- Eine Etappe nach der anderen, jede startbar, getestet und einzeln committet. Der Nutzer möchte
+  **keine Zwischenfragen**: selbstständig bis zum fertigen Spiel weiterarbeiten.
 - Vor jedem Commit `npm run pruefen` und `npm run build`. Stand in `PLAN.md` nachführen.
 
 ## Inhalt
+- **Stil: Zauberschule.** Gotische Burg, Dämmerlicht, schwebende Kristalle, sichtbare Magie. Nicht maritim.
 - **Eigene Welt.** Namen, Figuren, Zauber, Wappen, Architektur, Musik selbst erfinden.
   Nichts aus Büchern, Filmen, Spielen. Vorbilder: Leuchttürme, Klöster, Sternwarten, alte Universitäten.
 - Alle Texte im Spiel auf Deutsch, geduzt. Alle Studierenden sind mindestens 18 Jahre alt.

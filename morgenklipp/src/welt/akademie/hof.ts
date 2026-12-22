@@ -39,6 +39,14 @@ export function baueHof(p: Bauplatz, gelaende: Gelaende): void {
   p.physik.zylinder(0, 0, 0, 0.6, 4, true);
   p.betrachte('brunnen', 0, 1.2, 0, 4);
 
+  // Runenkreis und schwebende Kristalle um den Brunnen
+  for (let i = 0; i < 8; i++) {
+    const w = (i / 8) * Math.PI * 2 + 0.2;
+    p.rune(Math.cos(w) * 5.4, Y + 0.02, Math.sin(w) * 5.4, 0.62, i);
+    p.kristall(Math.cos(w) * 1.7, 3 + (i % 2) * 0.7, Math.sin(w) * 1.7, 0.2, i, 1);
+  }
+  p.lampen.push({ x: 0, y: 3.4, z: 0, farbe: 0x9fe8ff, staerke: 26, reichweite: 14 });
+
   // Beete, Bänke, Laternen
   for (const [vx, vz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
     const x = vx * 14;
@@ -62,14 +70,14 @@ export function baueHof(p: Bauplatz, gelaende: Gelaende): void {
   wand(p, { ...mauer, achse: 'x', fest: 18, von: 3.6, bis: 24.2, oben: 3.2 });
   for (const [a, c] of [[-24.4, -3.6], [3.6, 24.2]]) {
     b.quader((a + c) / 2, 3.3, 18, c - a, 0.25, 1.1, FARBE.schiefer);
-    for (let x = a + 0.8; x < c - 0.4; x += 2.6) b.zylinder(x, 3.4, 18, 0.28, 0, 0.6, FARBE.schieferHell, 4);
+    for (let x = a + 0.8; x < c - 0.4; x += 1.7) b.quader(x, 3.75, 18, 0.95, 0.7, 0.8, FARBE.kalk);
   }
   wand(p, { ...mauer, achse: 'x', fest: 18, von: -3.6, bis: 3.6, oben: 5.8, dicke: 1.8,
-    oeffnungen: [{ mitte: 0, breite: 3.6, unten: -1, oben: 4.4, art: 'tuer', bogen: true }] });
+    oeffnungen: [{ mitte: 0, breite: 3.6, unten: -1, oben: 5.1, art: 'tuer', bogen: true }] });
   b.quader(0, 5.95, 18, 7.6, 0.35, 2.3, FARBE.sandstein);
   for (const v of [-1, 1]) {
     b.zylinder(v * 4.2, -1, 18, 1.35, 1.2, 8, FARBE.kalk, 10);
-    b.zylinder(v * 4.2, 7, 18, 1.55, 0, 2.6, FARBE.schiefer, 10);
+    b.zylinder(v * 4.2, 7, 18, 1.65, 0, 5, FARBE.schiefer, 10);
     b.zylinder(v * 4.2, 6.6, 18, 1.4, 1.4, 0.4, FARBE.sandstein, 10);
     p.physik.zylinder(v * 4.2, -1, 18, 1.3, 8, true);
     p.laterne(b, v * 2.6, 3.4, 16.9, 10);
@@ -79,7 +87,7 @@ export function baueHof(p: Bauplatz, gelaende: Gelaende): void {
 
   // Westliche Arkade mit Blick aufs Meer
   const boegen: Oeffnung[] = [];
-  for (let z = -13.5; z <= 13.6; z += 4.5) boegen.push({ mitte: z, breite: 3, unten: -1, oben: 3.7, art: 'tuer', bogen: true });
+  for (let z = -13.5; z <= 13.6; z += 4.5) boegen.push({ mitte: z, breite: 3, unten: -1, oben: 4.15, art: 'tuer', bogen: true });
   wand(p, { ...mauer, achse: 'z', fest: -24, von: -17.65, bis: 18.4, oben: 4.5, dicke: 0.9, oeffnungen: boegen });
   b.quader(-24, 4.6, 0.3, 1.4, 0.3, 36.2, FARBE.sandstein);
   b.quader(-24, 4.85, 0.3, 1, 0.24, 36, FARBE.schiefer);
@@ -114,6 +122,8 @@ export function baueHof(p: Bauplatz, gelaende: Gelaende): void {
 export function hoflaterne(p: Bauplatz, x: number, z: number, y: number): void {
   p.aussen.zylinder(x, y - 0.3, z, 0.2, 0.14, 0.55, FARBE.steinDunkel, 7);
   p.aussen.zylinder(x, y + 0.2, z, 0.07, 0.05, 2.5, FARBE.gruenspanDunkel, 6);
-  p.laterne(p.aussen, x, y + 2.9, z, 10);
+  p.aussen.ring(x, y + 2.75, z, 0.2, 0.035, FARBE.messing, { rx: Math.PI / 2 }, 8);
+  p.kristall(x, y + 3.15, z, 0.24, 0);
+  p.lampen.push({ x, y: y + 3.1, z, farbe: 0xffc070, staerke: 15, reichweite: 12 });
   p.physik.zylinder(x, y, z, 0.16, 3);
 }
