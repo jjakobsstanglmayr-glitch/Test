@@ -10,7 +10,7 @@ export class Input {
   onPause: () => void = () => {}; onReset: () => void = () => {};
   private keys = new Set<string>(); private ptrs = new Map<number, { x: number; y: number; stick: boolean; ox: number; oy: number }>();
   private btns: Btn[] = []; private down = new Set<Key>(); private edge = { boost: false, item: false };
-  private steer = 0; private gasGrace = 0; private tilt = 0; private tiltZero = 0; private tiltOn = false;
+  private steer = 0; private gasGrace = 0; private tilt = 0; private tiltZero = 0; private tiltOn = false; private tiltSeen = false;
   active = false;
   private stick: HTMLElement | null = null; private knob: HTMLElement | null = null;
 
@@ -75,10 +75,12 @@ export class Input {
     const D = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
     if (D.requestPermission) { try { if ((await D.requestPermission()) !== 'granted') return 'denied'; } catch { return 'denied'; } }
     if (!this.tiltOn) { this.tiltOn = true; addEventListener('deviceorientation', (e) => this.onTilt(e)); }
-    return 'ok';
+    // Manche Seiten/Geräte erlauben den Sensor scheinbar, liefern aber nie Werte
+    for (let i = 0; i < 20 && !this.tiltSeen; i++) await new Promise((r) => setTimeout(r, 50));
+    return this.tiltSeen ? 'ok' : 'unsupported';
   }
   private onTilt(e: DeviceOrientationEvent) {
-    if (e.beta === null || e.gamma === null) return;
+    if (e.beta === null || e.gamma === null) return; this.tiltSeen = true;
     const b = (e.beta * Math.PI) / 180, g = (e.gamma * Math.PI) / 180, a = ((screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0) * Math.PI) / 180;
     // „Oben" im Gerätesystem, auf die rechte Bildschirmkante projiziert → Lenkradwinkel
     const ux = -Math.cos(b) * Math.sin(g), uy = Math.sin(b);

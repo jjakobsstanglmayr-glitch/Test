@@ -47,7 +47,7 @@ export class Menus {
       case 'track': S.track = v as Settings['track']; save(); this.rerender(); break;
       case 'opp': S.opponents = Math.min(7, Math.max(1, S.opponents + +v!)); save(); this.rerender(); break;
       case 'set': {
-        const [k, x] = v!.split('='); if (k === 'control' && x === 'tilt') { const r = await this.input.enableTilt(); this.tiltNote = { ok: '', denied: 'Der Bewegungssensor wurde nicht freigegeben. Schließe den Tab, öffne das Spiel neu und tippe auf „Erlauben".', unsupported: 'Dieses Gerät meldet keinen Bewegungssensor.', insecure: 'Neigen braucht HTTPS. Öffne das Spiel über die https-Adresse.' }[r]; if (r !== 'ok') { this.rerender(); break; } setTimeout(() => this.input.calibrate(), 400); }
+        const [k, x] = v!.split('='); if (k === 'control' && x === 'tilt') { const r = await this.input.enableTilt(); this.tiltNote = { ok: '', denied: 'Der Bewegungssensor wurde nicht freigegeben. Schließe den Tab, öffne das Spiel neu und tippe auf „Erlauben".', unsupported: 'Hier kommen keine Daten vom Bewegungssensor an. Nimm Tasten oder Joystick.', insecure: 'Neigen braucht HTTPS. Öffne das Spiel über die https-Adresse.' }[r]; if (r !== 'ok') { this.rerender(); break; } setTimeout(() => this.input.calibrate(), 400); }
         if (k === 'control') { if (x !== 'tilt') this.tiltNote = ''; }
         (S as unknown as Record<string, unknown>)[k] = x === 'true' ? true : x === 'false' ? false : /^\d+$/.test(x) ? +x : x; save(); if (k === 'quality' || k === 'dynamicRes') this.h.quality(); this.rerender(); break;
       }
