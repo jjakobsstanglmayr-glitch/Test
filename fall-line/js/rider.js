@@ -28,18 +28,23 @@ vec3 surf(vec3 al,vec3 n,vec3 P,float rough,float f0,float ao,float sheen){vec3 
  float F=f0+(1.-f0)*pow(1.-max(dot(H,V),0.),5.);vec3 d=al*(uSunC*v*(nl*.92+.08*max(0.,.4+dot(n,L)))/PI+ambient(n,ao));
  float a=rough*rough;vec3 s=uSunC*v*nl*ggx(max(dot(n,H),0.),a)*F/(4.*max(nl*nv,.04));vec3 R=reflect(-V,n);float fe=f0+(max(1.-rough,f0)-f0)*pow(1.-nv,5.);
  vec3 env=R.y>0.?pano(normalize(R+vec3(0,.03,0))):uGnd;s+=env*fe*ao*(1.-rough*.6);d+=al*sheen*pow(1.-nv,3.)*(ambient(n,ao)+uSunC*v*.05);return d+s;}`;
-const MATF = /* glsl */`in vec3 P,Nn,Q;in vec2 AM;uniform vec3 cJ,cJ2,cP;uniform float uSnow,uHide;${FAB}
+const MATF = /* glsl */`in vec3 P,Nn,Q;in vec2 AM;uniform vec3 cJ,cJ2,cP;uniform float uSnow,uHide,uHat;uniform int uPat;uniform vec3 cA;${FAB}
 float h3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);ivec2 a=ivec2(i.xy)+ivec2(i.z*57.,i.z*113.),z=ivec2(57,113);vec2 X=vec2(0,1);
  return mix(mix(mix(hash(a),hash(a+ivec2(1,0)),f.x),mix(hash(a+ivec2(0,1)),hash(a+1),f.x),f.y),mix(mix(hash(a+z),hash(a+z+ivec2(1,0)),f.x),mix(hash(a+z+ivec2(0,1)),hash(a+z+1),f.x),f.y),f.z);}
 float box(vec2 p,vec2 c,vec2 h){vec2 d=abs(p-c)-h;return max(d.x,d.y);}
-void main(){vec3 n=normalize(Nn);float ao=AM.x;int m=int(AM.y+.5);
+void main(){vec3 n=normalize(Nn);float ao=AM.x;int m=int(AM.y+.5);if((m==4&&uHat>.5)||(m==9&&uHat<.5)||(m==0&&Q.y<.843+.014*cos(Q.x*9.)&&abs(Q.x)<.3))discard; // open hem
+
  if(uHide>.5){if(m>=4||(uHide>1.5&&(m==0||m==2)&&Q.x*(2.5-uHide)>0.)||(m==0&&(abs(Q.x)<.235||length(P-uCam)<.20))||(m==1&&Q.y>.98))discard;if(!gl_FrontFacing){O=vec4(cJ*.30*ambient(-n,.7),0);return;}}else if(!gl_FrontFacing)discard;vec3 a=vec3(.05);float r=.7,f=.04,sh=.3;float w=fwidth(Q.x)+fwidth(Q.y)+.0005;
  float wv=sin((Q.x+Q.y)*2600.)*sin((Q.y-Q.x+Q.z)*2600.)*exp(-w*900.);
  if(m==0){float ax=abs(Q.x);float yoke=smoothstep(-w,w,Q.y-1.375-.10*ax+.02*sin(ax*9.));a=mix(cJ,cJ2,yoke);float arm=smoothstep(.40,.40+w,ax);a=mix(a,cJ,arm);
+  if(uPat==1){float d=Q.y+Q.x*.55*sign(Q.z+.02),e=w*1.5;a=mix(cJ,cJ2,smoothstep(1.17-e,1.17+e,d));a=mix(a,cA,smoothstep(1.34-e,1.34+e,d)*smoothstep(1.41+e,1.41-e,d));a=mix(a,cJ,smoothstep(.36,.36+w,ax)*smoothstep(.47+w,.47,ax));}
+  else if(uPat==2){vec2 c=Q.xy-vec2(.06,1.24);float an=atan(c.y,c.x),rr=length(c)*24.+an*1.6+3.5*vnoise(Q.xy*9.)+2.*vnoise(Q.zy*16.);float s1=.5+.5*sin(rr*1.35),s2=vnoise(Q.xy*vec2(38.,30.)+Q.z*20.);a=mix(cJ,cJ2,smoothstep(.25,.75,s1*.75+s2*.3));a=mix(a,cA,smoothstep(.66,.95,sin(rr*.67+1.)*.6+s2*.5));}
+  else if(uPat==3){a=cJ;yoke=0.;}
+  else if(uPat==4){a=mix(cJ,cJ2,smoothstep(1.02-w,1.02+w,Q.y+.02*sin(Q.x*20.))*(1.-arm*.0));float qn=arm>.5||ax>.24?ax*1.0+(1.46-Q.y):Q.y;float f1=fract(qn*13.5);n=normalize(n+vec3(0,1,0)*(f1-.5)*1.1);a*=1.-.5*smoothstep(.10,.0,min(f1,1.-f1));}
   float cuff=smoothstep(.535,.535+w,ax);a=mix(a,vec3(.03),cuff);
   if(Q.z>0.){float z=smoothstep(.0055+w,.0055,ax);a=mix(a,vec3(.02),z);r=mix(r,.35,z);for(int i=0;i<2;i++){float b=abs(box(vec2(ax,Q.y),i==0?vec2(.10,1.07):vec2(.095,1.30),i==0?vec2(.052,.055):vec2(.004,.055)));a*=1.-.45*smoothstep(.0025+w,.0,b);}}
   float seam=min(abs(Q.y-1.375-.10*ax+.02*sin(ax*9.)),abs(ax-.40));a*=1.-.4*smoothstep(.002+w,0.,seam);a*=1.+.10*wv;r=.62;sh=.6;}
- else if(m==1){float ax=abs(Q.x);a=cP;a*=1.+.10*wv;float b=abs(box(vec2(Q.z,Q.y),vec2(.0,.72),vec2(.055,.07)));if(ax>.15)a*=1.-.45*smoothstep(.0025+w,0.,b);a=mix(a,vec3(.028),smoothstep(.30,.30-w,Q.y));float sd=smoothstep(.006+w,.004,abs(Q.z+.01))*step(.12,ax);a*=1.-.35*sd;r=.68;sh=.5;}
+ else if(m==1){float ax=abs(Q.x);a=cP;if(uPat==3){float c1=vnoise(Q.xy*vec2(13.,9.)+Q.z*11.),c2=vnoise(Q.zy*vec2(17.,11.)+Q.x*13.+4.);a=mix(a,a*.38,smoothstep(.52,.54,c1));a=mix(a,a*vec3(1.9,1.7,1.4)+.02,smoothstep(.60,.62,c2));}a*=1.+.10*wv;float b=abs(box(vec2(Q.z,Q.y),vec2(.0,.72),vec2(.055,.07)));if(ax>.15)a*=1.-.45*smoothstep(.0025+w,0.,b);a=mix(a,vec3(.028),smoothstep(.30,.30-w,Q.y));float sd=smoothstep(.006+w,.004,abs(Q.z+.01))*step(.12,ax);a*=1.-.35*sd;r=.68;sh=.5;}
  else if(m==2){a=mix(vec3(.028),vec3(.05,.045,.04),step(.0,n.y));float t=smoothstep(1.075,1.08,Q.y);a=mix(a,cJ2*.8,t*.9);r=.62;}
  else if(m==3){a=vec3(.035);float t=step(.06,Q.y)*step(Q.y,.30)*step(.044,abs(abs(Q.x)-.14));a=mix(a,vec3(.42),t*.0);a=mix(a,cJ2,step(Q.y,.018));r=.38;f=.05;sh=0.;}
  else if(m==4){a=vec3(.72,.73,.72);float vent=smoothstep(.02,.016,abs(abs(Q.x)-.036))*step(1.74,Q.y);a=mix(a,vec3(.03),smoothstep(.55,.3,ao));if(abs(Q.y-1.652-.1*max(-Q.z,0.)*.3)<.022&&Q.z<.09){a=vec3(.03);r=.8;}else r=.32;f=.045;sh=0.;a=mix(a,cJ,smoothstep(.004+w,.004,abs(Q.x))*step(1.70,Q.y));}
@@ -48,12 +53,13 @@ void main(){vec3 n=normalize(Nn);float ao=AM.x;int m=int(AM.y+.5);
   O=vec4(atmos(e*irid*F+uSunC*sunVis(P,n)*irid*ggx(max(dot(n,H),0.),.02)*.05,P),0);return;}
  else if(m==6){a=vec3(.03);r=.45;}
  else if(m==7){a=vec3(.045,.05,.06);a=mix(a,cJ2*.6,smoothstep(.5,.6,sin(Q.y*130.+sin(Q.x*60.))*.5+.5)*.35*step(Q.y,1.6));r=.9;sh=.5;}
+ else if(m==9){float rb=sin(atan(Q.x,Q.z+.02)*46.);a=cA*(.72+.28*rb);n=normalize(n+vec3(Q.z,0,-Q.x)*rb*2.);if(abs(Q.y-1.652-.1*max(-Q.z,0.)*.3)<.022&&Q.z<.09&&length(Q.xz)>.118){a=vec3(.03);}else if(Q.z>.05&&box(vec2(Q.x,Q.y),vec2(0.,1.712),vec2(.022,.013))<0.)a=vec3(.8);r=.95;sh=.8;}
  else{a=vec3(.055,.06,.065);a=mix(a,cJ*.9,step(1.40,Q.y)*step(Q.z,-.12));float s=abs(Q.y-1.40);if(Q.z<-.1)a*=1.-.5*smoothstep(.003+w,0.,s);a*=1.+.12*wv;r=.7;}
  vec3 nw=n;n=normalize(n+.05*wv*vec3(1,0,1));
  // powder caught by the cloth: grains first, then clumps, settling in folds, on upward faces and up the legs
  float up=smoothstep(-.1,.95,nw.y),low=smoothstep(1.05,.18,Q.y),fold=smoothstep(.95,.45,AM.x),px=w*.5;
  float big=h3(Q*21.),mid=h3(Q*67.+9.),fine=mix(.5,h3(Q*240.+3.),exp(-px*180.)),grit=mix(.5,h3(Q*720.),exp(-px*520.));
- float cov=uSnow*(.05+.26*up+.50*low+.26*fold)*(m==2?1.25:m==4?.55:m==3?1.35:1.)*(.55+.9*big);
+ float cov=uSnow*(.05+.26*up+.50*low+.26*fold)*(m==2?1.25:m==4?.55:m==9?.8:m==3?1.35:1.)*(.55+.9*big);
  float body=big*.34+mid*.34+fine*.22+grit*.10,cake=smoothstep(1.02-cov,1.20-cov,body+.38),frost=clamp(cov*1.1,0.,1.)*smoothstep(.42,.72,fine*.5+grit*.5)*.55;
  float sn=max(cake,frost);if(sn>.01){vec3 e=vec3(.004,0,0);float c0=h3(Q*67.+9.);vec3 gb=vec3(h3((Q+e.xyy)*67.+9.)-c0,h3((Q+e.yxy)*67.+9.)-c0,h3((Q+e.yyx)*67.+9.)-c0);n=normalize(n-gb*1.5*cake+(vec3(grit,fine,mid)-.5)*.55*sn);a=mix(a,vec3(.90,.93,.96)*(.86+.14*mid),sn);r=mix(r,.62,sn);sh=mix(sh,.15,sn);ao=mix(ao,min(1.,ao*1.25),cake);}
  O=vec4(atmos(surf(a,n,P,r,f,ao,sh),P),0);}`;
@@ -93,7 +99,7 @@ export class Rider {
     this.J = data.bones.map(b => [V(...b[0]), V(...b[1])]); this.B = Array.from({ length: 16 }, () => new T.Matrix4());
     this.inv = this.J.map(([a, b], i) => { const m = new T.Matrix4(); return [0, 1, 2, 3, 12, 15].includes(i) ? m.makeTranslation(a.x, a.y, a.z).invert() : basis(m, t4.subVectors(b, a), V(0, 0, 1), a).invert(); });
     const c = this.col = { cJ: { value: new T.Color(.62, .055, .02) }, cJ2: { value: new T.Color(.80, .74, .62) }, cP: { value: new T.Color(.055, .075, .085) } };
-    this.u = { uB: { value: this.B }, uHide: { value: 0 }, uSpd: { value: 0 }, uSnow: { value: .4 }, ...c };
+    this.u = { uB: { value: this.B }, uHide: { value: 0 }, uSpd: { value: 0 }, uSnow: { value: .4 }, uHat: { value: 1 }, uPat: { value: 1 }, cA: { value: new T.Color(.85, .8, .7) }, ...c };
     const add = (geo, vs, fs, u, o = {}) => { const k = new T.Mesh(geo, mat(vs, fs, u, { world: true, ...o })); k.frustumCulled = false; scene.add(k); const s = new T.Mesh(geo, mat(vs, 'void main(){O=vec4(1);}', { ...u, uHide: { value: 0 } }, { light: false, side: T.DoubleSide })); s.frustumCulled = false; shadow.add(s); return [k, s]; };
     this.body = add(g, MATV, MATF, this.u, { side: T.DoubleSide });
     const gear = (geo, kind, L) => { const u = { uM: { value: new T.Matrix4() }, uBend: { value: 0 }, uKind: { value: kind }, uL: { value: L }, ...c }; return { k: add(geo, GV, GF, u, { side: T.DoubleSide }), u }; };
@@ -109,6 +115,7 @@ export class Rider {
     this.keys = ['P', 'U', 'F', 'CU', 'CF', 'HF', 'fL', 'fR', 'fdL', 'fdR', 'fuL', 'fuR', 'hL', 'hR', 'kL', 'kR', 'eL', 'eR']; this.p = {}; this.v = {}; this.g = {}; for (const k of this.keys) { this.p[k] = V(); this.v[k] = V(); this.g[k] = V(); }
     this.w = { ski: 1, board: 0, wing: 0 }; this.root = new T.Matrix4(); this.head = new T.Matrix4(); this.first = true; this.hold = 0;
   }
+  wear(o) { const c = (u, v) => u.value.setRGB(...v); c(this.col.cJ, o.j); c(this.col.cJ2, o.k); c(this.col.cP, o.p); c(this.u.cA, o.a); this.u.uHat.value = o.hat; this.u.uPat.value = o.pat; }
   /** s: mode, c crouch, e edge, air, spin, flip, grab, tweak, speed, switch, brake, crash, pitch, roll, look */
   pose(s, t) {
     const g = this.g, set = (k, x, y, z) => g[k].set(x, y, z), c = s.c, sp = clamp(s.speed / 30, 0, 1), jit = (a, f) => a * sp * Math.sin(t * f) * (s.air ? .35 : 1);
@@ -169,10 +176,40 @@ export class Rider {
       if (G0[2]) this.reach = G0;
     }
     if (s.fp && s.mode === 'board') { g.hL.y = Math.min(g.hL.y, 1.02); }
+    this.steez(s, t, g, set);
     if (s.crash) { const n = (a, b) => Math.sin(t * a + b) * s.crash; for (const [k, m] of [['hL', .45], ['hR', .45], ['fL', .22], ['fR', .22], ['CU', .5], ['HF', .4]]) { g[k].x += m * n(7.1, k.charCodeAt(1)); g[k].y += m * n(5.7, k.charCodeAt(1) * 2) + (k[0] === 'f' ? .15 : 0); g[k].z += m * n(6.3, k.charCodeAt(1) * 3); } }
   }
+  // body language: loose, low hands, late looks, held poses
+  steez(s, t, g, set) {
+    if (s.mode === 'wing' || s.crash) return; const B = s.mode === 'board', G0 = s.grab, k = s.tweak, sw = Math.sin(t * 1.15), sd = this.side ||= 1; if (!s.air) this.side = Math.sin(t * .37) > 0 ? 1 : -1;
+    const lerpTo = (v, x, y, z, a) => { v.x += (x - v.x) * a; v.y += (y - v.y) * a; v.z += (z - v.z) * a; };
+    if (s.rail) { // hips over the log, shoulders open to where it ends
+      const a = -s.railA, c = Math.cos(a), q = Math.sin(a), rot = (v, m) => { const cc = Math.cos(a * m), ss = Math.sin(a * m), x = v.x * cc + v.z * ss, z = v.z * cc - v.x * ss; v.x = x; v.z = z; }; rot(g.CF, .55); rot(g.HF, .92); g.HF.y -= .25; const bal = .10 * Math.sin(t * 5.5);
+      if (B) { lerpTo(g.hL, -.22, 1.04 + bal, .74, .85); lerpTo(g.hR, -.02, 1.10 - bal, -.74, .85); } else { lerpTo(g.hL, .72, 1.02 + bal, .10, .85); lerpTo(g.hR, -.72, 1.12 - bal, -.02, .85); g.fL.x += .03; g.fR.x -= .03; } g.P.y -= .05; g.P.z += .16 * s.press; g.CU.z -= .30 * s.press; return;
+    }
+    if (!s.air) {
+      const f = s.fp ? .25 : 1, cr = (1 - Math.min(1, s.tuck * 2)) * f; g.CU.x += .05 * sw; g.HF.x += .10 * Math.sin(t * .6);
+      if (B) { lerpTo(g.hL, -.10, .86, .46, .55 * cr); lerpTo(g.hR, -.02, .84, -.52, .6 * cr); g.P.y -= .03; g.CU.z -= .06; } else { lerpTo(g.hL, .47, .84 - .1 * s.c, .16, .55 * cr); lerpTo(g.hR, -.47, .84 - .1 * s.c, .16, .55 * cr); g.P.z -= .04; }
+      const a = s.after * Math.min(1, (1 - s.after) * 5) * f; if (a > 0) { // ride-out: one hand drags, shoulders drop, head nods
+        const L = sd > 0; if (B) { lerpTo(g.hL, -.45, .50, .50, a * .9); lerpTo(g.hR, .22, .92, -.62, a * .9); g.CU.x -= .22 * a; } else { lerpTo(L ? g.hL : g.hR, sd * .66, .46, -.30, a * .9); lerpTo(L ? g.hR : g.hL, -sd * .56, .98, .16, a * .8); g.CU.x += .16 * a * sd; } g.HF.y -= .16 * a * Math.max(0, Math.sin(t * 9)); g.HF.x += .35 * a * sd; g.P.y -= .05 * a; }
+      const ch = Math.min(1, s.cheer * 3) * Math.min(1, (1 - s.cheer) * 6) * f; if (ch > 0) { const p = .07 * Math.sin(t * 11); if (B) { lerpTo(g.hL, -.16, 1.78 + p, .30, ch); } else lerpTo(sd > 0 ? g.hR : g.hL, -sd * .30, 1.86 + p, .12, ch); g.CU.z -= .12 * ch; g.HF.y += .2 * ch; }
+      return;
+    }
+    const turn = Math.max(-1, Math.min(1, s.spin)), as = Math.abs(turn), fl = Math.min(1, Math.abs(s.flip) / 3);
+    if (!G0) {
+      if (B) { lerpTo(g.hL, -.30, .92 + .06 * sw, .50, .8); lerpTo(g.hR, .10, 1.02, -.62, .8); g.CU.x += .12; const o = .10 * sd * (1 - as); g.fL.x += o; g.fR.x -= o; } // small shifty hang
+      else { lerpTo(g.hL, .52, sd > 0 ? .86 : 1.10, sd > 0 ? -.18 : .14, .85); lerpTo(g.hR, -.52, sd > 0 ? 1.10 : .86, sd > 0 ? .14 : -.18, .85); const o = .26 * sd * (1 - as); g.fdL.x += o; g.fdR.x += o; g.CF.x -= o * 1.1; g.HF.x -= o * .8; g.CU.x += .06 * sd; g.fL.z += .07 * sd; g.fR.z -= .07 * sd; }
+      if (as > .15) { const L = turn > 0; // wrap the lead arm, let the other trail, look over the shoulder
+        if (B) { lerpTo(L ? g.hL : g.hR, -.30, 1.02, L ? .12 : -.12, as * .8); lerpTo(L ? g.hR : g.hL, .16, .96, L ? -.56 : .56, as * .8); } else { lerpTo(L ? g.hR : g.hL, (L ? -1 : 1) * .02, 1.08, .34, as * .8); lerpTo(L ? g.hL : g.hR, (L ? 1 : -1) * .46, .84, -.30, as * .8); } g.HF.x += turn * .8; g.CU.x += turn * .14; }
+      if (fl > .3) { const a = fl * .7; if (B) { lerpTo(g.hL, -.34, .82, .40, a); lerpTo(g.hR, -.34, .82, -.40, a); } else { lerpTo(g.hL, .40, .74, .16, a); lerpTo(g.hR, -.40, .74, .16, a); } }
+    } else {
+      const q = G0[3], hs = G0[1]; if (hs === 'L' || hs === 'R') { const z = hs === 'L' ? 1 : -1; if (B) { const o = z > 0 ? g.hR : g.hL; if (!q.method) lerpTo(o, .06, 1.34 + .10 * k, -z * .78, .8); g.CF.z -= .30 * k * z * .5; } else { const o = z > 0 ? g.hR : g.hL; lerpTo(o, -z * .74, 1.26 + .14 * k, -.30, .85); // free hand floats high behind
+          const tw = .34 * k * z; g.fdL.x += tw; g.fdR.x += tw; g.CF.x -= .40 * k * z; g.HF.x -= .55 * k * z; g.CU.x += .12 * k * z; g.P.x -= .03 * z; } }
+      g.HF.y -= .12 * k; if (as > .15) g.HF.x += turn * .4;
+    }
+  }
   update(s, root, dt, t) {
-    this.pose(s, t); const p = this.p, stiff = s.air ? 150 : 210, d = 2 * Math.sqrt(stiff) * .82, n = Math.max(1, Math.ceil(dt / .008)), h = dt / n;
+    this.pose(s, t); const p = this.p, stiff = s.air ? 105 : s.after > 0 ? 95 : 190, d = 2 * Math.sqrt(stiff) * .80, n = Math.max(1, Math.ceil(dt / .008)), h = dt / n;
     for (const k of this.keys) { const a = p[k], b = this.g[k], v = this.v[k]; if (this.first || !isFinite(a.x)) { a.copy(b); v.set(0, 0, 0); continue; } for (let i = 0; i < n; i++) { v.x += ((b.x - a.x) * stiff - v.x * d) * h; v.y += ((b.y - a.y) * stiff - v.y * d) * h; v.z += ((b.z - a.z) * stiff - v.z * d) * h; a.addScaledVector(v, h); } } this.first = false;
     for (const k of ['ski', 'board', 'wing']) this.w[k] = clamp(this.w[k] + (s.mode === k ? dt * 5 : -dt * 6), 0, 1);
     this.hold = clamp(this.hold + (this.reach ? dt * 4.5 : -dt * 6), 0, 1); if (this.reach) this.lastReach = this.reach;
@@ -213,4 +250,11 @@ export class Rider {
     this.wg.attributes.position.needsUpdate = true; this.wg.computeVertexNormals();
   }
 }
+export const FITS = {
+  block: { n: 'Colour block', j: [.03, .20, .21], k: [.80, .19, .02], a: [.84, .78, .64], p: [.40, .31, .20], hat: 1, pat: 1 },
+  dye: { n: 'Tie-dye', j: [.10, .16, .46], k: [.74, .30, .38], a: [.88, .74, .34], p: [.045, .048, .055], hat: 1, pat: 2 },
+  camo: { n: 'Camo pants', j: [.66, .36, .03], k: [.66, .36, .03], a: [.05, .05, .05], p: [.16, .17, .09], hat: 1, pat: 3 },
+  puffer: { n: 'Black puffer', j: [.022, .024, .028], k: [.03, .032, .036], a: [.70, .06, .03], p: [.46, .44, .40], hat: 1, pat: 4 },
+  patrol: { n: 'Classic red', j: [.62, .055, .02], k: [.80, .74, .62], a: [.03, .03, .03], p: [.055, .075, .085], hat: 0, pat: 0 },
+};
 export { basis, clamp, lerp };

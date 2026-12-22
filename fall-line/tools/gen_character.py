@@ -40,32 +40,33 @@ def folds(p,a,b,seed,amp,f=62):
     s=np.sin(t*f+5.5*n+3*noise(p,seed+9,9)); w=np.exp(-((t-L)/.10)**2)+.35*np.exp(-((t)/.12)**2)
     return amp*(np.abs(s)**1.5*np.sign(s))*np.clip(w,0,1)
 def jacket(p):
-    d=su(.07,ell(p,(0,1.33,-.005),(.205,.215,.145)),ell(p,(0,1.10,0),(.185,.24,.14)),ell(p,(0,.99,0),(.195,.14,.15)),ell(p,(0,1.44,-.015),(.21,.085,.115)))
+    d=su(.07,ell(p,(0,1.33,-.005),(.218,.225,.158)),ell(p,(0,1.10,0),(.205,.25,.160)),ell(p,(0,.99,0),(.195,.14,.15)),ell(p,(0,1.44,-.015),(.225,.095,.125)),ell(p,(0,.885,-.005),(.208,.17,.165)))
     d=su(.04,d,cap(p,V(0,1.49,-.01),V(0,1.565,.005),.092,.082))
-    d=su(.05,d,ell(p,(0,1.485,-.115),(.115,.085,.065)))      # hood, rolled
+    d=su(.05,d,ell(p,(0,1.500,-.125),(.145,.110,.085)))      # hood, rolled
     w=.006*noise(p,3,26)+.004*noise(p,4,55)
     # waist gather and hem
-    w=w+.007*np.sin(p[...,1]*85+5*noise(p,5,11))*np.exp(-((p[...,1]-1.06)/.07)**2)
+    w=w+.007*np.sin(p[...,1]*85+5*noise(p,5,11))*np.exp(-((p[...,1]-.86)/.05)**2)
     for i,k in enumerate('LR'):
         a,b,c=J['sh'+k],J['el'+k],J['wr'+k]
-        arm=su(.03,cap(p,a,b,.083,.068),cap(p,b,c,.070,.056))
+        arm=su(.03,cap(p,a,b,.096,.086),cap(p,b,c,.088,.066))
         d=su(.055,d,arm); w=w+folds(p,a,b,20+i,.0075)*(np.abs(p[...,0])>.2)+folds(p,b,c,30+i,.006)*(arm<.05)
     d=d+w
-    d=np.maximum(d,-(p[...,1]-.905-.012*np.cos(p[...,0]*9)))
+    d=np.maximum(d,-(p[...,1]-.835-.014*np.cos(p[...,0]*9)))
     zip_=np.abs(p[...,0]); return d-.0035*np.exp(-(zip_/.008)**2)*(p[...,2]>0)
 def pants(p):
     d=su(.05,ell(p,(0,.965,0),(.168,.12,.128)),ell(p,(0,.90,-.03),(.15,.10,.12))); w=.005*noise(p,6,24)+.0035*noise(p,7,52)
     for i,k in enumerate('LR'):
         a,b,c=J['hip'+k],J['kn'+k],J['an'+k]+V(0,.10,0)
-        leg=su(.04,cap(p,a,b,.106,.083),cap(p,b,c,.085,.092)); m=(p[...,0]>0) if k=='L' else (p[...,0]<=0)
-        d=su(.035,d,leg); w=w+(folds(p,a,b,40+i,.008,55)+folds(p,b,c,50+i,.009,60))*m
-    return np.maximum(d+w,-(p[...,1]-.175))
+        leg=su(.04,cap(p,a,b,.122,.108),cap(p,b,c,.110,.118)); m=(p[...,0]>0) if k=='L' else (p[...,0]<=0)
+        d=su(.035,d,leg); w=w+(folds(p,a,b,40+i,.008,55)+folds(p,b,c,50+i,.014,48))*m
+    d=np.maximum(d+w,.011-np.abs(p[...,0])-np.maximum(0,p[...,1]-.85)*.8)   # two legs, however baggy
+    return np.maximum(d,-(p[...,1]-.175))
 def gloves(p):
     o=1e3
     for k,s in(('L',1),('R',-1)):
         wr,ha=J['wr'+k],J['ha'+k]; d=(ha-wr)/np.linalg.norm(ha-wr); f=V(0,0,1); inn=np.cross(d,f)*s   # palm faces the body
         inn=inn if inn[0]*s<0 else -inn
-        g=su(.02,cap(p,wr-d*.075,wr+d*.005,.070,.058),cap(p,wr+d*.01,wr+d*.07,.042,.044,))
+        g=su(.02,cap(p,wr-d*.055,wr+d*.01,.050,.046),cap(p,wr+d*.01,wr+d*.07,.042,.044,))
         for i in range(4):
             z=f*(-.036+.024*i); a=wr+d*.085+z; b=a+d*.034+inn*.012; c=b+inn*.036-d*.006; e=c-d*.03+inn*.004
             g=su(.010,g,cap(p,a,b,.0145,.014),cap(p,b,c,.014,.0135),cap(p,c,e,.0135,.012))
@@ -91,6 +92,12 @@ def helmet(p):
     ear=np.minimum(ell(p,(.112,1.625,-.005),(.028,.055,.048)),ell(p,(-.112,1.625,-.005),(.028,.055,.048)))
     strap=np.maximum(np.abs(ell(p,(0,1.672,-.008),(.124,.155,.150)))-.004,np.abs(p[...,1]-1.652+.1*np.minimum(p[...,2],0)*.3)-.019)
     return np.minimum(su(.012,d,ear),np.maximum(strap,p[...,2]-.075))
+def beanie(p):
+    a=np.arctan2(p[...,0],p[...,2]+.02); tilt=p[...,1]+.22*np.minimum(p[...,2],.03)
+    d=su(.03,ell(p,(0,1.690,-.018),(.112,.125,.128)),ell(p,(0,1.795,-.060),(.062,.036,.062)))-.0022*np.sin(a*46)
+    d=np.maximum(d,-(tilt-1.688)); cuff=np.maximum(np.abs(ell(p,(0,1.690,-.018),(.118,.150,.134)))-.0075-.002*np.sin(a*46),np.abs(tilt-1.700)-.024)
+    strap=np.maximum(np.abs(ell(p,(0,1.672,-.008),(.124,.155,.150)))-.004,np.abs(p[...,1]-1.652+.1*np.minimum(p[...,2],0)*.3)-.019)
+    return np.minimum(su(.006,d,cuff),np.maximum(strap,p[...,2]-.075))
 def goggles(p): 
     l=np.maximum(ell(p,(0,1.648,.040),(.102,.062,.092)),-(p[...,2]-.045)); n=cap(p,V(0,1.575,.155),V(0,1.60,.125),.016,.022); return np.maximum(l,-n)
 def frame(p):
@@ -103,10 +110,10 @@ def pack(p):
         a=V(s*.095,1.478,-.12); pts=[a,V(s*.105,1.548-.01,-.02),V(s*.108,1.44,.112),V(s*.112,1.30,.150),V(s*.15,1.16,.115),V(s*.19,1.12,-.03),V(s*.12,1.10,-.16)]
         for u,v in zip(pts,pts[1:]): d=np.minimum(d,cap(p,u,v,.017,.017))
     return np.minimum(d,cap(p,V(-.112,1.36,.142),V(.112,1.36,.142),.010,.010))
-PARTS=[('jacket',jacket,(-.68,.86,-.24),(.68,1.62,.22),.0085,[0,1,2,4,5,7,8]),('pants',pants,(-.29,.15,-.2),(.29,1.11,.2),.0085,[0,10,11,13,14]),
+PARTS=[('jacket',jacket,(-.68,.76,-.26),(.68,1.62,.22),.0085,[0,1,2,4,5,7,8,10,13]),('pants',pants,(-.32,.15,-.23),(.32,1.11,.23),.0085,[0,10,11,13,14]),
  ('gloves',gloves,(-.72,.90,-.10),(.72,1.18,.10),.0055,[5,6,8,9]),('boots',boots,(-.24,-.02,-.16),(.24,.35,.24),.0075,[11,12,14,15]),
  ('helmet',helmet,(-.17,1.48,-.2),(.17,1.85,.19),.0065,[3]),('lens',goggles,(-.13,1.55,.03),(.13,1.74,.16),.005,[3]),('frame',frame,(-.13,1.55,.0),(.13,1.75,.15),.0055,[3]),
- ('face',face,(-.11,1.42,-.12),(.11,1.75,.16),.0075,[3]),('pack',pack,(-.24,1.0,-.33),(.24,1.60,.2),.0085,[2])]
+ ('face',face,(-.11,1.42,-.12),(.11,1.75,.16),.0075,[3]),('pack',pack,(-.24,1.0,-.33),(.24,1.60,.2),.0085,[2]),('beanie',beanie,(-.17,1.58,-.2),(.17,1.86,.17),.0050,[3])]
 SOLID=[jacket,pants,gloves,boots,helmet,face,pack]
 def grid(lo,hi,s): 
     ax=[np.arange(l,h+s,s,dtype=np.float32) for l,h in zip(lo,hi)]; return ax,np.stack(np.meshgrid(*ax,indexing='ij'),-1)
@@ -126,6 +133,8 @@ def build(i):
     if name=='jacket':  # torso must not follow the arms
         x=np.abs(v[:,0]); k=np.clip((x-.15)/.10,0,1)[:,None]; W/=W.sum(1,keepdims=True); W[:,[4,5,7,8]]*=k**1.3; W[:,[0,1,2]]*=(1-k*.0)
         for bs,s0 in(([4,5],1),([7,8],-1)): W[np.ix_(v[:,0]*s0<0,bs)]=0
+        leg=v[:,1]<.97; W[np.ix_(~leg,[10,13])]=0; W[:,[10,13]]*=np.clip((.99-v[:,1])/.16,0,1)[:,None]*.42; W[:,0]+=W.sum(1)*.35*leg
+        for b,s0 in((10,1),(13,-1)): W[v[:,0]*s0<-.02,b]=0
         far=x>.27; W[np.ix_(far,[0,1,2])]=0
     if name in('pants','boots','gloves'):
         side=v[:,0]>0

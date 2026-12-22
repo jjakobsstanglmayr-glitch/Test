@@ -97,6 +97,9 @@ void main(){vec3 V=uCam-P;float D=length(V);V/=D;vec4 nt=texture(uN,(X/4.+.5)/20
  vec3 alb=vec3(.93,.955,.98)*(1.-.10*carve/(.1+carve));
  cav*=1.-.55*smoothstep(0.,.3,carve)*(1.-.5*churn);
  vec3 E=uSunC*vis/PI;
+ if(D<420.){vec2 kc=floor(X/128.);vec4 kq=texelFetch(uK,ivec2(kc)&63,0);if(kq.w>0.){vec2 d=X-kc*128.-kq.xy;float c=cos(kq.z),s=sin(kq.z),u=dot(d,vec2(c,s)),v=abs(d.y*c-d.x*s),w=.05+px*1.2;
+  if(u>-15.&&u<2.5&&v<5.){float ln=smoothstep(w+.05,w*.3,abs(v-2.55))*step(-12.5,u)*step(u,0.)*step(.18,fract(u*.42));ln=max(ln,smoothstep(w+.07,w*.3,abs(u+.10))*step(v,2.6));ln*=.55+.6*vnoise(X*13.);
+   alb=mix(alb,vec3(.05,.22,.72),clamp(ln,0.,1.)*.8);float side=smoothstep(.75,.45,Ng.y)*smoothstep(.0,.3,max(u,v-2.9));cav*=1.-.22*side*step(.5,fract((P.y+vnoise(X)*.1)*2.6));}}}  // dye lines and shovelled blocks
  vec3 cv=pow(vec3(clamp(cav,.05,1.)),vec3(1.12,1.,.72));col=alb*(E*wl*mix(vec3(1),cv,.6)+ambient(n,occ)*cv);
  col+=alb*vec3(.45,.75,1.)*E*.10*smoothstep(-.35,.15,nl)*smoothstep(.5,.0,nl);                       // light leaking through crystals
  float nv=max(dot(n,V),.02),nh=max(dot(n,H),0.),fr=.028+.97*pow(1.-max(dot(H,V),0.),5.);

@@ -12,8 +12,10 @@ It needs WebGL 2 and a real GPU. Use Low graphics on phones and laptops with int
 | `js/light.js` | Scattered sky, sun, baked mountain shadows, haze |
 | `js/terrain.js` | Clipmap terrain, snow and rock shading, carved tracks |
 | `js/forest.js` | Trees, boulders, collisions |
-| `js/player.js` | Riding, air, wingsuit, landings, scoring |
-| `js/rider.js` | IK rider, gear, wingsuit fabric, grab list (`GRABS`) |
+| `js/park.js` | Logs, beams, bent trees and dressed kickers, and where they are placed |
+| `js/audio.js` | Synthesised sound layers, impacts and the music |
+| `js/player.js` | Riding, rails, air, wingsuit, landings, scoring |
+| `js/rider.js` | IK rider, gear, wingsuit fabric, grab list (`GRABS`), body language (`steez`), outfits (`FITS`) |
 | `js/fx.js` | Powder, avalanches, clouds, post-processing |
 | `js/main.js` | Camera, input, menus, race lines, frame loop |
 

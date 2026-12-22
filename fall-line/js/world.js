@@ -36,7 +36,7 @@ function detail(x, y, snow) {
   if (A > 0) {
     const dx = x - c * 128 - K[q], dy = y - d * 128 - K[q + 1], ca = Math.cos(K[q + 2]), sa = Math.sin(K[q + 2]);
     const u = dx * ca + dy * sa, v = Math.abs(dy * ca - dx * sa);
-    if (u > -14 && u < 2 && v < 6) h += A * (u < 0 ? Math.pow((u + 14) / 14, 2.2) : 1 - sm(0, 2, u)) * (1 - sm(3, 6, v));
+    if (u > -14 && u < 2 && v < 6) h += A * (u < 0 ? Math.pow((u + 14) / 14, 2.2) : 1 - sm(0, 1.3, u)) * (1 - sm(2.9, 4.6, v));
   }
   return h;
 }
@@ -45,7 +45,11 @@ export const snowAt = (x, y) => base(x, y)[1];
 export function normal(x, y, e, o) {
   const a = height(x - e, y) - height(x + e, y), b = height(x, y - e) - height(x, y + e); return o.set(a, 2 * e, b).normalize();
 }
-export function kickers() { return K; }
+export const kickers = () => K;
+const wrapT = x => ((x % 8192) + 8192) % 8192;
+export function setKicker(x, y, ang, h) { x = wrapT(x); y = wrapT(y); const i = Math.floor(x / 128), j = Math.floor(y / 128); K.set([x - i * 128, y - j * 128, ang, h], (j * 64 + i) * 4); }
+/** where a point sits on a built kicker, or null */
+export function onKicker(x, y) { x = wrapT(x); y = wrapT(y); const i = Math.floor(x / 128), j = Math.floor(y / 128), q = (j * 64 + i) * 4; if (!K[q + 3]) return null; const dx = x - i * 128 - K[q], dy = y - j * 128 - K[q + 1], c = Math.cos(K[q + 2]), s = Math.sin(K[q + 2]), u = dx * c + dy * s, v = dy * c - dx * s; return u > -14 && u < .2 && Math.abs(v) < 3.4 ? { u, v, plank: hash(i + 77, j) < .55 && u > -3.2 && Math.abs(v) < 2.1 } : null; }
 
 export async function load(progress) {
   const r = await fetch('assets/terrain.png'), len = +r.headers.get('content-length') || 8e6, rd = r.body.getReader(), ch = []; let got = 0;
@@ -56,7 +60,7 @@ export async function load(progress) {
   H = new Float32Array(n); S = new Float32Array(n); const both = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) { both[i * 2] = H[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 65535 * 3000; both[i * 2 + 1] = S[i] = d[i * 4 + 2] / 255 * 12; }
   K = new Float32Array(64 * 64 * 4);
-  for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) for (let t = 0; t < 7; t++) {
+  for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) for (let t = 0; t < 7; t++) { if (hash(i + 13, j + 57) > .45) break;
     const x = 20 + 88 * hash(i * 7 + t, j + 900), y = 20 + 88 * hash(i + 700, j * 7 + t), X = i * 128 + x, Y = j * 128 + y;
     const s = snowAt(X, Y), gx = (base(X + 10, Y)[0] - base(X - 10, Y)[0]) / 20, gy = (base(X, Y + 10)[0] - base(X, Y - 10)[0]) / 20, sl = Math.hypot(gx, gy);
     if (s < 2.6 || sl < .5 || sl > .98 || base(X, Y)[0] < 260) continue;
@@ -82,6 +86,6 @@ float detailH(vec2 p,float snow){float k=smoothstep(.8,3.,snow),h=0.;
    float t=dot(d,d)/(r*r);if(t<1.)h+=k*(.8+1.3*hash(i+ivec2(11,3)))*(1.-t*t)*(1.-t*t);}}
  vec2 c=floor(p/128.);vec4 q=texelFetch(uK,ivec2(c)&63,0);
  if(q.w>0.){vec2 d=p-c*128.-q.xy;float ca=cos(q.z),sa=sin(q.z),u=dot(d,vec2(ca,sa)),v=abs(d.y*ca-d.x*sa);
-  if(u>-14.&&u<2.&&v<6.)h+=q.w*(u<0.?pow((u+14.)/14.,2.2):1.-smoothstep(0.,2.,u))*(1.-smoothstep(3.,6.,v));}
+  if(u>-14.&&u<2.&&v<6.)h+=q.w*(u<0.?pow((u+14.)/14.,2.2):1.-smoothstep(0.,1.3,u))*(1.-smoothstep(2.9,4.6,v));}
  return h;}
 `;
