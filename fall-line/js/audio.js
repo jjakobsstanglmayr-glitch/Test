@@ -1,7 +1,7 @@
 // All sound is synthesised at start-up: layered snow, wind and cloth loops, impacts, wood, and a small beat that plays along.
 const TAU = Math.PI * 2, mtof = m => 440 * 2 ** ((m - 69) / 12);
 export class Audio {
-  constructor(ctx) { this.given = ctx; this.music = true; this.step = 0; this.next = 0; this.v = {}; }
+  constructor(ctx) { this.given = ctx; this.music = true; this.vol = { fx: 1, mu: 1 }; this.step = 0; this.next = 0; this.v = {}; }
   start() {
     if (this.c) { this.c.resume?.(); return; } let C; try { C = this.c = this.given || new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
     const sr = C.sampleRate, buf = (sec, f, ch = 2) => { const b = C.createBuffer(ch, sec * sr | 0, sr); for (let k = 0; k < ch; k++) f(b.getChannelData(k), k); return b; }, W = () => Math.random() * 2 - 1;
@@ -21,14 +21,14 @@ export class Audio {
   }
   /** continuous layers: o = {sp, slip, edge, ground, wing, rail, spin, deep, near, ava, fp, over, live} */
   set(o, t) {
-    if (!this.c) return; const L = this.L, n = this.c.currentTime, S = (p, v, k = .05) => p && p.setTargetAtTime(v, n, k), q = o.live ? 1 : 0, sp = o.sp * q, k = Math.min(1.7, sp / 30), gust = 1 + .22 * Math.sin(t * .83) + .13 * Math.sin(t * 2.1 + 1) + .07 * Math.sin(t * 5.3), g = o.ground ? q : 0, s = o.slip, m = Math.min(1, sp / 9), near = o.fp ? 1.25 : 1;
-    S(L.air.g, .22 * k * k * gust * near); S(L.air.f, 240 + 520 * k * gust); S(L.whistle.g, .05 * Math.max(0, k - .45) * gust); S(L.whistle.f, 700 + 620 * k + 90 * Math.sin(t * 1.7)); S(L.buffet.g, (.09 * k + .24 * k * k) * gust * near); S(L.buffet.f, 90 + 90 * k); S(L.amb.g, .16 + .3 * (o.over || 0) * gust, .4); S(L.amb.f, 260 + 160 * gust, .3);
+    if (!this.c) return; const L = this.L, n = this.c.currentTime, S = (p, v, k = .05) => p && p.setTargetAtTime(v, n, k), q = o.live ? 1 : 0, sp = o.sp * q, k = Math.min(1.7, sp / 30), gust = 1 + .22 * Math.sin(t * .83) + .13 * Math.sin(t * 2.1 + 1) + .07 * Math.sin(t * 5.3), g = o.ground ? q * .45 : 0, s = o.slip, m = Math.min(1, sp / 9), near = o.fp ? 1.25 : 1;
+    S(L.air.g, .13 * k * k * gust * near); S(L.air.f, 240 + 520 * k * gust); S(L.whistle.g, .05 * Math.max(0, k - .45) * gust); S(L.whistle.f, 700 + 620 * k + 90 * Math.sin(t * 1.7)); S(L.buffet.g, (.05 * k + .14 * k * k) * gust * near); S(L.buffet.f, 90 + 90 * k); S(L.amb.g, .09 + .3 * (o.over || 0) * gust, .4); S(L.amb.f, 260 + 160 * gust, .3);
     // soft hush while floating, tearing hiss and breaking grains when the edge bites
     S(L.powder.g, g * m * (.10 + .30 * s) * (.4 + .6 * o.deep)); S(L.powder.f, 420 + 26 * sp + 1300 * s); S(L.hiss.g, g * m * (.008 + .085 * s)); S(L.crunch.g, g * m * (.14 + .50 * s) * (1.3 - .5 * o.deep)); S(L.crunch.r, .75 + sp * .016 + .15 * s); S(L.crush.g, g * m * (.16 + .48 * s)); S(L.crush.r, .7 + sp * .014);
     for (const x of [L.powder, L.hiss, L.crunch]) S(x.p, Math.max(-.55, Math.min(.55, -o.edge * .5)), .1);
-    S(L.cloth.g, q * (o.wing ? .30 * Math.min(1.3, k) : .10 * Math.max(0, k - .35))); S(L.cloth.r, .7 + .5 * k); S(L.wood.g, o.rail ? .9 : 0, .02); S(L.wood.r, .6 + sp * .03); S(L.scrape.g, o.rail ? .22 + .2 * Math.abs(o.railA || 0) : 0, .02); S(L.scrape.f, 480 + sp * 16 + 160 * Math.sin(t * 9) * Math.sin(t * 3.1));
-    const sw = q * Math.min(1, Math.abs(o.spin) / 4) * (.55 + .45 * Math.sin(t * Math.abs(o.spin))); S(L.whoosh.g, .20 * sw + .5 * o.near * k); S(L.whoosh.f, 320 + 380 * sw + 500 * o.near); S(L.ava.g, .85 * o.ava, .2); S(this.fx.gain, o.live ? 1 : .35, .3);
-    S(this.mg.gain, this.music ? (o.live ? .62 : .50) : 0, .25); S(this.mf.frequency, !o.live ? 1500 : o.big ? 520 : 8000, o.big ? .18 : .1); // big air pulls the music under, landing lets it back
+    S(L.cloth.g, q * (o.wing ? .30 * Math.min(1.3, k) : .10 * Math.max(0, k - .35))); S(L.cloth.r, .7 + .5 * k); S(L.wood.g, o.rail ? .55 : 0, .02); S(L.wood.r, .6 + sp * .03); S(L.scrape.g, o.rail ? .13 + .12 * Math.abs(o.railA || 0) : 0, .02); S(L.scrape.f, 480 + sp * 16 + 160 * Math.sin(t * 9) * Math.sin(t * 3.1));
+    const sw = q * Math.min(1, Math.abs(o.spin) / 4) * (.55 + .45 * Math.sin(t * Math.abs(o.spin))); S(L.whoosh.g, .20 * sw + .5 * o.near * k); S(L.whoosh.f, 320 + 380 * sw + 500 * o.near); S(L.ava.g, .85 * o.ava, .2); S(this.fx.gain, (o.live ? .72 : .3) * this.vol.fx, .1); S(this.send.gain, .4 * this.vol.fx, .1);
+    S(this.mg.gain, this.music ? (o.live ? .62 : .50) * this.vol.mu : 0, .25); S(this.mf.frequency, !o.live ? 1500 : o.big ? 520 : 8000, o.big ? .18 : .1); // big air pulls the music under, landing lets it back
     this.beat(n);
   }
   n(type, f0, f1, v, d, { q = .7, at = 0, wet = .2, rate = 1, pan = 0 } = {}) { if (!this.c) return; const C = this.c, n = C.currentTime + at, s = C.createBufferSource(), F = C.createBiquadFilter(), g = C.createGain(); s.buffer = this.nb; s.playbackRate.value = rate; F.type = type; F.Q.value = q; F.frequency.setValueAtTime(f0, n); F.frequency.exponentialRampToValueAtTime(Math.max(20, f1), n + d); g.gain.setValueAtTime(.0001, n); g.gain.linearRampToValueAtTime(v, n + .004); g.gain.exponentialRampToValueAtTime(.0005, n + d); s.connect(F).connect(g); this.o2(g, wet, pan); s.start(n, Math.random() * 3, d + .05); }

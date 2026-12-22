@@ -72,6 +72,7 @@ async function boot() {
   const wear = k => { rider.wear(FITS[k]); store.set('fit', k); for (const b of $('fits').children) b.setAttribute('aria-pressed', b.id === 'fit-' + k); }, hex = v => `rgb(${v.map(x => Math.round(Math.pow(x, 1 / 2.2) * 255)).join()})`;
   $('fits').replaceChildren(...Object.entries(FITS).map(([k, f]) => { const b = document.createElement('button'), w = document.createElement('i'); b.id = 'fit-' + k; w.style.background = `linear-gradient(180deg,${hex(f.a)} 0 22%,${hex(f.k)} 22% 40%,${hex(f.j)} 40% 66%,${hex(f.p)} 66%)`; b.append(w, f.n); b.onclick = () => wear(k); return b; })); wear(FITS[store.get('fit')] ? store.get('fit') : 'block');
   const music = on => { snd.music = on; store.set('music', on ? 1 : 0); $('mu-on').setAttribute('aria-pressed', on); $('mu-off').setAttribute('aria-pressed', !on); }; $('mu-on').onclick = () => { snd.start(); music(true); }; $('mu-off').onclick = () => music(false); music(store.get('music') !== '0');
+  for (const k of ['fx', 'mu']) { const e = $('v-' + k), put = () => { snd.vol[k] = (e.value / 100) ** 2 * 2; store.set('vol-' + k, e.value); }, v = store.get('vol-' + k); if (v !== null && v !== '' && isFinite(v)) e.value = v; e.oninput = put; put(); }
   document.addEventListener('visibilitychange', () => { if (snd.c) document.hidden ? snd.c.suspend() : snd.c.resume(); });
 
   /* ---- input ---- */
