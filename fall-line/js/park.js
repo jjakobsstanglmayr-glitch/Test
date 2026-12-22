@@ -54,7 +54,7 @@ export class Park {
   }
   dressRamps() { // plank lips on some, bamboo wands on all built kickers
     const K = kickers(); for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const q = (j * 64 + i) * 4, H = K[q + 3]; if (!H) continue; const x = i * 128 + K[q], z = j * 128 + K[q + 1], c = Math.cos(K[q + 2]), s = Math.sin(K[q + 2]), at = (u, v, o = 0) => { const X = x + c * u - s * v, Z = z + s * u + c * v; return V(X, height(X, Z) + o, Z); };
-      for (const v of [-2.9, 2.9]) { const p = at(-.4, v, -.3); this.stick(p, V(p.x, p.y + 1.7, p.z), .017, .8, 0, 1, 3); }
+      for (const v of [-2.9, 2.9]) { const p = at(-.4, v, -.3); this.stick(p, V(p.x + .12, p.y + 1.9, p.z + .1), .028, .4, 0, 1, 0); this.stick(V(p.x + .05, p.y + 1.1, p.z + .05), V(p.x + .42, p.y + 1.75, p.z - .1), .016, .4, 0, 1, 0); }
       if (hash(i + 77, j) < .55) { for (let k = 0; k < 13; k++) { const u = -.16 - k * .235, w = 2.05 + .16 * (hash(i + k, j + 5) - .5), a = at(u, -w, .015), b = at(u, w, .015), m = at(u, 0, .035); a.y = b.y = Math.max(m.y, (a.y + b.y) / 2); this.stick(a, b, .108, 1, 0, .17, 2); } for (const v of [-1.5, 0, 1.5]) this.stick(at(.12, v, -.10), V(...at(1.5, v, 0).toArray()).setY(at(-.1, v).y - H * .9), .075, 1, 0, 1, 0); this.stick(at(-.02, -2.25, -.09), at(-.02, 2.25, -.09), .085, .9, 0, 1, 0); } }
   }
   at(R, m, o = V()) { const u = m / R.L; o.lerpVectors(R.a, R.b, u); o.y += R.arc * Math.sin(Math.PI * u) + R.r * (1 - .28 * u * (R.type === 1 ? 0 : 1)); return o; }

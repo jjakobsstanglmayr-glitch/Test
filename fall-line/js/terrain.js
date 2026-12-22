@@ -73,20 +73,20 @@ float glint(vec2 p,vec3 n,vec3 h,float px){float o=0.;float l=max(0.,log2(px*95.
 vec3 crumbs(vec2 p,float s,float den){vec2 q=p*s;ivec2 c=ivec2(floor(q));float h=hash(c+ivec2(41,7));if(h>den)return vec3(0);float b=hash(c+ivec2(5,83)),r=.12+.26*b*b;vec2 o=.4+.2*vec2(hash(c+ivec2(9,2)),b),d=q-vec2(c)-o;d*=1.+.35*(vec2(h/den,b)-.5);float l=length(d)/r;
  return l<1.?vec3(d/r*1.5/sqrt(max(.12,1.-l*l*.9)),0.):vec3(0,0,.55*exp(-(l-1.)*5.));}
 // sastrugi: wind-cut ridges with a steep lee side, in patches
-float ridge(vec2 p){vec2 q=vec2(.80*p.x+.60*p.y,-.60*p.x+.80*p.y);float x=q.x*.85+1.9*vnoise(q*vec2(.55,.16))+.5*vnoise(q*vec2(1.7,.6)),f=fract(x);return (f<.78?f/.78:(1.-f)/.22)*(.4+.6*vnoise(q*vec2(.9,.22)+5.));}
+float ridge(vec2 p){vec2 q=vec2(.80*p.x+.60*p.y,-.60*p.x+.80*p.y);float x=q.x*.85+1.9*tn(q*vec2(.55,.16))+.5*tn(q*vec2(1.7,.6)),f=fract(x);return (f<.78?f/.78:(1.-f)/.22)*(.4+.6*tn(q*vec2(.9,.22)+5.));}
 void main(){vec3 V=uCam-P;float D=length(V);V/=D;vec4 nt=texture(uN,(X/4.+.5)/2048.);
  vec3 N=normalize(vec3(nt.x,sqrt(max(.02,1.-dot(nt.xy,nt.xy))),nt.y));vec3 N0=N;float snow=nt.z,ao=nt.w;
  vec2 g=-N.xz/N.y;float px=D*.0011/max(.12,abs(dot(V,N)));
- if(D<600.){float e=.14+D*.004,c=detailH(X,snow),f=1.-smoothstep(380.,600.,D);g+=f*vec2(detailH(X+vec2(e,0),snow)-c,detailH(X+vec2(0,e),snow)-c)/e;}
+ if(D<340.){float e=.14+D*.004,c=detailH(X,snow),f=1.-smoothstep(200.,340.,D);g+=f*vec2(detailH(X+vec2(e,0),snow)-c,detailH(X+vec2(0,e),snow)-c)/e;}
  float churn=0.,carve=0.,berm=0.;float tf=trackFade(X,uTrP);
  if(tf>0.){float e=uTrP.z/float(textureSize(uTr,0).x);e=max(e,px*.7);vec4 t=trk(X);
   g+=vec2(trackH(X+vec2(e,0))-trackH(X-vec2(e,0)),trackH(X+vec2(0,e))-trackH(X-vec2(0,e)))/(2.*e);churn=t.b*tf;carve=t.r*tf;berm=t.g*tf;}
  float ff=trackFade(X,uTfP)*(1.-tf);if(ff>0.)carve=max(carve,.75*ff*texture(uTf,X/uTfP.z).r);
  vec3 Ng=normalize(vec3(-g.x,1.,-g.y));
  // rock appears where the pack is thin and the face is steep
- float rn=vnoise(X/9.)*.5+vnoise(X/2.7)*.3+vnoise(X/31.)*.35;float steep=N0.y;
- float alt=smoothstep(700.,2100.,P.y),big=vnoise(X/85.)*.6+vnoise(X/33.)*.4,horz=abs(N0.x)>abs(N0.z)?X.y:X.x;
- float strat=vnoise(vec2(P.y*.045+rn*1.2,horz*.006));float rk=smoothstep(1.35,.55,snow+(rn-.55)*2.2)*smoothstep(.90,.76,steep);rk=max(rk,(1.-smoothstep(2.2,5.,snow+(rn-.575)*2.)*smoothstep(.52,.60,steep))*smoothstep(.672,.612,steep+(rn-.575)*.16+(big-.5)*.26+(strat-.5)*.16-.03*alt));
+ float rn=tn(X/9.)*.5+tn(X/2.7)*.3+tn(X/31.)*.35;float steep=N0.y;
+ float alt=smoothstep(700.,2100.,P.y),big=tn(X/85.)*.6+tn(X/33.)*.4,horz=abs(N0.x)>abs(N0.z)?X.y:X.x;
+ float strat=tn(vec2(P.y*.045+rn*1.2,horz*.006));float rk=smoothstep(1.35,.55,snow+(rn-.55)*2.2)*smoothstep(.90,.76,steep);rk=max(rk,(1.-smoothstep(2.2,5.,snow+(rn-.575)*2.)*smoothstep(.52,.60,steep))*smoothstep(.672,.612,steep+(rn-.575)*.16+(big-.5)*.26+(strat-.5)*.16-.03*alt));
  rk*=1.-smoothstep(300.,120.,D)*.0;
  vec3 L=uSun,H=normalize(L+V);float vis=sunVis(P,Ng),occ=ao;vec3 col;
  // snow
@@ -94,19 +94,19 @@ void main(){vec3 V=uCam-P;float D=length(V);V/=D;vec4 nt=texture(uN,(X/4.+.5)/20
  mat2 r1=mat2(.80,.60,-.60,.80),r2=mat2(.28,.96,-.96,.28);vec3 t0=texture(uMicro,X*2.9).xyz,t1=texture(uMicro,r1*X*.83).xyz,t2=texture(uMicro,r2*X*.19).xyz,t3=texture(uMicro,r1*X*.037+.3).xyz;
  m+=(t0.xy*2.-1.)*f0*.30+(t1.xy*2.-1.)*f1*.40*r1+(t2.xy*2.-1.)*f2*.46*r2+(t3.xy*2.-1.)*f3*.44*r1+mic(r2*X*.009)*.36*r2;
  float cav=1.-f1*.13*smoothstep(.62,.34,t1.z)-f2*.10*smoothstep(.62,.36,t2.z)-f3*.06*smoothstep(.62,.36,t3.z)-f0*.08*smoothstep(.62,.36,t0.z);
- float wind=smoothstep(.50,.74,vnoise(X/37.)*.65+vnoise(X/11.)*.35)*(1.-carve*4.)*step(D,260.);if(wind>.01){float e=.05+px,c=ridge(X);vec2 gr=vec2(ridge(X+vec2(e,0))-c,ridge(X+vec2(0,e))-c)/e;m-=gr*.12*wind*exp(-px*2.2);cav-=.05*wind*(1.-c)*f2;}
- if(D<32.){float den=.004+.05*smoothstep(.62,.85,vnoise(X/7.))+.50*churn,k=1.-smoothstep(18.,32.,D);vec3 a=crumbs(X,5.3,den*.5)*exp(-px*20.),b=crumbs(r1*X,9.,den)*exp(-px*70.),c=crumbs(r2*X,27.,den*1.3)*exp(-px*300.);m+=k*(a.xy+b.xy*r1+c.xy*r2);cav*=1.-k*min(.4,.6*(a.z+b.z+c.z));}
+ float wind=smoothstep(.50,.74,tn(X/37.)*.65+tn(X/11.)*.35)*(1.-carve*4.)*step(D,260.);if(wind>.01){float e=.05+px,c=ridge(X);vec2 gr=vec2(ridge(X+vec2(e,0))-c,ridge(X+vec2(0,e))-c)/e;m-=gr*.12*wind*exp(-px*2.2);cav-=.05*wind*(1.-c)*f2;}
+ if(D<32.){float den=.004+.05*smoothstep(.62,.85,tn(X/7.))+.50*churn,k=1.-smoothstep(18.,32.,D);vec3 a=crumbs(X,5.3,den*.5)*exp(-px*20.),b=crumbs(r1*X,9.,den)*exp(-px*70.),c=crumbs(r2*X,27.,den*1.3)*exp(-px*300.);m+=k*(a.xy+b.xy*r1+c.xy*r2);cav*=1.-k*min(.4,.6*(a.z+b.z+c.z));}
  m+=churn*f1*(texture(uRock,X*2.3).xy*2.-1.)*1.0;
  // snow flutes running down the steepest faces
- {float fs=smoothstep(.80,.66,steep)*exp(-px*.22);if(fs>.01){float ww=abs(N0.x)/(abs(N0.x)+abs(N0.z)+1e-4);vec2 fq=vec2(P.y*.012,0.);float ax=X.x+3.*vnoise(X/17.),az=X.y+3.*vnoise(X/17.+9.);float e=.6+px;float gx=(vnoise(vec2(ax+e,P.y*.10)*vec2(.16,.1))-vnoise(vec2(ax-e,P.y*.10)*vec2(.16,.1)))/e,gz=(vnoise(vec2(az+e,P.y*.10)*vec2(.16,.1))-vnoise(vec2(az-e,P.y*.10)*vec2(.16,.1)))/e;m-=vec2(gx*(1.-ww),gz*ww)*fs*3.4;}}
+ {float fs=smoothstep(.80,.66,steep)*exp(-px*.22);if(fs>.01){float ww=abs(N0.x)/(abs(N0.x)+abs(N0.z)+1e-4);vec2 fq=vec2(P.y*.012,0.);float ax=X.x+3.*tn(X/17.),az=X.y+3.*tn(X/17.+9.);float e=.6+px;float gx=(tn(vec2(ax+e,P.y*.10)*vec2(.16,.1))-tn(vec2(ax-e,P.y*.10)*vec2(.16,.1)))/e,gz=(tn(vec2(az+e,P.y*.10)*vec2(.16,.1))-tn(vec2(az-e,P.y*.10)*vec2(.16,.1)))/e;m-=vec2(gx*(1.-ww),gz*ww)*fs*3.4;}}
  vec3 n=normalize(Ng+rnm(m)*.62);
  float nl=dot(n,L),wl=max(0.,(nl+.08)/1.08);
  vec3 alb=vec3(.93,.955,.98)*(1.-.10*carve/(.1+carve));
  cav*=1.-.55*smoothstep(0.,.3,carve)*(1.-.5*churn);
  vec3 E=uSunC*vis/PI;
  if(D<420.){vec2 kc=floor(X/128.);vec4 kq=texelFetch(uK,ivec2(kc)&63,0);if(kq.w>0.){vec2 d=X-kc*128.-kq.xy;float c=cos(kq.z),s=sin(kq.z),u=dot(d,vec2(c,s)),v=abs(d.y*c-d.x*s),w=.05+px*1.2;
-  if(u>-15.&&u<2.5&&v<5.){float ln=smoothstep(w+.05,w*.3,abs(v-2.55))*step(-12.5,u)*step(u,0.)*step(.18,fract(u*.42));ln=max(ln,smoothstep(w+.07,w*.3,abs(u+.10))*step(v,2.6));ln*=.55+.6*vnoise(X*13.);
-   alb=mix(alb,vec3(.05,.22,.72),clamp(ln,0.,1.)*.8);float side=smoothstep(.75,.45,Ng.y)*smoothstep(.0,.3,max(u,v-2.9));cav*=1.-.22*side*step(.5,fract((P.y+vnoise(X)*.1)*2.6));}}}  // dye lines and shovelled blocks
+  if(u>-15.&&u<2.5&&v<5.){float ln=smoothstep(w+.05,w*.3,abs(v-2.55))*step(-12.5,u)*step(u,0.)*step(.18,fract(u*.42));ln=max(ln,smoothstep(w+.07,w*.3,abs(u+.10))*step(v,2.6));ln*=.55+.6*tn(X*13.);
+   alb=mix(alb,vec3(.05,.22,.72),clamp(ln,0.,1.)*.45);float side=smoothstep(.75,.45,Ng.y)*smoothstep(.0,.3,max(u,v-2.9));cav*=1.-.22*side*step(.5,fract((P.y+tn(X)*.1)*2.6));}}}  // dye lines and shovelled blocks
  vec3 cv=pow(vec3(clamp(cav,.05,1.)),vec3(1.12,1.,.72));col=alb*(E*wl*mix(vec3(1),cv,.6)+ambient(n,occ)*cv);
  col+=alb*vec3(.45,.75,1.)*E*.10*smoothstep(-.35,.15,nl)*smoothstep(.5,.0,nl);                       // light leaking through crystals
  float nv=max(dot(n,V),.02),nh=max(dot(n,H),0.),fr=.028+.97*pow(1.-max(dot(H,V),0.),5.);
@@ -119,13 +119,13 @@ void main(){vec3 V=uCam-P;float D=length(V);V/=D;vec4 nt=texture(uN,(X/4.+.5)/20
   vec3 t1=texture(uRock,q.zy).xyz,t2=texture(uRock,q.xz).xyz,t3=texture(uRock,q.xy).xyz;vec3 u1=texture(uRock,q.zy*6.1).xyz,u3=texture(uRock,q.xy*6.1).xyz;
   vec3 rx=(t1*a.x+t2*a.y+t3*a.z),ry=u1*a.x+u3*(1.-a.x);vec2 b1=(t1.xy*2.-1.)*a.x,b3=(t3.xy*2.-1.)*a.z,b2=(t2.xy*2.-1.)*a.y;vec2 s1=(ry.xy*2.-1.)*lodk;
   vec3 pn=vec3(b3.x+b2.x,b1.y+b3.y,b1.x+b2.y)*1.5+vec3(s1.x,s1.y,s1.x)*.8;pn+=.7*vec3(mic(P.zy*.004).x,mic(P.xy*.006).y,mic(P.xy*.004).x);
-  vec3 r=normalize(N+pn);float st=vnoise(vec2(P.y*.22+rn*5.,(P.x+P.z)*.012));float hh=rx.z*.6+ry.z*.4;
-  vec3 ra=mix(vec3(.050,.053,.061),vec3(.185,.180,.178),st*.5+hh*.55)*(.32+1.15*hh);ra=mix(ra,ra*vec3(1.20,1.0,.82),smoothstep(.52,.78,vnoise(vec2(P.y*.013+rn,horz*.0035)))*.75);ra*=.72+.5*smoothstep(.2,.8,vnoise(vec2(horz*.30,P.y*.035)));ra=mix(ra,vec3(.13,.115,.10),.22*smoothstep(.55,.8,vnoise(P.xz/60.)));
+  vec3 r=normalize(N+pn);float st=tn(vec2(P.y*.22+rn*5.,(P.x+P.z)*.012));float hh=rx.z*.6+ry.z*.4;
+  vec3 ra=mix(vec3(.050,.053,.061),vec3(.185,.180,.178),st*.5+hh*.55)*(.32+1.15*hh);ra=mix(ra,ra*vec3(1.20,1.0,.82),smoothstep(.52,.78,tn(vec2(P.y*.013+rn,horz*.0035)))*.75);ra*=.72+.5*smoothstep(.2,.8,tn(vec2(horz*.30,P.y*.035)));ra=mix(ra,vec3(.13,.115,.10),.22*smoothstep(.55,.8,tn(P.xz/60.)));
   float rl=max(dot(r,L),0.),rv=max(dot(r,V),.05);vec3 rc=ra*(uSunC*vis*rl/PI*1.15+ambient(r,occ*(.35+.75*hh)))+uSunC*vis*rl*ggx(max(dot(r,H),0.),.5)*.045/(4.*max(rv*max(rl,.1),.05));
-  float dust=smoothstep(.50,.78,r.y*.85+(1.-hh)*.22+(vnoise(vec2(P.y*.09,horz*.02))-.5)*.30);rk*=1.-dust*.88;rk=smoothstep(.12,.72,rk+(hh-.5)*.35);
+  float dust=smoothstep(.50,.78,r.y*.85+(1.-hh)*.22+(tn(vec2(P.y*.09,horz*.02))-.5)*.30);rk*=1.-dust*.88;rk=smoothstep(.12,.72,rk+(hh-.5)*.35);
   col=mix(col,rc,rk);}
  // frozen lakes on the valley floor
- float lk=smoothstep(64.,58.,P.y+(rn-.5)*5.)*smoothstep(.985,.996,steep);if(lk>.01){vec3 in0=normalize(vec3(mic(X*.02)*.03,1.).xzy);vec3 R=reflect(-V,in0);float fr0=.03+.97*pow(1.-max(dot(V,in0),0.),5.);float ck=smoothstep(.06,.0,abs(vnoise(X/7.)-.5))*.5+smoothstep(.03,.0,abs(vnoise(X/2.3+4.)-.5))*.3;vec3 ic=mix(vec3(.05,.14,.19),vec3(.45,.60,.66),ck)*(uSunC*sunVis(P,vec3(0,1,0))/PI*max(uSun.y,0.)+uZen)+pano(normalize(vec3(R.x,abs(R.y)+.01,R.z)))*fr0;float cov=smoothstep(.45,.62,vnoise(X/19.)*.6+vnoise(X/5.)*.4);col=mix(col,ic,lk*(1.-cov));}
+ float lk=smoothstep(64.,58.,P.y+(rn-.5)*5.)*smoothstep(.985,.996,steep);if(lk>.01){vec3 in0=normalize(vec3(mic(X*.02)*.03,1.).xzy);vec3 R=reflect(-V,in0);float fr0=.03+.97*pow(1.-max(dot(V,in0),0.),5.);float ck=smoothstep(.06,.0,abs(tn(X/7.)-.5))*.5+smoothstep(.03,.0,abs(tn(X/2.3+4.)-.5))*.3;vec3 ic=mix(vec3(.05,.14,.19),vec3(.45,.60,.66),ck)*(uSunC*sunVis(P,vec3(0,1,0))/PI*max(uSun.y,0.)+uZen)+pano(normalize(vec3(R.x,abs(R.y)+.01,R.z)))*fr0;float cov=smoothstep(.45,.62,tn(X/19.)*.6+tn(X/5.)*.4);col=mix(col,ic,lk*(1.-cov));}
  O=vec4(atmos(col,P),1);}`;
 export class Terrain {
   constructor(scene, N, tr, tf, levels = 11, cell = .16) {

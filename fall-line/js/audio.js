@@ -39,6 +39,7 @@ export class Audio {
   land(imp, clean, wood) { const k = Math.min(1, imp / 12); this.t(95, 34, .25 + .65 * k, .22 + .2 * k); this.n('lowpass', 1400, 130, .3 + .6 * k, .35 + .4 * k, { wet: .35 }); this.n('highpass', 2600, 1500, .10 + .16 * k, .5 + .5 * k, { at: .015 }); this.n('bandpass', 2300, 1500, .10 + .12 * k, .035, { q: 6, at: .01 }); if (!clean) for (let i = 0; i < 4; i++) this.n('bandpass', 900 + 900 * Math.random(), 400, .2, .09, { q: 3, at: .07 + i * .08 }); }
   pop(c) { this.n('bandpass', 500, 1900, .12 + .2 * c, .16, { q: 1.2 }); this.t(170, 90, .16 + .2 * c, .09); this.n('bandpass', 2700, 1800, .13, .03, { q: 5, at: .02 }); }
   grab() { this.n('bandpass', 1500, 700, .30, .07, { q: 1.4 }); this.t(240, 130, .14, .06); this.n('highpass', 3000, 2000, .05, .2, { at: .02 }); }
+  treeDump() { this.n('lowpass', 900, 160, .34, .7, { wet: .3 }); this.n('highpass', 2400, 1600, .07, .9, { at: .05 }); }
   railOn() { this.t(150, 82, .5, .16, { type: 'triangle', wet: .35 }); this.t(410, 330, .16, .1, { type: 'triangle', wet: .4 }); this.n('bandpass', 800, 300, .5, .12, { q: 2, wet: .4 }); }
   railOff() { this.t(260, 190, .25, .12, { type: 'triangle', wet: .3 }); this.n('bandpass', 1500, 700, .25, .08, { q: 2 }); }
   crash() { this.t(80, 28, .9, .5); this.n('lowpass', 1100, 90, 1, 1.1, { wet: .5 }); for (let i = 0; i < 7; i++) { this.n('bandpass', 500 + 1700 * Math.random(), 300, .32 * (1 - i / 9), .12, { q: 2.5, at: .05 + i * .11 + Math.random() * .05, pan: Math.random() - .5 }); } }

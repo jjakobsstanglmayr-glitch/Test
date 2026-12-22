@@ -2,19 +2,20 @@
 import * as T from '../vendor/three.module.min.js';
 import { GLSL_WORLD, SIZE } from './world.js';
 export const G = {                                // uniforms shared by every material
-  uT: { value: 0 }, uFr: { value: 0 }, uSea: { value: 1 }, uCl: { value: null }, uCam: { value: new T.Vector3() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Vector3() },
+  uT: { value: 0 }, uFr: { value: 0 }, uSea: { value: 1 }, uCl: { value: null }, uNz: { value: null }, uEye: { value: new T.Vector4(0, -1e5, 0, 0) }, uCam: { value: new T.Vector3() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Vector3() },
   uZen: { value: new T.Vector3() }, uHor: { value: new T.Vector3() }, uGnd: { value: new T.Vector3() }, uHaze: { value: 1 }, uFog: { value: 1 }, uOver: { value: 0 },
   uH: { value: null }, uK: { value: null }, uN: { value: null }, uTS: { value: null }, uPano: { value: null }, uMicro: { value: null }, uRock: { value: null },
   uSM0: { value: null }, uSM1: { value: null }, uM0: { value: new T.Matrix4() }, uM1: { value: new T.Matrix4() }, uWind: { value: new T.Vector2(3, 1.5) },
 };
 const HEAD = `precision highp float;precision highp int;precision highp sampler2D;
 #define PI 3.14159265
-uniform mat4 modelMatrix,viewMatrix,projectionMatrix;uniform float uFr,uSea;uniform float uT,uHaze,uFog,uOver;uniform vec3 uCam,uSun,uSunC,uZen,uHor,uGnd;uniform vec2 uWind;\n`;
+uniform mat4 modelMatrix,viewMatrix,projectionMatrix;uniform vec4 uEye;uniform float uFr,uSea;uniform float uT,uHaze,uFog,uOver;uniform vec3 uCam,uSun,uSunC,uZen,uHor,uGnd;uniform vec2 uWind;\n`;
 export const LIGHT = /* glsl */`
-uniform sampler2D uN,uTS,uPano,uSM0,uSM1;uniform mat4 uM0,uM1;
+uniform sampler2D uN,uTS,uPano,uSM0,uSM1,uNz;
+float tn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return textureLod(uNz,(i+f+.5)/256.,0.).r;}uniform mat4 uM0,uM1;
 float ign(vec2 p){p+=5.588238*uFr;return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float smap(sampler2D s,vec3 c,float r,float bias){float a=ign(gl_FragCoord.xy)*6.283,o=0.;
- for(int i=0;i<12;i++){float q=sqrt((float(i)+.5)/12.)*r,t=a+float(i)*2.39996;o+=step(c.z-bias,textureLod(s,c.xy+q*vec2(cos(t),sin(t)),0.).r);}return o/12.;}
+ for(int i=0;i<8;i++){float q=sqrt((float(i)+.5)/8.)*r,t=a+float(i)*2.39996;o+=step(c.z-bias,textureLod(s,c.xy+q*vec2(cos(t),sin(t)),0.).r);}return o/8.;}
 float sunVis(vec3 p,vec3 n){float s=textureLod(uTS,(p.xz/4.+.5)/2048.,0.).r;if(s<.01)return 0.;
  vec3 c=(uM0*vec4(p+n*.02,1)).xyz;vec3 a=abs(c-.5);
  if(max(a.x,a.y)<.48&&a.z<.5)s*=smap(uSM0,c,.0022,.0006);
@@ -23,8 +24,7 @@ float sunVis(vec3 p,vec3 n){float s=textureLod(uTS,(p.xz/4.+.5)/2048.,0.).r;if(s
 vec3 ambient(vec3 n,float ao){float u=n.y*.5+.5;return ao*(mix(uHor,uZen,u*u)*mix(.45,1.,u)+uGnd*(1.-u)*(1.-u));}
 vec3 pano(vec3 d){return textureLod(uPano,vec2(atan(d.z,d.x)/(2.*PI)+.5,.5+.5*sign(d.y)*sqrt(abs(asin(clamp(d.y,-1.,1.))/(PI*.5)))),0.).rgb;}
 float ggx(float nh,float a){a*=a;float d=nh*nh*(a-1.)+1.;return a/(PI*d*d);}
-float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-float sn2(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
+#define sn2 tn
 vec3 atmos(vec3 c,vec3 p){vec3 d=p-uCam;float L=length(d);vec3 v=d/max(L,1e-3);
  float my=exp(-max(0.,.5*(p.y+uCam.y))/3800.);
  vec3 b=(vec3(5.8,13.5,33.1)*1.5e-6+1.3e-5)*uHaze*my;vec3 Tr=exp(-b*L);
@@ -88,6 +88,7 @@ void main(){float a=(uv.x-.5)*2.*PI,e=uv.y*uv.y*PI*.5;vec3 d=vec3(cos(a)*cos(e),
  float f=exp(-t0*.012);vec3 hz=pano(normalize(vec3(d.x,max(d.y,.03),d.z)));L=mix(hz*(1.-T),L,f);O=vec4(L*far,mix(1.,T,far));}`;
 let mS, mT, pano, ts, clouds, mC;
 export function initLight(r, q) {
+  { const d = new Uint8Array(65536), R = i => { i = Math.imul(i ^ i >>> 15, 0x2c1b3c6d); i = Math.imul(i ^ i >>> 12, 0x297a2d39); return (i ^ i >>> 15) >>> 24; }; for (let i = 0; i < 65536; i++) d[i] = R(i + 1); const t = new T.DataTexture(d, 256, 256, T.RedFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; G.uNz.value = t; }
   const wrap = { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping };
   const n = rt(q.bake, q.bake, { ...wrap, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, anisotropy: 8 }); G.uN.value = n.texture;
   pass(r, mat(FSQ, BAKE, {}, { world: true, light: false }), n);
@@ -106,7 +107,7 @@ export function setSun(r, az, el, over = 0, cover = .5) {
   // sun through the air column
   const am = 1 / (Math.sin(el) + .15 * Math.pow(el * 57.3 + 3.885, -1.253)), sun = [5.8, 13.5, 33.1].map((b, k) => 5.2 * Math.exp(-(b * .0063 + .008 + [.0065, .0188, .0008][k] * 1.1) * am) * (1 - .93 * over));
   G.uSunC.value.set(...sun); const soft = (a, w, m, q) => { const c = a.map(v => v / w), l = c[0] * .3 + c[1] * .5 + c[2] * .2; return c.map((v, k) => (v + (l * [1.02, .98, 1.12][k] - v) * q) * m); }; // snow scatters skylight between slopes, which greys it
-  G.uZen.value.set(...soft(z, zw, .92, .27)); G.uHor.value.set(...soft(h, hw, .74, .20));
+  G.uZen.value.set(...soft(z, zw, 1.04, .17)); G.uHor.value.set(...soft(h, hw, .80, .13));
   const gn = k => .62 * (sun[k] / Math.PI * Math.min(1, Math.sin(el) * 1.3 + .12) + z[k] / zw); G.uGnd.value.set(gn(0), gn(1), gn(2));
   const wl = sun[0] * .3 + sun[1] * .55 + sun[2] * .15, wk = el < .25 ? .10 : .48; wb.set(...sun.map(v => Math.pow(wl / v, over ? 0 : wk))); // the eye adapts to warm light, less so at golden hour
   const lum = a => a[0] * .25 + a[1] * .6 + a[2] * .15; exposure = .90 / (lum(sun) / Math.PI * Math.min(.85, Math.sin(el) + .3) + lum(z) / zw * .75);

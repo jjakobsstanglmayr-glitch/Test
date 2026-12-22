@@ -78,7 +78,7 @@ export class Player {
     if (gap <= 0) { p.y = gh; const n2 = normal(p.x, p.z, .75, V()), into = v.dot(n2); if (into < 0) { v.addScaledVector(n2, -into); this.compV += -into * .35 * Math.min(1, 1); if (into < -9) this.on('thump', -into); } }
     else if (gap < .10 + sp * .0085 && !(this.air)) { p.y = gh; const n2 = normal(p.x, p.z, .75, V()), o = v.dot(n2); if (o > 0) v.addScaledVector(n2, -o); this.comp = Math.max(-.12, this.comp - gap * .5); }
     else this.takeoff();
-    this.sink = damp(this.sink, (kk ? .12 : 1) * deep * (.10 + .20 * Math.exp(-sp / 9) + .09 * Math.abs(e)), 6, dt); if (sp > 4 && snow > 2 && n.y > .7) this.safe = [p.x, p.z, h.clone()];
+    this.sink = damp(this.sink, (kk ? .12 : 1) * deep * (.15 + .24 * Math.exp(-sp / 10) + .11 * Math.abs(e)), 6, dt); if (sp > 4 && snow > 2 && n.y > .7) this.safe = [p.x, p.z, h.clone()];
     // lean into the turn: balance of gravity and centripetal force
     const lat = om * vf, lean = clamp(Math.atan2(lat, g) * .72, -.95, .95) * (sp > 2 ? 1 : .2); this.lean = damp(this.lean || 0, lean, 8, dt); // positive = left turn = lean left
     const up = V().copy(n).lerp(UP, .45).normalize().addScaledVector(side, Math.tan(this.lean) * .8).normalize(); const f = V().copy(h).applyAxisAngle(n, this.swA + this.skid); basis(M1, up, f.addScaledVector(n, -f.dot(n)), null); // board stays on snow, body inclines

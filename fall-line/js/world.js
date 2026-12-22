@@ -27,7 +27,7 @@ function detail(x, y, snow) {
   if (k > 0) {
     h = k * ((vnoise(x / 21, y / 21) - .5) * 1.1 + (vnoise(x / 6.3 + 7, y / 6.3 + 7) - .5) * .26);
     const i = Math.floor(x / 17), j = Math.floor(y / 17);
-    if (vnoise(i / 9, j / 9) > .6 && hash(i + 91, j) < .75) {
+    if (vnoise(i / 9, j / 9) > .54 && hash(i + 91, j) < .75) {
       const dx = x - (i + .32 + .36 * hash(i, j + 37)) * 17, dy = y - (j + .32 + .36 * hash(i + 53, j)) * 17, r = 2.6 + 2.4 * hash(i + 5, j + 5);
       const t = (dx * dx + dy * dy) / (r * r); if (t < 1) h += k * (.8 + 1.3 * hash(i + 11, j + 3)) * (1 - t * t) * (1 - t * t);
     }
@@ -45,6 +45,8 @@ export const snowAt = (x, y) => base(x, y)[1];
 export function normal(x, y, e, o) {
   const a = height(x - e, y) - height(x + e, y), b = height(x, y - e) - height(x, y + e); return o.set(a, 2 * e, b).normalize();
 }
+/** how much forest a place wants, 0 to about .6: closed woods low down, glades and islands up to the tree line near 1900 m */
+export function forest(x, y, h) { if (h > 1900 || h < 76) return 0; const n = vnoise(x / 230, y / 230) * .62 + vnoise(x / 70, y / 70) * .30 + vnoise(x / 24, y / 24) * .14; return Math.max(0, n - .30 - Math.max(0, (h - 1000) / 900) * .24); }
 export const kickers = () => K;
 const wrapT = x => ((x % 8192) + 8192) % 8192;
 export function setKicker(x, y, ang, h) { x = wrapT(x); y = wrapT(y); const i = Math.floor(x / 128), j = Math.floor(y / 128); K.set([x - i * 128, y - j * 128, ang, h], (j * 64 + i) * 4); }
@@ -81,7 +83,7 @@ vec2 baseH(vec2 p){p/=4.;ivec2 i=ivec2(floor(p));vec2 f=p-floor(p);vec4 a=bsw(f.
  for(int y=0;y<4;y++)for(int x=0;x<4;x++)s+=a[x]*b[y]*texelFetch(uH,(i+ivec2(x-1,y-1))&2047,0).xy;return s;}
 float detailH(vec2 p,float snow){float k=smoothstep(.8,3.,snow),h=0.;
  if(k>0.){h=k*((vnoise(p/21.)-.5)*1.1+(vnoise(p/6.3+7.)-.5)*.26);
-  ivec2 i=ivec2(floor(p/17.));if(vnoise(vec2(i)/9.)>.6&&hash(i+ivec2(91,0))<.75){
+  ivec2 i=ivec2(floor(p/17.));if(vnoise(vec2(i)/9.)>.54&&hash(i+ivec2(91,0))<.75){
    vec2 d=p-(vec2(i)+.32+.36*vec2(hash(i+ivec2(0,37)),hash(i+ivec2(53,0))))*17.;float r=2.6+2.4*hash(i+5);
    float t=dot(d,d)/(r*r);if(t<1.)h+=k*(.8+1.3*hash(i+ivec2(11,3)))*(1.-t*t)*(1.-t*t);}}
  vec2 c=floor(p/128.);vec4 q=texelFetch(uK,ivec2(c)&63,0);
