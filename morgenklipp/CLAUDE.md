@@ -1,0 +1,35 @@
+# Akademie Morgenklipp: Regeln
+
+3D-Open-World-Spiel im Browser. TypeScript, Vite, Three.js. Etappen: siehe `PLAN.md`.
+
+## Befehle
+- `npm run dev` startet das Spiel, `npm run pruefen` = Typen + Tests, `npm run build`
+- `npm run einzeldatei` packt das ganze Spiel in `dist/morgenklipp.html`
+- `node werkzeuge/probelauf.mjs <ordner> [namensfilter]` spielt gegen den laufenden Dev-Server
+  und legt Bildschirmfotos ab (braucht Playwright)
+
+## Arbeitsweise
+- Eine Etappe nach der anderen. Danach: startbar, getestet, kurze Anleitung, **auf Feedback warten**.
+- Vor jedem Commit `npm run pruefen` und `npm run build`. Stand in `PLAN.md` nachführen.
+
+## Inhalt
+- **Eigene Welt.** Namen, Figuren, Zauber, Wappen, Architektur, Musik selbst erfinden.
+  Nichts aus Büchern, Filmen, Spielen. Vorbilder: Leuchttürme, Klöster, Sternwarten, alte Universitäten.
+- Alle Texte im Spiel auf Deutsch, geduzt. Alle Studierenden sind mindestens 18 Jahre alt.
+- Magie entsteht durch Klang (Stimmgabeln), nie durch Zauberstäbe oder Sprüche.
+- Dating: nur mit erwachsenen Mitstudierenden, unabhängig vom Geschlecht, jugendfrei,
+  Ablehnung möglich. Lehrkräfte sind nie datebar.
+- Körperform: neutral, keine Kommentare, keine Spielnachteile, abschaltbar.
+- Verzaubern ist immer harmlos.
+
+## Technik
+- **Inhalte in `src/daten/`** (Texte, Orte, später NPCs, Quests, Zauber, Zeitplan), Logik woanders.
+- Bezeichner im Code auf Deutsch, ohne Umlaute (`hoehe`, `tuer`).
+- Einheiten: Meter, Sekunden. y oben, x Osten, z Süden. Figuren schauen nach +z.
+- `src/welt` und `src/physik` ohne DOM, damit die Tests sie in Node laden können.
+- Feste Geometrie über `Baukasten` bauen (wenige Zeichenaufrufe). Vielfaches über `InstancedMesh`.
+- Die Zahl der Lichter ist fest (`Lampen` verteilt sie um). Nie Lichter zur Laufzeit hinzufügen.
+- Ziel 60 FPS auf einem normalen Laptop: unter 250 Zeichenaufrufe, unter 500 000 Dreiecke je Bild (mit Schatten).
+- Assets nur selbst erzeugt oder CC0. Keine externen Schriften oder CDNs.
+- API-Schlüssel nie im Browser-Code, nur im lokalen Server über `.env`.
+- Speichern über `src/kern/speicher.ts`: versioniert, darf ohne `localStorage` nicht abstürzen.

@@ -1,0 +1,263 @@
+import * as THREE from 'three';
+import { FARBE } from '../daten/farben';
+import { zufallsquelle } from '../kern/zufall';
+import { flachMaterial, type FlachMaterial } from '../welt/material';
+import type { Aussehen } from './aussehen';
+
+/** Gelenke: Name, Elternteil, Lage in der Ruhehaltung (Füße bei y = 0, Blick nach +z). */
+const GELENKE = [
+  ['huefte', '', 0, 0.95, 0],
+  ['brust', 'huefte', 0, 1.13, 0],
+  ['kopf', 'brust', 0, 1.5, 0],
+  ['schal', 'brust', 0.07, 1.48, -0.11],
+  ['armL', 'brust', 0.2, 1.41, 0],
+  ['ellbogenL', 'armL', 0.235, 1.15, 0],
+  ['armR', 'brust', -0.2, 1.41, 0],
+  ['ellbogenR', 'armR', -0.235, 1.15, 0],
+  ['beinL', 'huefte', 0.095, 0.9, 0],
+  ['knieL', 'beinL', 0.1, 0.49, 0],
+  ['fussL', 'knieL', 0.1, 0.09, 0],
+  ['beinR', 'huefte', -0.095, 0.9, 0],
+  ['knieR', 'beinR', -0.1, 0.49, 0],
+  ['fussR', 'knieR', -0.1, 0.09, 0],
+] as const;
+export type Gelenk = (typeof GELENKE)[number][0];
+export const GELENKNAMEN = GELENKE.map((g) => g[0]) as Gelenk[];
+const NR = Object.fromEntries(GELENKNAMEN.map((n, i) => [n, i])) as Record<Gelenk, number>;
+
+type Gewicht = [Gelenk, number][];
+interface Ring { y: number; x?: number; z?: number; rx: number; rz: number; farbe: number; an: Gewicht | ((x: number, z: number) => Gewicht) }
+
+class Koerperbauer {
+  pos: number[] = [];
+  farben: number[] = [];
+  index: number[] = [];
+  gewicht: number[] = [];
+  private f = new THREE.Color();
+  private z = zufallsquelle(5);
+
+  private ecke(p: THREE.Vector3, farbe: THREE.Color, an: Gewicht): void {
+    this.pos.push(p.x, p.y, p.z);
+    this.farben.push(farbe.r, farbe.g, farbe.b);
+    const a = an[0];
+    const b = an[1] ?? [a[0], 0];
+    this.index.push(NR[a[0]], NR[b[0]], 0, 0);
+    this.gewicht.push(a[1], b[1], 0, 0);
+  }
+
+  /** Verbindet Ringe von unten nach oben zu einem geschlossenen Schlauch. */
+  schlauch(ringe: Ring[], ecken = 9): void {
+    const punkte = ringe.map((r) =>
+      Array.from({ length: ecken }, (_, i) => {
+        const w = ((i + 0.5) / ecken) * Math.PI * 2;
+        const x = Math.sin(w) * r.rx;
+        const z = Math.cos(w) * r.rz;
+        return { p: new THREE.Vector3((r.x ?? 0) + x, r.y, (r.z ?? 0) + z), an: typeof r.an === 'function' ? r.an(x, z) : r.an };
+      }));
+    const farbe = (c: number) => this.f.set(c).multiplyScalar(1 + (this.z() - 0.5) * 0.07);
+    for (let k = 0; k + 1 < ringe.length; k++) {
+      for (let i = 0; i < ecken; i++) {
+        const j = (i + 1) % ecken;
+        const f = farbe(ringe[k].farbe);
+        const [a, b, c, d] = [punkte[k][i], punkte[k][j], punkte[k + 1][j], punkte[k + 1][i]];
+        for (const e of [a, b, c, a, c, d]) this.ecke(e.p, f, e.an);
+      }
+    }
+    for (const [k, um] of [[0, true], [ringe.length - 1, false]] as const) {
+      const r = ringe[k];
+      const m = { p: new THREE.Vector3(r.x ?? 0, r.y, r.z ?? 0), an: typeof r.an === 'function' ? r.an(0, 0) : r.an };
+      const f = farbe(ringe[Math.min(k, ringe.length - 2)].farbe);
+      for (let i = 0; i < ecken; i++) {
+        const a = punkte[k][i];
+        const b = punkte[k][(i + 1) % ecken];
+        for (const e of um ? [m, b, a] : [m, a, b]) this.ecke(e.p, f, e.an);
+      }
+    }
+  }
+
+  form(geo: THREE.BufferGeometry, x: number, y: number, z: number, farbe: number, an: Gelenk, dreh: [number, number, number] = [0, 0, 0], sx = 1, sy = 1, sz = 1): void {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...dreh)), new THREE.Vector3(sx, sy, sz));
+    const p = g.getAttribute('position');
+    const v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      if (i % 3 === 0) this.f.set(farbe).multiplyScalar(1 + (this.z() - 0.5) * 0.06);
+      this.ecke(v.fromBufferAttribute(p, i).applyMatrix4(m), this.f, [[an, 1]]);
+    }
+  }
+}
+
+const wuerfel = () => new THREE.BoxGeometry(1, 1, 1);
+const kugel = (stufe = 1) => new THREE.IcosahedronGeometry(1, stufe);
+
+export interface Figur {
+  wurzel: THREE.Group;
+  netz: THREE.SkinnedMesh;
+  gelenke: Record<Gelenk, THREE.Bone>;
+  material: FlachMaterial;
+}
+
+/** Baut eine Figur als ein einziges Netz mit Skelett. */
+export function baueFigur(a: Aussehen): Figur {
+  const k = new Koerperbauer();
+  const s = a.schulter;
+  const t = a.taille;
+  const h = a.becken;
+  const dunkel = new THREE.Color(a.mantel).multiplyScalar(0.72).getHex();
+
+  for (const [v, bein, knie, fuss] of [[1, 'beinL', 'knieL', 'fussL'], [-1, 'beinR', 'knieR', 'fussR']] as const) {
+    const x = v * 0.1 * h;
+    k.schlauch([
+      { y: 0.34, x, rx: 0.062, rz: 0.066, farbe: a.hose, an: [[knie, 1]] },
+      { y: 0.45, x, rx: 0.066, rz: 0.07, farbe: a.hose, an: [[knie, 0.75], [bein, 0.25]] },
+      { y: 0.53, x, rx: 0.07, rz: 0.075, farbe: a.hose, an: [[bein, 0.75], [knie, 0.25]] },
+      { y: 0.7, x, rx: 0.08 * h, rz: 0.086, farbe: a.hose, an: [[bein, 1]] },
+      { y: 0.93, x: x * 0.92, rx: 0.09 * h, rz: 0.1, farbe: a.hose, an: [[bein, 0.5], ['huefte', 0.5]] },
+    ], 8);
+    k.schlauch([
+      { y: 0.06, x, z: -0.005, rx: 0.056, rz: 0.066, farbe: a.stiefel, an: [[fuss, 1]] },
+      { y: 0.15, x, rx: 0.055, rz: 0.062, farbe: a.stiefel, an: [[knie, 1]] },
+      { y: 0.32, x, rx: 0.074, rz: 0.079, farbe: a.stiefel, an: [[knie, 1]] },
+      { y: 0.37, x, rx: 0.084, rz: 0.088, farbe: a.schal, an: [[knie, 1]] },
+      { y: 0.4, x, rx: 0.08, rz: 0.084, farbe: a.schal, an: [[knie, 1]] },
+    ], 8);
+    k.schlauch([
+      { y: 0, x, z: 0.045, rx: 0.058, rz: 0.135, farbe: FARBE.nacht, an: [[fuss, 1]] },
+      { y: 0.025, x, z: 0.045, rx: 0.06, rz: 0.138, farbe: a.stiefel, an: [[fuss, 1]] },
+      { y: 0.075, x, z: 0.035, rx: 0.056, rz: 0.12, farbe: a.stiefel, an: [[fuss, 1]] },
+      { y: 0.12, x, z: 0.01, rx: 0.045, rz: 0.07, farbe: a.stiefel, an: [[fuss, 1]] },
+    ], 8);
+  }
+
+  // Klippenmantel: kurz, nach unten ausgestellt, der Saum folgt den Beinen
+  const saum = (anteil: number) => (x: number): Gewicht => [['huefte', 1 - anteil], [x > 0 ? 'beinL' : 'beinR', anteil]];
+  k.schlauch([
+    { y: 0.66, rx: 0.235 * h, rz: 0.19, farbe: dunkel, an: saum(0.55) },
+    { y: 0.69, rx: 0.232 * h, rz: 0.188, farbe: a.mantel, an: saum(0.5) },
+    { y: 0.83, rx: 0.205 * h, rz: 0.165, farbe: a.mantel, an: saum(0.25) },
+    { y: 0.97, rx: 0.168 * (h + t) * 0.5, rz: 0.13 * t, farbe: a.stiefel, an: [['huefte', 1]] },
+    { y: 1.01, rx: 0.164 * t, rz: 0.127 * t, farbe: a.mantel, an: [['huefte', 0.8], ['brust', 0.2]] },
+    { y: 1.13, rx: 0.17 * t, rz: 0.125 * t, farbe: a.mantel, an: [['brust', 0.7], ['huefte', 0.3]] },
+    { y: 1.29, rx: 0.198 * s, rz: 0.137, farbe: a.mantel, an: [['brust', 1]] },
+    { y: 1.41, rx: 0.2 * s, rz: 0.118, farbe: a.mantel, an: [['brust', 1]] },
+    { y: 1.475, rx: 0.125 * s, rz: 0.088, farbe: a.mantel, an: [['brust', 1]] },
+    { y: 1.5, rx: 0.07, rz: 0.066, farbe: a.haut, an: [['brust', 1]] },
+  ], 12);
+  // Knopfleiste, Gürtelschnalle und Stimmgabel am Gurt
+  for (const y of [1.08, 1.18, 1.28]) for (const v of [-1, 1]) k.form(kugel(0), v * 0.052, y, 0.131 + (y - 1.08) * 0.03, FARBE.messing, 'brust', [0, 0, 0], 0.013, 0.013, 0.01);
+  k.form(wuerfel(), 0, 0.99, 0.13 * t, FARBE.messing, 'huefte', [0, 0, 0], 0.06, 0.045, 0.02);
+  const gx = 0.2 * h;
+  k.form(wuerfel(), gx, 0.9, 0.06, a.stiefel, 'huefte', [0, 0.4, 0.1], 0.03, 0.12, 0.05);
+  k.form(wuerfel(), gx + 0.012, 0.98, 0.06, FARBE.messing, 'huefte', [0, 0.4, 0.1], 0.012, 0.07, 0.012);
+  for (const v of [-1, 1]) k.form(wuerfel(), gx + 0.02, 1.055, 0.06 + v * 0.018, FARBE.messing, 'huefte', [0, 0, 0.1], 0.01, 0.1, 0.01);
+
+  for (const [v, arm, ell] of [[1, 'armL', 'ellbogenL'], [-1, 'armR', 'ellbogenR']] as const) {
+    const x = (b: number) => v * b * (0.5 + s * 0.5);
+    k.schlauch([
+      { y: 0.9, x: x(0.255), z: 0.005, rx: 0.053, rz: 0.057, farbe: dunkel, an: [[ell, 1]] },
+      { y: 0.96, x: x(0.253), rx: 0.052, rz: 0.056, farbe: a.mantel, an: [[ell, 1]] },
+      { y: 1.11, x: x(0.24), rx: 0.054, rz: 0.058, farbe: a.mantel, an: [[ell, 0.75], [arm, 0.25]] },
+      { y: 1.19, x: x(0.232), rx: 0.057, rz: 0.062, farbe: a.mantel, an: [[arm, 0.75], [ell, 0.25]] },
+      { y: 1.34, x: x(0.212), rx: 0.066, rz: 0.074, farbe: a.mantel, an: [[arm, 1]] },
+      { y: 1.43, x: x(0.18), rx: 0.056, rz: 0.066, farbe: a.mantel, an: [[arm, 0.6], ['brust', 0.4]] },
+    ], 8);
+    k.schlauch([
+      { y: 0.775, x: x(0.258), z: 0.025, rx: 0.018, rz: 0.028, farbe: a.haut, an: [[ell, 1]] },
+      { y: 0.82, x: x(0.26), z: 0.015, rx: 0.025, rz: 0.042, farbe: a.haut, an: [[ell, 1]] },
+      { y: 0.87, x: x(0.258), z: 0.005, rx: 0.027, rz: 0.042, farbe: a.haut, an: [[ell, 1]] },
+      { y: 0.92, x: x(0.255), rx: 0.025, rz: 0.03, farbe: a.haut, an: [[ell, 1]] },
+    ], 7);
+    k.form(kugel(0), x(0.243), 0.855, 0.052, a.haut, ell, [0.4, 0, 0], 0.014, 0.034, 0.016);
+  }
+
+  // Schal mit wehendem Ende
+  k.schlauch([
+    { y: 1.44, z: 0.008, rx: 0.115, rz: 0.108, farbe: a.schal, an: [['brust', 1]] },
+    { y: 1.465, z: 0.012, rx: 0.132, rz: 0.126, farbe: a.schal, an: [['brust', 1]] },
+    { y: 1.5, z: 0.01, rx: 0.126, rz: 0.12, farbe: a.schal, an: [['brust', 1]] },
+    { y: 1.535, z: 0, rx: 0.095, rz: 0.092, farbe: a.schal, an: [['brust', 1]] },
+  ], 10);
+  k.form(wuerfel(), 0.07, 1.33, -0.137, a.schal, 'schal', [0.04, 0, 0.06], 0.095, 0.34, 0.025);
+  k.form(wuerfel(), 0.079, 1.18, -0.143, FARBE.creme, 'schal', [0.04, 0, 0.06], 0.097, 0.03, 0.027);
+
+  baueKopf(k, a);
+
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(k.pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(k.farben, 3));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(k.index, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(k.gewicht, 4));
+  g.computeVertexNormals();
+
+  const gelenke = {} as Record<Gelenk, THREE.Bone>;
+  const lage = {} as Record<string, THREE.Vector3>;
+  for (const [name, eltern, x, y, z] of GELENKE) {
+    const b = new THREE.Bone();
+    b.name = name;
+    lage[name] = new THREE.Vector3(x, y, z);
+    b.position.copy(lage[name]);
+    if (eltern) {
+      b.position.sub(lage[eltern]);
+      gelenke[eltern as Gelenk].add(b);
+    }
+    gelenke[name] = b;
+  }
+  const material = flachMaterial(1);
+  const netz = new THREE.SkinnedMesh(g, material);
+  netz.add(gelenke.huefte);
+  netz.updateMatrixWorld(true);
+  netz.bind(new THREE.Skeleton(GELENKNAMEN.map((n) => gelenke[n])));
+  netz.castShadow = netz.receiveShadow = true;
+  netz.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.5);
+  const wurzel = new THREE.Group();
+  wurzel.add(netz);
+  return { wurzel, netz, gelenke, material };
+}
+
+function baueKopf(k: Koerperbauer, a: Aussehen): void {
+  const an: Gewicht = [['kopf', 1]];
+  const g = 1.13;
+  const y = (v: number) => 1.5 + (v - 1.5) * g;
+  k.schlauch([
+    { y: 1.48, rx: 0.046, rz: 0.05, farbe: a.haut, an: [['brust', 0.5], ['kopf', 0.5]] },
+    { y: y(1.54), rx: 0.048, rz: 0.052, farbe: a.haut, an },
+    { y: y(1.545), z: 0.022, rx: 0.044, rz: 0.066, farbe: a.haut, an },
+    { y: y(1.575), z: 0.014, rx: 0.074, rz: 0.09, farbe: a.haut, an },
+    { y: y(1.625), z: 0.006, rx: 0.09, rz: 0.106, farbe: a.haut, an },
+    { y: y(1.685), z: 0, rx: 0.096, rz: 0.112, farbe: a.haut, an },
+    { y: y(1.74), z: -0.005, rx: 0.09, rz: 0.105, farbe: a.haut, an },
+    { y: y(1.785), z: -0.01, rx: 0.06, rz: 0.075, farbe: a.haut, an },
+  ], 12);
+  // Gesicht
+  const augen = y(1.655);
+  for (const v of [-1, 1]) {
+    k.form(kugel(), v * 0.04, augen, 0.097, 0xf7f2e6, 'kopf', [0, v * 0.3, 0], 0.02, 0.018, 0.012);
+    k.form(kugel(), v * 0.039, augen, 0.107, a.augen, 'kopf', [0, v * 0.2, 0], 0.0115, 0.0135, 0.006);
+    k.form(kugel(0), v * 0.038, augen, 0.112, 0x16181c, 'kopf', [0, 0, 0], 0.006, 0.007, 0.004);
+    k.form(wuerfel(), v * 0.042, augen + 0.034, 0.107, a.haar, 'kopf', [0, v * 0.3, v * -0.12], 0.042, 0.009, 0.012);
+    k.form(kugel(0), v * 0.098, y(1.645), -0.002, a.haut, 'kopf', [0, 0, 0], 0.014, 0.03, 0.021);
+  }
+  k.form(new THREE.ConeGeometry(0.016, 0.045, 4), 0, y(1.628), 0.114, a.haut, 'kopf', [-0.25, Math.PI / 4, 0]);
+  const lippe = new THREE.Color(a.haut).multiplyScalar(0.62).getHex();
+  k.form(wuerfel(), 0, y(1.588), 0.1015, lippe, 'kopf', [0, 0, 0], 0.036, 0.007, 0.008);
+  for (const v of [-1, 1]) k.form(wuerfel(), v * 0.022, y(1.591), 0.099, lippe, 'kopf', [0, v * 0.3, v * 0.4], 0.014, 0.006, 0.008);
+
+  // Windzerzaustes, kinnlanges Haar: Kappe plus Strähnen
+  k.schlauch([
+    { y: y(1.6), z: -0.045, rx: 0.099, rz: 0.075, farbe: a.haar, an },
+    { y: y(1.66), z: -0.036, rx: 0.112, rz: 0.092, farbe: a.haar, an },
+    { y: y(1.715), z: -0.012, rx: 0.114, rz: 0.12, farbe: a.haar, an },
+    { y: y(1.765), z: -0.008, rx: 0.1, rz: 0.114, farbe: a.haar, an },
+    { y: y(1.805), z: -0.012, rx: 0.062, rz: 0.074, farbe: a.haar, an },
+  ], 11);
+  const z = zufallsquelle(12);
+  for (let i = 0; i < 15; i++) {
+    const w = Math.PI * 0.42 + (i / 14) * Math.PI * 1.16;
+    k.form(new THREE.ConeGeometry(0.034, 0.14 + z() * 0.05, 4), Math.sin(w) * 0.1, y(1.605) + z() * 0.012, Math.cos(w) * 0.095 - 0.022, a.haar, 'kopf', [Math.PI + Math.cos(w) * 0.2, -w, 0]);
+  }
+  for (let i = 0; i < 6; i++) {
+    const x = -0.075 + i * 0.03;
+    k.form(new THREE.ConeGeometry(0.026, 0.09, 4), x, y(1.712) - Math.abs(x) * 0.12, 0.104 - x * x * 5, a.haar, 'kopf', [Math.PI - 0.22, 0, 0.55 - i * 0.07]);
+  }
+  for (let i = 0; i < 6; i++) k.form(new THREE.ConeGeometry(0.03, 0.09, 4), (z() - 0.5) * 0.11, y(1.8), (z() - 0.5) * 0.11 - 0.01, a.haar, 'kopf', [z() * 1.6 - 1.3, 0, z() * 1.4 - 0.7]);
+}
