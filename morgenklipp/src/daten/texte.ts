@@ -36,14 +36,6 @@ export const BETRACHTEN: Record<string, { name: string; text: string }> = {
     name: 'Klangstein',
     text: 'Eine glatte Steinplatte mit feinen Rillen. Jemand hat unten eingeritzt: „Er antwortet nur, wenn du den richtigen Ton triffst.“',
   },
-  tuer_turm: {
-    name: 'Tür zum Großen Turm',
-    text: 'Verschlossen. Durch das Schlüsselloch zieht warme Luft, als würde der Turm atmen.',
-  },
-  tuer_west: {
-    name: 'Tür zum Kuppelturm',
-    text: 'Verschlossen. Dahinter tickt etwas in einem Takt, der nicht ganz zu einer Uhr passt.',
-  },
 };
 
 export const MELDUNGEN = {
@@ -54,5 +46,5 @@ export const TITEL = {
   name: 'Morgenklipp',
   vorzeile: 'Akademie',
   untertitel: 'Hochschule für Klangmagie auf der Klippeninsel',
-  stand: 'Etappe 1: Ankommen in der Zauberschule',
+  stand: 'Eine eigene Welt aus Klang, Kristall und Kuchen',
 };

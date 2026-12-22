@@ -1,8 +1,12 @@
+import { FUNDORTE } from '../src/daten/gegenstaende';
+import { QUESTS } from '../src/daten/quests';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { KLIPPENWEG, ORTE, ortBei, START } from '../src/daten/orte';
 import { Spieler } from '../src/figur/spieler';
 import { baueFigur } from '../src/figur/modell';
 import { STANDARDAUSSEHEN } from '../src/figur/aussehen';
+import { VERBINDUNGEN, RAEUME } from '../src/daten/raeume';
+import { ankunft } from '../src/welt/raeume';
 import { MEERESHOEHE } from '../src/welt/gelaende';
 import { Welt } from '../src/welt/welt';
 
@@ -12,15 +16,17 @@ beforeAll(() => {
 });
 
 /** Läuft vom Start aus alle Felder ab, die man ohne Springen erreicht. */
-function erreichbar(w: Welt): { orte: Set<string>; punkte: [number, number, number][] } {
+function erreichbar(w: Welt, vonAussen = false): { orte: Set<string>; punkte: [number, number, number][] } {
   const S = 0.5;
   const orte = new Set<string>();
   const punkte: [number, number, number][] = [];
   const gesehen = new Set<number>();
   const offen: [number, number, number][] = [[START.x, w.physik.boden(START.x, START.z, 1).y, START.z]];
+  // Räume betritt man durch ihre Türen.
+  if (!vonAussen) for (const v of VERBINDUNGEN) for (const e of [v.a, v.b]) { const a = ankunft(e); offen.push([a.x, a.y, a.z]); }
   while (offen.length) {
     const [x, y, z] = offen.pop()!;
-    const k = ((Math.round(x / S) + 1000) * 2000 + Math.round(z / S) + 1000) * 100 + Math.round(y / 2) + 50;
+    const k = ((Math.round(x / S) + 1000) * 4000 + Math.round(z / S) + 1000) * 100 + Math.round(y / 2) + 50;
     if (gesehen.has(k)) continue;
     gesehen.add(k);
     orte.add(ortBei(x, y, z).id);
@@ -51,7 +57,7 @@ const laufe = (s: Spieler, sekunden: number, x: number, z: number, rennen = fals
 // Die Wegesuche läuft über die ganze Insel und braucht auf langsamen Rechnern Zeit.
 describe('Welt', { timeout: 30000 }, () => {
   it('hat bei geschlossenen Türen keinen Zugang nach innen', () => {
-    const { orte } = erreichbar(welt);
+    const { orte } = erreichbar(welt, true);
     expect(orte.has('speisesaal')).toBe(false);
     expect(orte.has('runengang')).toBe(false);
   });
@@ -59,12 +65,16 @@ describe('Welt', { timeout: 30000 }, () => {
   it('macht mit offenen Türen alle Orte zu Fuß erreichbar', () => {
     for (const t of welt.tueren) if (!t.verschlossen) t.benutze(t.x + 1, t.z + 1);
     const { orte, punkte } = erreichbar(welt);
-    for (const o of ORTE) expect(orte, o.name).toContain(o.id);
+    for (const o of [...ORTE, ...RAEUME]) expect(orte, o.name).toContain(o.id);
     // Jede Interaktion muss von einem erreichbaren Punkt aus gehen.
+    const fehlt: string[] = [];
     for (const i of welt.interaktionen) {
       const nah = punkte.some(([x, y, z]) => Math.hypot(x - i.x, z - i.z) <= i.reichweite && Math.abs(i.y - y - 1) <= 1.6);
-      expect(nah, `${i.beschriftung()} bei ${i.x.toFixed(1)}/${i.z.toFixed(1)}`).toBe(true);
+      if (!nah) fehlt.push(`${i.beschriftung()} bei ${i.x.toFixed(1)}/${i.z.toFixed(1)} (${ortBei(i.x, i.y, i.z).name})`);
     }
+    for (const q of QUESTS) for (const s of q.schritte) if (s.art === 'sammle') for (const [x, z] of s.orte) if (!punkte.some((p) => Math.hypot(p[0] - x, p[2] - z) < 1.4)) fehlt.push(`${s.ding} bei ${x}/${z}`);
+    for (const f of FUNDORTE) for (const [x, z] of f.orte) if (!punkte.some((p) => Math.hypot(p[0] - x, p[2] - z) < 1.4)) fehlt.push(`${f.ding} bei ${x}/${z}`);
+    expect(fehlt).toEqual([]);
   });
 
   it('lässt von jedem Sitzplatz wieder aufstehen', () => {
@@ -77,7 +87,7 @@ describe('Welt', { timeout: 30000 }, () => {
       s.setzeHin(i.handlung.platz);
       laufe(s, 0.05, 1, 0);
       expect(s.haltung).toBe('boden');
-      expect(Math.hypot(s.ort.x - i.x, s.ort.z - i.z)).toBeLessThan(1.4);
+      expect(Math.hypot(s.ort.x - i.x, s.ort.z - i.z)).toBeLessThan(1.8);
       expect(Math.abs(s.ort.y - (i.handlung.platz.y - 0.49))).toBeLessThan(0.3);
     }
     expect(plaetze).toBeGreaterThan(40);

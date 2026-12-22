@@ -230,7 +230,7 @@ function kueche(p: Bauplatz): void {
     }
   }
   p.physik.quader(37.6, 1.5, -24.8, 4.6, 2.6, 0.5);
-  p.betrachte('tresen', 35.4, 1.2, z + 0.7, 2.8);
+  p.interaktionen.push({ x: 35.4, y: 1.2, z: z + 0.7, reichweite: 3.4, beschriftung: () => 'Essen aussuchen', handlung: { art: 'station', id: 'essen' } });
 }
 
 function kamin(p: Bauplatz): void {

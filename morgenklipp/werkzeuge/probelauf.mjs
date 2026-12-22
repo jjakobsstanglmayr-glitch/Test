@@ -16,6 +16,7 @@ const stelle = (s, x, z, blick, gier, nick, y = 1) =>
     const { spieler, kamera } = window.spiel;
     spieler.setze(x, z, blick, y);
     spieler.schleicht = false;
+    window.spiel.wechsleRaum();
     kamera.gier = gier;
     kamera.nick = nick;
   }, [x, z, blick, gier, nick, y]);
@@ -28,13 +29,7 @@ const blickpunkt = (...werte) => (s) => stelle(s, ...werte);
 /** Name, Vorbereitung, Aufräumen nach dem Foto */
 const stationen = [
   ['titel', null],
-  ['start', async (s) => {
-    const vorher = await wo(s);
-    await s.keyboard.down('KeyS');
-    await s.waitForTimeout(1200);
-    await s.keyboard.up('KeyS');
-    console.log(`  gegangen: ${vorher} -> ${await wo(s)}, gier ${await s.evaluate(() => window.spiel.kamera.gier)}`);
-  }],
+  ['start', blickpunkt(0, 11, P, P, 0.16)],
   ['saaltuer', async (s) => {
     await stelle(s, 22.4, 6, P / 2, P / 2, 0.15);
     await s.getByText('Tür öffnen').waitFor();
@@ -49,10 +44,8 @@ const stationen = [
   ['saal-sued', blickpunkt(33.2, -18.5, 0, 0, 0)],
   ['kueche', async (s) => {
     await stelle(s, 35.4, -20.9, P, P + 0.3, 0.12);
-    await s.getByText('Klangküche ansehen').waitFor();
-    await s.keyboard.press('KeyE');
-    await s.getByText('Mondbeerkuchen').waitFor();
-  }, (s) => s.keyboard.press('KeyE')],
+    await s.getByText('Essen aussuchen').waitFor();
+  }],
   ['empore', blickpunkt(30, 12, 0, P - 0.4, 0.35, 4.5)],
   ['sitzen', async (s) => {
     await s.evaluate(() => {
@@ -73,6 +66,20 @@ const stationen = [
   ['blick-zurueck', blickpunkt(20, 117, P, P + 0.2, -0.12, 0)],
   ['strand', blickpunkt(55, 157, 0, 0.3, 0.1, 0)],
   ['wald', blickpunkt(-80, 60, 2, 2.4, 0.1, 20)],
+  ['dorf', blickpunkt(80, 151, P * 0.9, P * 0.92, 0.1, -20)],
+  ['steg', blickpunkt(88, 158, 0, 0.3, 0.12, -20)],
+  ['huette', blickpunkt(-42, 45, -P / 2, -P / 2 - 0.1, 0.1, 3)],
+  ['gehege', blickpunkt(-55.5, 54, -P / 2, -P / 2, 0.18, 3)],
+  ['glashaus', blickpunkt(26, 25, 0.4, 0.45, 0.05)],
+  ['hoehleneingang', blickpunkt(-24, 167, P, P + 0.15, 0.02, -20)],
+  ...['turmhalle', 'sterne', 'pflanzen', 'bibliothek', 'kranken', 'kollegium', 'wohnflur', 'traenke', 'laden', 'huetteninnen'].map((id) => [`raum-${id}`, (s) => s.evaluate((id) => {
+    const g = window.spiel;
+    const k = g.bewohner.netz.knoten.get(id === 'huetteninnen' ? 'huette' : id);
+    g.spieler.setze(k.x, k.z + (id === 'wohnflur' ? 1 : 2), Math.PI, 0.3);
+    g.kamera.gier = Math.PI;
+    g.kamera.nick = 0.2;
+    g.wechsleRaum();
+  }, id)]),
   ['gesicht', async (s) => {
     await stelle(s, 2, 12, 0.35, P + 0.35, 0.08);
     await s.evaluate(() => window.spiel.kamera.drehe(0, 0, -5));
@@ -92,7 +99,7 @@ const stationen = [
   ['zauber', async (s) => {
     await stelle(s, -8, -20.5, P / 2, P * 0.9, 0.12);
     await s.keyboard.press('KeyQ');
-    await s.getByText('Ein Ton wird hell').waitFor();
+    await s.waitForTimeout(300);
   }, (s) => s.keyboard.press('KeyQ')],
   ['pause', async (s) => { await s.keyboard.press('Escape'); await s.getByText('Weiterspielen').waitFor(); },
     async (s) => { await s.keyboard.press('Escape'); await s.waitForFunction(() => window.spiel.zustand === 'spiel'); }],
@@ -104,6 +111,7 @@ async function arbeite() {
   const s = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   s.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall/.test(m.text()) && meldungen.add(m.text()));
   s.on('pageerror', (e) => meldungen.add('ABSTURZ ' + e.message));
+  await s.addInitScript(() => localStorage.setItem('morgenklipp.stand', JSON.stringify({ version: 2, name: 'Test', wg: 'glut', tag: 1, minute: 440 })));
   await s.goto(adresse);
   await s.waitForFunction(() => window.spiel);
   let laeuft = false;
@@ -111,7 +119,8 @@ async function arbeite() {
     const [name, vorher, nachher] = stationen.shift();
     try {
       if (name !== 'titel' && !laeuft) {
-        await s.getByRole('button', { name: 'Spiel beginnen' }).click();
+        await s.getByRole('button', { name: 'Fortsetzen' }).click();
+        await s.waitForFunction(() => window.spiel.zustand === 'spiel');
         laeuft = true;
       }
       await vorher?.(s);

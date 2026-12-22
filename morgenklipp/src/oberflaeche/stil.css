@@ -34,7 +34,7 @@ kbd { display: inline-grid; place-items: center; min-width: 28px; height: 28px; 
 .blende { position: absolute; inset: 0; background: #dfe9e6; opacity: 0; transition: opacity 0.5s; }
 .blende.da { opacity: 1; transition: none; }
 
-.menue { position: absolute; inset: 0; pointer-events: auto; overflow: auto; display: grid; align-items: center; background: linear-gradient(90deg, rgb(16 28 37 / 0.94) 0, rgb(16 28 37 / 0.82) 34%, rgb(16 28 37 / 0) 68%); }
+.menue { z-index: 2; position: absolute; inset: 0; pointer-events: auto; overflow: auto; display: grid; align-items: center; background: linear-gradient(90deg, rgb(16 28 37 / 0.94) 0, rgb(16 28 37 / 0.82) 34%, rgb(16 28 37 / 0) 68%); }
 .menue > div { width: min(460px, 100%); margin-left: clamp(0px, 7vw, 110px); padding: 24px; }
 .menue h1 { margin: 0; font: 600 clamp(46px, 6.4vw, 78px)/0.98 var(--schrift); letter-spacing: -0.015em; text-wrap: balance; }
 .menue h1 small { display: block; margin: 0 0 6px 3px; font: 400 0.36em/1.2 var(--schrift); letter-spacing: 0; color: var(--messing); }

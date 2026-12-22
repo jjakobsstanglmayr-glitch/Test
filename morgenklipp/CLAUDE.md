@@ -8,6 +8,15 @@
 - `node werkzeuge/probelauf.mjs <ordner> [namensfilter]` spielt gegen den laufenden Dev-Server
   und legt Bildschirmfotos ab (braucht Playwright)
 
+- `node werkzeuge/spiellauf.mjs <ordner> [filter]` spielt Editor, Dialoge, Essen, Unterricht, Nacht und Date durch
+
+## Aufbau
+- `src/daten` Inhalte, `src/welt` Orte, `src/npc` Figuren und Wege, `src/ablauf` Dialoge/Aufgaben/Stationen,
+  `src/oberflaeche` Fenster und Minispiele, `src/spiel.ts` hält alles zusammen, `server/ki.ts` nur lokal.
+- Neuer Raum: Eintrag in `raeume.ts` plus Verbindung. Neue Figur: `npcs.ts`. Neue Aufgabe: `quests.ts`.
+  Die Tests prüfen danach, ob alles erreichbar ist und niemand doppelt sitzt.
+- Neue Felder im Spielstand (`kern/stand.ts`) brauchen einen Standardwert, damit alte Stände weiterlaufen.
+
 ## Arbeitsweise
 - Eine Etappe nach der anderen, jede startbar, getestet und einzeln committet. Der Nutzer möchte
   **keine Zwischenfragen**: selbstständig bis zum fertigen Spiel weiterarbeiten.

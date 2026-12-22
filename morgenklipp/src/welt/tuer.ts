@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { FARBE } from '../daten/farben';
-import { BETRACHTEN } from '../daten/texte';
 import { naehere } from '../kern/zufall';
 import type { Koerper, Physikwelt } from '../physik/kollision';
 import { Baukasten } from './baukasten';
@@ -11,7 +10,8 @@ interface Fluegel { gelenk: THREE.Group; seite: number }
 /** Zweiflügelige Tür. Sie schwingt immer von der Figur weg. */
 export class Tuer {
   readonly gruppe = new THREE.Group();
-  readonly verschlossen?: { name: string; text: string };
+  /** Führt über ein Portal weiter und schwingt deshalb nicht. */
+  readonly verschlossen: boolean;
   offen = false;
   private fluegel: Fluegel[] = [];
   private winkel = 0;
@@ -21,9 +21,9 @@ export class Tuer {
   /** `achse` ist die Richtung, in der die Wand verläuft. */
   constructor(
     physik: Physikwelt, readonly x: number, readonly y: number, readonly z: number,
-    private achse: 'x' | 'z', breite: number, hoehe: number, schlossText?: keyof typeof BETRACHTEN,
+    private achse: 'x' | 'z', breite: number, hoehe: number, verschlossen = false,
   ) {
-    if (schlossText) this.verschlossen = BETRACHTEN[schlossText];
+    this.verschlossen = verschlossen;
     this.gruppe.position.set(x, y, z);
     this.gruppe.rotation.y = achse === 'x' ? 0 : Math.PI / 2;
     const halb = breite / 2;
@@ -46,16 +46,14 @@ export class Tuer {
     this.koerper = physik.quader(x, y + hoehe / 2, z, quer ? breite : 0.2, hoehe, quer ? 0.2 : breite);
   }
 
-  /** Liefert einen Text, wenn die Tür verschlossen ist. */
-  benutze(vonX: number, vonZ: number): { name: string; text: string } | undefined {
-    if (this.verschlossen) return this.verschlossen;
+  benutze(vonX: number, vonZ: number): void {
+    if (this.verschlossen) return;
     // Nicht zuschlagen, solange jemand im Rahmen steht
-    if (this.offen && Math.abs(this.achse === 'x' ? vonZ - this.z : vonX - this.x) < 0.5) return undefined;
+    if (this.offen && Math.abs(this.achse === 'x' ? vonZ - this.z : vonX - this.x) < 0.5) return;
     this.offen = !this.offen;
     const davor = this.achse === 'x' ? vonZ - this.z : vonX - this.x;
     this.ziel = this.offen ? (davor > 0 ? 1 : -1) * 1.75 : 0;
     this.koerper.aktiv = !this.offen;
-    return undefined;
   }
 
   aktualisiere(dt: number): void {

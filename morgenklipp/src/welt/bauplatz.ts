@@ -3,6 +3,7 @@ import type { Physikwelt } from '../physik/kollision';
 import { BETRACHTEN } from '../daten/texte';
 import { FARBE, KLANGLICHT, WOHNGEMEINSCHAFTEN, type Wohngemeinschaft } from '../daten/farben';
 import { Baukasten, type Drehung } from './baukasten';
+import type { Ankunft } from './raeume';
 import { MATERIAL } from './material';
 import { Tuer } from './tuer';
 
@@ -10,13 +11,17 @@ export interface Sitzplatz { x: number; y: number; z: number; blick: number }
 export type Handlung =
   | { art: 'text'; name: string; text: string }
   | { art: 'sitzen'; platz: Sitzplatz }
-  | { art: 'tuer'; tuer: Tuer };
+  | { art: 'tuer'; tuer: Tuer }
+  | { art: 'portal'; ziel: Ankunft; verbindung: string }
+  | { art: 'station'; id: string };
 
 export interface Interaktion {
   x: number; y: number; z: number;
   reichweite: number;
   beschriftung(): string;
   handlung: Handlung;
+  /** Nur nutzbar, wenn dieser Merker gesetzt ist */
+  braucht?: string;
 }
 
 export interface Lampe { x: number; y: number; z: number; farbe: number; staerke: number; reichweite: number; flackert?: boolean }
@@ -56,9 +61,10 @@ export class Bauplatz {
 
   tuer(t: Tuer): Tuer {
     this.tueren.push(t);
+    if (t.verschlossen) return t;
     this.interaktionen.push({
       x: t.x, y: t.y + 1.2, z: t.z, reichweite: 2.4,
-      beschriftung: () => (t.verschlossen ? 'Tür prüfen' : t.offen ? 'Tür schließen' : 'Tür öffnen'),
+      beschriftung: () => (t.offen ? 'Tür schließen' : 'Tür öffnen'),
       handlung: { art: 'tuer', tuer: t },
     });
     return t;

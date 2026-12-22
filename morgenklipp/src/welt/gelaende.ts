@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FARBE } from '../daten/farben';
-import { KLIPPENWEG } from '../daten/orte';
+import { WEGE } from '../daten/orte';
 import { klemme, mehrfachrauschen, mische, rauschen, weich } from '../kern/zufall';
 import type { Gelaendehoehe } from '../physik/kollision';
 import { MATERIAL } from './material';
@@ -32,11 +32,19 @@ export function baugrund(x: number, z: number): number {
   return 1 - weich(0, 20, Math.hypot(dx, dz));
 }
 
+/** Ebene Flächen für Gebäude im Umland: x, z, Radius, Höhe */
+export const EBENEN: [number, number, number, number][] = [
+  [35, 34, 13, 0], [-52, 42, 8, 0.6], [-66, 54, 12, 0.6], [84, 143, 21, MEERESHOEHE + 2.6], [-26, 158, 10, MEERESHOEHE + 2.6],
+];
+const abstandZuEbene = (x: number, z: number) => Math.min(...EBENEN.map(([ex, ez, r]) => Math.hypot(x - ex, z - ez) - r));
+/** Bauplätze und Wege, auf denen nichts wachsen soll. */
+export const freizuhalten = (x: number, z: number) => abstandZuEbene(x, z) < 1 || (Math.abs(x - 88) < 3 && z > 150 && z < 184) || abstandZumWeg(x, z) < 2.6;
+
 export function abstandZumWeg(x: number, z: number): number {
   let best = Infinity;
-  for (let i = 1; i < KLIPPENWEG.length; i++) {
-    const [ax, az] = KLIPPENWEG[i - 1];
-    const [bx, bz] = KLIPPENWEG[i];
+  for (const linie of WEGE) for (let i = 1; i < linie.length; i++) {
+    const [ax, az] = linie[i - 1];
+    const [bx, bz] = linie[i];
     const lx = bx - ax;
     const lz = bz - az;
     const t = klemme(((x - ax) * lx + (z - az) * lz) / (lx * lx + lz * lz), 0, 1);
@@ -56,7 +64,9 @@ function rechneHoehe(x: number, z: number): number {
   const breite = mische(11, 34, suedlich);
   const zacken = rauschen(x / 7, z / 7) * 3 * (1 - suedlich);
   const t = klemme((d + zacken) / breite, 0, 1);
-  return mische(MEERESHOEHE - 9, land, suedlich > 0.6 ? weich(0, 1, t) : 1 - (1 - t) ** 2.2);
+  let hoehe = mische(MEERESHOEHE - 9, land, suedlich > 0.6 ? weich(0, 1, t) : 1 - (1 - t) ** 2.2);
+  for (const [ex, ez, r, h] of EBENEN) hoehe = mische(hoehe, h, 1 - weich(r, r + 10, Math.hypot(x - ex, z - ez)));
+  return hoehe;
 }
 
 export class Gelaende implements Gelaendehoehe {

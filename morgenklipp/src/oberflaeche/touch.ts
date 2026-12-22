@@ -1,6 +1,6 @@
 import type { Eingabe } from '../kern/eingabe';
 import type { Aktion } from '../daten/steuerung';
-import { beiDruck } from './oberflaeche';
+import { beiDruck } from './dom';
 
 const WEITE = 52;
 /** So weit über den Rand gezogen wird gerannt. */
@@ -10,6 +10,8 @@ const SYMBOLE: Record<string, string> = {
   springen: '<path d="M12 19V6M6 12l6-6 6 6"/>',
   schleichen: '<path d="M12 4v9M7 9l5 5 5-5M5 19h14"/>',
   zaubern: '<path d="M12 3l2.4 6.6L21 12l-6.600 2.400L12 21l-2.400-6.600L3 12l6.600-2.400z"/>',
+  tagebuch: '<path d="M12 6c-2-1.600-5-2-8-1.600v13c3-.4 6 0 8 1.600 2-1.600 5-2 8-1.600v-13c-3-.4-6 0-8 1.600zM12 6v13"/>',
+  zauberVor: '<path d="M4 9h13l-3-3M20 15H7l3 3"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
 };
 
@@ -32,6 +34,8 @@ export class TouchSteuerung {
     this.feld.append(this.stick);
     this.taste('springen', 'Springen');
     this.taste('zaubern', 'Zaubern');
+    this.taste('zauberVor', 'Zauber wechseln');
+    this.taste('tagebuch', 'Tagebuch');
     this.schleichen = this.taste('schleichen', 'Schleichen');
     this.taste('pause', 'Pause');
     wurzel.prepend(this.feld);

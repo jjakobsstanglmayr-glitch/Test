@@ -8,6 +8,7 @@ import { MATERIAL } from './material';
 
 interface Buch { x: number; y: number; z: number; r: number; tempo: number; phase: number }
 const FUNKEN = 420;
+const BLUMEN = 96;
 const WELLEN = 3;
 
 /** Alles, was schwebt und leuchtet: Kristalle, Bücher, Felsen, Funken und gewirkte Zauber. */
@@ -26,6 +27,9 @@ export class Magie {
   private wellenzeit = 9;
   private wellenort = new THREE.Vector3();
   leuchtet = false;
+  private blumen: { x: number; y: number; z: number; ab: number }[] = [];
+  private blumenzeiger = 0;
+  private blumennetz: THREE.InstancedMesh;
 
   constructor(private kristalle: Kristall[]) {
     const m = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -66,7 +70,14 @@ export class Magie {
       w.visible = false;
       this.wellen.push(w);
     }
-    this.gruppe.add(this.licht, this.kugel, ...this.wellen);
+    const bl = new Baukasten(74, 0.12);
+    bl.zylinder(0, 0, 0, 0.025, 0.02, 0.5, 0x5fae8a, 4);
+    for (let i = 0; i < 5; i++) bl.kugel(Math.cos(i * 1.257) * 0.1, 0.53, Math.sin(i * 1.257) * 0.1, 0.075, KLANGLICHT[3], 0.6, 0);
+    bl.kugel(0, 0.56, 0, 0.06, KLANGLICHT[0], 1, 0);
+    this.blumennetz = new THREE.InstancedMesh(bl.baue(m).geometry, m, BLUMEN);
+    this.blumennetz.count = 0;
+    this.blumennetz.frustumCulled = false;
+    this.gruppe.add(this.blumennetz, this.licht, this.kugel, ...this.wellen);
   }
 
   private baueInsel(x: number, y: number, z: number, g: number): void {
@@ -115,15 +126,30 @@ export class Magie {
     return punkte;
   }
 
-  /** Schaltet den Lichtklang um und schickt Klangwellen los. */
-  wirkeLichtklang(ort: THREE.Vector3): void {
-    this.leuchtet = !this.leuchtet;
+  /** Lässt einen Ring leuchtender Blumen aus dem Boden wachsen. */
+  lasseWachsen(ort: THREE.Vector3): void {
+    for (let i = 0; i < 16; i++) {
+      const w = i * 2.4;
+      const r = 0.9 + (i % 4) * 0.45;
+      this.blumen[this.blumenzeiger++ % BLUMEN] = { x: ort.x + Math.cos(w) * r, y: ort.y, z: ort.z + Math.sin(w) * r, ab: this.zeit + r * 0.3 };
+    }
+  }
+
+  /** Schickt farbige Klangwellen los. */
+  wirke(ort: THREE.Vector3, farbe: number): void {
     this.wellenzeit = 0;
     this.wellenort.copy(ort);
+    this.wellen.forEach((w) => w.material.color.setHex(farbe));
+  }
+
+  schalteLicht(ort: THREE.Vector3): void {
+    this.leuchtet = !this.leuchtet;
     if (this.leuchtet) this.kugel.position.copy(ort).y += 2;
   }
 
-  aktualisiere(dt: number, figur: THREE.Vector3): void {
+  aktualisiere(dt: number, figur: THREE.Vector3, insel: boolean): void {
+    this.buchnetz.visible = insel;
+    for (const n of this.inseln) n.netz.visible = insel;
     this.zeit += dt;
     const t = this.zeit;
     this.funkenzeit.value = t;
@@ -151,7 +177,14 @@ export class Magie {
       n.netz.rotation.y = t * 0.03 + i;
     });
 
-    this.licht.intensity = naehere(this.licht.intensity, this.leuchtet ? 26 : 0, 5, dt);
+    this.blumennetz.count = this.blumen.length;
+    this.blumen.forEach((b, i) => {
+      M.compose(V.set(b.x, b.y, b.z), Q.setFromEuler(E.set(0, i, 0)), S.setScalar(Math.max(0.001, Math.min(1, (t - b.ab) * 1.4)) * (0.8 + (i % 3) * 0.2)));
+      this.blumennetz.setMatrixAt(i, M);
+    });
+    if (this.blumen.length) this.blumennetz.instanceMatrix.needsUpdate = true;
+
+    this.licht.intensity = naehere(this.licht.intensity, this.leuchtet ? 13 : 0, 5, dt);
     this.kugel.visible = this.leuchtet;
     V.set(figur.x + Math.cos(t * 0.8) * 0.75, figur.y + 2 + Math.sin(t * 1.7) * 0.12, figur.z + Math.sin(t * 0.8) * 0.75);
     this.kugel.position.lerp(V, 1 - Math.exp(-5 * dt));

@@ -23,6 +23,8 @@ export class Spieler {
   blick = 0;
   tempo = 0;
   schleicht = false;
+  /** Unter 1 bei Müdigkeit */
+  tempoFaktor = 1;
   haltung: Haltung = 'boden';
   steigt = 0;
   private vx = 0;
@@ -58,7 +60,7 @@ export class Spieler {
 
   private steheAuf(): void {
     const s = this.sitz!;
-    const y = s.y - 0.4;
+    const y = s.y - 0.47;
     // Hinter, neben oder vor dem Platz die erste freie Stelle suchen
     for (const w of [Math.PI, Math.PI / 2, -Math.PI / 2, 0, 2.4, -2.4]) {
       for (const d of [0.65, 0.9]) {
@@ -67,7 +69,7 @@ export class Spieler {
         const z = p.z;
         this.welt.physik.schiebeHeraus(p, y, RADIUS, 1.6);
         if (Math.hypot(p.x - x, p.z - z) < 0.12) {
-          this.setze(p.x, p.z, this.blick, y + 0.1);
+          this.setze(p.x, p.z, this.blick, y + 0.02);
           return;
         }
       }
@@ -103,9 +105,10 @@ export class Spieler {
     const amBoden = this.haltung === 'boden';
     const stick = Math.min(1, Math.hypot(b.x, b.z));
     const hoechst = this.schleicht ? TEMPO.schleichen : b.rennen ? TEMPO.rennen : TEMPO.gehen;
+    const ziel = hoechst * this.tempoFaktor;
     const griff = amBoden ? (stick > 0.01 ? 11 : 14) : 2.5;
-    this.vx = naehere(this.vx, b.x * hoechst, griff, dt);
-    this.vz = naehere(this.vz, b.z * hoechst, griff, dt);
+    this.vx = naehere(this.vx, b.x * ziel, griff, dt);
+    this.vz = naehere(this.vz, b.z * ziel, griff, dt);
 
     const vorX = this.ort.x;
     const vorZ = this.ort.z;

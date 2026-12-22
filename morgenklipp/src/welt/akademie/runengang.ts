@@ -16,8 +16,8 @@ export function baueRunengang(p: Bauplatz): void {
   wand(p, { ...lang, fest: G.nord, innenSeite: 1, oeffnungen: [fenster(-19), fenster(-14.5), tueroeffnung(0), fenster(14.5), fenster(19)] });
   wand(p, { ...lang, achse: 'z', fest: G.west, von: G.nord - 0.35, bis: G.sued + 0.35, innenSeite: 1, oeffnungen: [tueroeffnung(G.mitteZ)] });
   bogentuer(p, 0, G.sued, 'x');
-  bogentuer(p, 0, G.nord, 'x', 'tuer_turm');
-  bogentuer(p, G.west, G.mitteZ, 'z', 'tuer_west');
+  bogentuer(p, 0, G.nord, 'x', true);
+  bogentuer(p, G.west, G.mitteZ, 'z', true);
 
   // Stirnseiten unter dem Gewölbe
   const stirn = (halb: number, hoehe: number) => new THREE.Shape(spitzbogen(halb, hoehe).umriss());

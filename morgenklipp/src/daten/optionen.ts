@@ -4,6 +4,12 @@ export interface Optionen {
   schatten: boolean;
   aufloesung: 'automatisch' | 'hoch' | 'niedrig';
   leistungsanzeige: boolean;
+  musik: number;
+  effekte: number;
+  /** Echte Minuten je Spieltag */
+  tageslaenge: number;
+  koerperform: boolean;
+  ki: boolean;
 }
 
 export const STANDARD_OPTIONEN: Optionen = {
@@ -12,4 +18,9 @@ export const STANDARD_OPTIONEN: Optionen = {
   schatten: true,
   aufloesung: 'automatisch',
   leistungsanzeige: false,
+  musik: 0.5,
+  effekte: 0.7,
+  tageslaenge: 20,
+  koerperform: true,
+  ki: false,
 };

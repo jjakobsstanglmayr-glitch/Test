@@ -26,6 +26,7 @@ export class Eingabe {
   private padVorher = new Set<number>();
   private maus = { x: 0, y: 0, rad: 0, zieht: false };
   private warGefangen = false;
+  private willFangen = false;
   /** Kurz nach dem Fangen melden Browser den Sprung des Zeigers, nicht die Hand. */
   private gefangenSeit = 0;
 
@@ -34,7 +35,7 @@ export class Eingabe {
       if ((e.target as HTMLElement).matches?.('input, select, textarea') && e.code !== 'Escape') return;
       const aktion = AKTIONSTASTEN[e.code];
       if (aktion && !e.repeat) this.gedrueckt.add(aktion);
-      if (e.code === 'F3' || (e.code === 'Space' && !(e.target as HTMLElement).matches?.('button'))) e.preventDefault();
+      if (e.code === 'F3' || e.code === 'Tab' && !document.querySelector('.menue:not([hidden]), .fenster:not([hidden])') || (e.code === 'Space' && !(e.target as HTMLElement).matches?.('button'))) e.preventDefault();
       this.gehalten.add(e.code);
       this.gamepadAktiv = this.touchAktiv = false;
     });
@@ -63,6 +64,11 @@ export class Eingabe {
     }, { passive: false });
     flaeche.addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('pointerlockchange', () => {
+      // Der Browser fängt verzögert. Ist inzwischen ein Fenster offen, gleich wieder loslassen.
+      if (this.gefangen && !this.willFangen) {
+        document.exitPointerLock();
+        return;
+      }
       if (this.warGefangen && !this.gefangen) this.beiFreigabe();
       this.gefangenSeit = performance.now();
       this.warGefangen = this.gefangen;
@@ -76,6 +82,7 @@ export class Eingabe {
   /** Wo das Fangen nicht erlaubt ist, dreht man die Kamera mit gedrückter Maustaste. */
   fangeMaus(): void {
     if (this.gefangen || this.touchAktiv) return;
+    this.willFangen = true;
     try {
       Promise.resolve(this.flaeche.requestPointerLock?.() as unknown).catch(() => {});
     } catch {
@@ -84,6 +91,7 @@ export class Eingabe {
   }
 
   gibMausFrei(): void {
+    this.willFangen = false;
     this.warGefangen = false;
     if (this.gefangen) document.exitPointerLock();
   }

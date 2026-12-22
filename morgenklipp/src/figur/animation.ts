@@ -1,8 +1,8 @@
 import { klemme, naehere } from '../kern/zufall';
 import { GELENKNAMEN, type Figur, type Gelenk } from './modell';
 
-export type Haltung = 'boden' | 'luft' | 'sitzen';
-export interface Bewegungszustand { tempo: number; schleichen: boolean; haltung: Haltung; steigt: number; zaubert?: boolean }
+export type Haltung = 'boden' | 'luft' | 'sitzen' | 'liegen';
+export interface Bewegungszustand { tempo: number; schleichen: boolean; haltung: Haltung; steigt: number; zaubert?: boolean; tanzt?: boolean; isst?: boolean; /** Zusätzliche Kopfdrehung */ kopf?: number }
 
 type Pose = Partial<Record<Gelenk, [x: number, y?: number, z?: number]>>;
 const { sin, cos, max, PI } = Math;
@@ -11,7 +11,7 @@ const { sin, cos, max, PI } = Math;
 export class Animation {
   private phase = 0;
   private zeit = Math.random() * 10;
-  private anteil = { gehen: 0, rennen: 0, schleichen: 0, luft: 0, sitzen: 0, zaubern: 0 };
+  private anteil = { gehen: 0, rennen: 0, schleichen: 0, luft: 0, sitzen: 0, zaubern: 0, liegen: 0, tanzen: 0, essen: 0 };
   private ziel = new Float32Array(GELENKNAMEN.length * 3);
   private senkung = 0;
 
@@ -28,6 +28,9 @@ export class Animation {
     a.luft = naehere(a.luft, z.haltung === 'luft' ? 1 : 0, 12, dt);
     a.sitzen = naehere(a.sitzen, z.haltung === 'sitzen' ? 1 : 0, 8, dt);
 
+    a.liegen = naehere(a.liegen, z.haltung === 'liegen' ? 1 : 0, 8, dt);
+    a.tanzen = naehere(a.tanzen, z.tanzt ? 1 : 0, 7, dt);
+    a.essen = naehere(a.essen, z.isst ? 1 : 0, 6, dt);
     a.zaubern = naehere(a.zaubern, z.zaubert ? 1 : 0, 12, dt);
     this.figur.gabel.visible = a.zaubern > 0.1;
 
@@ -39,7 +42,7 @@ export class Animation {
     this.senkung = 0;
 
     const atem = sin(this.zeit * 1.7);
-    const ruhe = 1 - max(a.sitzen, a.luft);
+    const ruhe = 1 - max(a.sitzen, a.luft, a.liegen);
     this.mische({
       brust: [0.01 + atem * 0.012], kopf: [-atem * 0.01, sin(this.zeit * 0.43) * 0.09 * (1 - a.gehen - a.rennen)],
       armL: [0.02, 0, 0.05 + atem * 0.01], armR: [0.02, 0, -0.05 - atem * 0.01], ellbogenL: [-0.16], ellbogenR: [-0.16],
@@ -91,6 +94,23 @@ export class Animation {
       armL: [-0.45, 0, 0.06], armR: [-0.45, 0, -0.06], ellbogenL: [-0.95], ellbogenR: [-0.95],
     }, a.sitzen);
 
+    if (a.tanzen > 0.001) {
+      const t = this.zeit * 7;
+      this.mische({
+        huefte: [0, sin(t * 0.5) * 0.5, sin(t) * 0.12], brust: [0.05, -sin(t * 0.5) * 0.3, -sin(t) * 0.14], kopf: [sin(t) * 0.12, 0, sin(t * 0.5) * 0.2],
+        armL: [-0.6 + sin(t) * 0.7, 0, 1.3 + sin(t * 0.5) * 0.5], armR: [-0.6 - sin(t) * 0.7, 0, -1.3 + sin(t * 0.5) * 0.5], ellbogenL: [-1.1], ellbogenR: [-1.1],
+        beinL: [-max(0, sin(t)) * 0.8], knieL: [max(0, sin(t)) * 1.2], beinR: [-max(0, -sin(t)) * 0.8], knieR: [max(0, -sin(t)) * 1.2], umhang: [0.3, sin(t * 0.5) * 0.3],
+      }, a.tanzen);
+      this.senkung -= Math.abs(sin(t)) * 0.05 * a.tanzen;
+    }
+    if (a.essen > 0.001) {
+      const h = 0.5 - 0.5 * cos(this.zeit * 3.4);
+      this.mische({ armR: [-0.35 * h, 0, 0.35 * h], ellbogenR: [-1.05 * h], brust: [0.12], kopf: [0.1 + sin(this.zeit * 9) * 0.03 * (1 - h)] }, a.essen);
+    }
+    if (z.kopf) this.mische({ kopf: [0, klemme(z.kopf, -1.1, 1.1)] }, 1);
+    // Liegen: Der ganze Körper kippt nach hinten auf die Matratze.
+    this.mische({ huefte: [-PI / 2], armL: [0.05, 0, 0.12], armR: [0.05, 0, -0.12], brust: [atem * 0.015] }, a.liegen);
+
     if (a.zaubern > 0.001) {
       // Der rechte Arm hebt die Stimmgabel, ganz gleich, was der Körper gerade tut.
       const setze = (n: Gelenk, x: number, zz: number) => {
@@ -103,7 +123,7 @@ export class Animation {
     }
     GELENKNAMEN.forEach((n, i) => this.figur.gelenke[n].rotation.set(this.ziel[i * 3], this.ziel[i * 3 + 1], this.ziel[i * 3 + 2]));
     // Im Sitzen liegt das Becken auf der Sitzfläche, die Wurzel steht dann dort.
-    this.figur.gelenke.huefte.position.y = 0.95 - this.senkung - 0.85 * a.sitzen;
+    this.figur.gelenke.huefte.position.y = 0.95 - this.senkung - 0.85 * a.sitzen - 0.8 * a.liegen;
   }
 
   private mische(pose: Pose, anteil: number): void {

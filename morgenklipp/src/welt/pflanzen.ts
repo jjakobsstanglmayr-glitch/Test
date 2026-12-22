@@ -3,7 +3,7 @@ import { FARBE } from '../daten/farben';
 import { rauschen, zufallsquelle } from '../kern/zufall';
 import type { Physikwelt } from '../physik/kollision';
 import { Baukasten } from './baukasten';
-import { abstandZumWeg, INSELMITTE, MEERESHOEHE, type Gelaende } from './gelaende';
+import { abstandZumWeg, freizuhalten, INSELMITTE, MEERESHOEHE, type Gelaende } from './gelaende';
 import { MATERIAL } from './material';
 
 interface Art { geometrie: THREE.BufferGeometry; schatten: boolean }
@@ -69,6 +69,7 @@ export function bauePflanzen(gelaende: Gelaende, physik: Physikwelt): THREE.Grou
   const amHof = (x: number, z: number, rand: number) => x > -38 - rand && x < 46 + rand && z > -50 - rand && z < 20 + rand;
 
   const setze = (art: number, x: number, z: number, groesse: number) => {
+    if (freizuhalten(x, z)) return;
     const y = gelaende.hoehe(x, z);
     const steil = gelaende.gefaelle(x, z).staerke;
     if (y < MEERESHOEHE + (art === 3 ? -1 : 3.6) || steil > (art === 3 ? 1.6 : 0.75)) return;
@@ -90,7 +91,7 @@ export function bauePflanzen(gelaende: Gelaende, physik: Physikwelt): THREE.Grou
     setze(z01() < 0.6 ? 2 : 3, x, z, 0.6 + z01() * 1.1);
   }
   // Einzelne Bäume an der Akademie und am Weg
-  for (const [x, z, a] of [[-7, 26, 1], [8.5, 27, 1], [-14, 24, 0], [17, 25, 0], [15, 38, 1], [-6, 40, 0], [12, 58, 1], [-7, 60, 1], [46, -30, 0], [47, 8, 0], [-41, 18, 0], [-42, -8, 0]]) setze(a, x, z, 1.15);
+  for (const [x, z, a] of [[-7, 26, 1], [8.5, 27, 1], [-14, 24, 0], [17, 21.5, 0], [15, 38, 1], [-6, 40, 0], [12, 58, 1], [-7, 60, 1], [46, -30, 0], [47, 8, 0], [-41, 18, 0], [-42, -8, 0]]) setze(a, x, z, 1.15);
   for (let i = 0; i < 9000; i++) {
     const [x, z] = ort();
     if (amHof(x, z, -0.5) || abstandZumWeg(x, z) < 2.3) continue;

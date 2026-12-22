@@ -1,7 +1,7 @@
 # Akademie Morgenklipp
 
 Ein 3D-Open-World-Spiel im Browser: eine Hochschule für Klangmagie auf einer Klippeninsel.
-Stand: Etappe 1 von 6, siehe [PLAN.md](PLAN.md).
+Alle sechs Etappen sind gebaut, siehe [PLAN.md](PLAN.md).
 
 ## Starten
 
@@ -24,7 +24,10 @@ Dann die angezeigte Adresse öffnen, meist http://localhost:5173.
 | Umschalt | RT | Rennen |
 | C | B | Schleichen ein/aus |
 | Leertaste | A | Springen |
-| E | X | Öffnen, ansehen, hinsetzen |
+| E | X | Reden, öffnen, hinsetzen |
+| Q | Y | Zaubern |
+| R | Steuerkreuz | Zauber wechseln |
+| Tab oder T | Ansicht | Tagebuch |
 | Mausrad | | Kamera näher oder weiter |
 | Esc | Start | Pause und Optionen |
 | F3 | | Bildrate anzeigen |
@@ -34,6 +37,17 @@ Dann die angezeigte Adresse öffnen, meist http://localhost:5173.
 Links ziehen zum Gehen, weit ziehen zum Rennen. Rechts wischen zum Umsehen, mit zwei Fingern
 zoomen. Hinweise wie „Tür öffnen“ antippen. Springen, Schleichen und Pause haben eigene Tasten.
 Zum Testen im eigenen WLAN: `npm run dev -- --host` und die Netzwerkadresse am Handy öffnen.
+
+## Freie Gespräche über KI (freiwillig)
+
+Ohne diese Einrichtung funktionieren alle normalen Dialoge.
+
+1. `.env.beispiel` nach `.env` kopieren und einen Anthropic-API-Schlüssel eintragen.
+2. `npm run dev` neu starten.
+3. Im Spiel unter Optionen „Freie Gespräche über KI“ einschalten. Dann gibt es im Dialog „Frei sprechen …“.
+
+Der Schlüssel bleibt auf deinem Rechner im lokalen Server. Deine Sätze gehen an die Anthropic-API und
+kosten dort Geld nach Verbrauch. Wer die Seite mit `--host` im WLAN freigibt, gibt auch diese Gespräche frei.
 
 ## Für die Entwicklung
 

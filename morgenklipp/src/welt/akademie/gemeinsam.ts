@@ -1,5 +1,4 @@
 import { FARBE } from '../../daten/farben';
-import type { BETRACHTEN } from '../../daten/texte';
 import type { Bauplatz } from '../bauplatz';
 import { Tuer } from '../tuer';
 import type { Oeffnung } from '../wand';
@@ -11,7 +10,7 @@ export const tueroeffnung = (mitte: number): Oeffnung => ({
 });
 
 /** Doppeltür mit Glasbogen darüber, passend zu `tueroeffnung`. */
-export function bogentuer(p: Bauplatz, x: number, z: number, achse: 'x' | 'z', schloss?: keyof typeof BETRACHTEN): Tuer {
+export function bogentuer(p: Bauplatz, x: number, z: number, achse: 'x' | 'z', schloss = false): Tuer {
   const steigt = (TUER.breite / 2) * SPITZE;
   const hoehe = TUER.oben - steigt - BODEN;
   const laengs = achse === 'x';

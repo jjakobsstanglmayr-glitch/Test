@@ -28,11 +28,14 @@ async function geraet(name, vorlage) {
       return { x: spieler.ort.x, z: spieler.ort.z, tempo: spieler.tempo, gier: kamera.gier, wunsch: kamera.wunsch, schleicht: spieler.schleicht, zustand };
     });
     const { width: b, height: h } = s.viewportSize();
+    await s.addInitScript(() => localStorage.setItem('morgenklipp.stand', JSON.stringify({ version: 2, name: 'Test', wg: 'glut', tag: 1, minute: 440 })));
     await s.goto(adresse);
     await s.waitForFunction(() => window.spiel);
     await s.waitForTimeout(500);
     await s.screenshot({ path: `${ordner}/${name}-titel.png` });
-    await s.getByRole('button', { name: 'Spiel beginnen' }).tap();
+    await s.getByRole('button', { name: 'Fortsetzen' }).tap();
+    await s.waitForFunction(() => window.spiel.zustand === 'spiel');
+    await s.evaluate(() => { const g = window.spiel; g.spieler.setze(0, 14, Math.PI); g.kamera.gier = Math.PI; g.wechsleRaum(); });
     await s.waitForTimeout(500);
 
     // Gehen und dabei mit dem zweiten Finger umsehen
@@ -69,7 +72,7 @@ async function geraet(name, vorlage) {
     await s.getByRole('button', { name: 'Springen' }).tap();
     pruefe('springen', await s.waitForFunction(() => window.spiel.spieler.haltung === 'luft', null, { timeout: 4000 }).then(() => true, () => false));
 
-    await s.getByRole('button', { name: 'Zaubern' }).tap();
+    await s.getByRole('button', { name: 'Zaubern', exact: true }).tap();
     await s.waitForTimeout(300);
     pruefe('zaubern', await s.evaluate(() => window.spiel.welt.magie.leuchtet));
 
@@ -78,16 +81,17 @@ async function geraet(name, vorlage) {
       const { spieler, kamera } = window.spiel;
       spieler.setze(35.4, -20.9, Math.PI);
       kamera.gier = Math.PI + 0.3;
+      window.spiel.wechsleRaum();
     });
-    await s.getByText('Klangküche ansehen').waitFor();
+    await s.getByText('Essen aussuchen').waitFor();
     await s.screenshot({ path: `${ordner}/${name}-hinweis.png` });
-    await s.getByText('Klangküche ansehen').tap();
+    await s.getByText('Essen aussuchen').tap();
     await s.waitForTimeout(500);
-    pruefe('Tafel öffnet und bleibt offen', await s.getByText('Mondbeerkuchen').isVisible());
+    pruefe('Tafel öffnet und bleibt offen', await s.getByText('Honigbrot').isVisible());
     await s.screenshot({ path: `${ordner}/${name}-tafel.png` });
-    await s.getByText('Mondbeerkuchen').tap();
+    await s.getByRole('button', { name: 'Schließen' }).tap();
     await s.waitForTimeout(400);
-    pruefe('Tafel schließt', !(await s.getByText('Mondbeerkuchen').isVisible()));
+    pruefe('Tafel schließt', !(await s.getByText('Honigbrot').isVisible()));
 
     await s.getByRole('button', { name: 'Pause' }).tap();
     await s.waitForTimeout(400);

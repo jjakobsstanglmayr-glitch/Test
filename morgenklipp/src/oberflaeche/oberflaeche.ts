@@ -1,24 +1,14 @@
 import type { Optionen } from '../daten/optionen';
 import { STEUERUNGSHILFE, TOUCHHILFE } from '../daten/steuerung';
 import { TITEL } from '../daten/texte';
+import { beiDruck, el, farbe } from './dom';
 import './stil.css';
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, klasse = '', text = ''): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (klasse) e.className = klasse;
-  if (text) e.textContent = text;
-  return e;
-}
-
-/** Reagiert schon beim Aufsetzen, auch wenn ein anderer Finger gerade den Stick hält. */
-export function beiDruck(e: HTMLElement, tu: () => void): void {
-  e.addEventListener('touchstart', (t) => t.preventDefault(), { passive: false });
-  e.addEventListener('pointerdown', tu);
-}
+import './spiel.css';
 
 /** Alle Anzeigen über dem Spielbild: Ort, Hinweise, Texte, Menü. */
 export class Oberflaeche {
   beiStart: () => void = () => {};
+  beiNeu: () => void = () => {};
   beiOption: (o: Optionen) => void = () => {};
   beiTafelZu: () => void = () => {};
   beiHandeln: () => void = () => {};
@@ -39,6 +29,16 @@ export class Oberflaeche {
   private leistung = el('pre', 'leistung');
   private blende = el('div', 'blende');
   private menue = el('div', 'menue');
+  private uhr = el('div', 'uhr');
+  private aufgabe = el('div', 'aufgabe');
+  private pfeil = el('i', 'pfeil');
+  private aufgabentext = el('span');
+  private zauber = el('div', 'zauber');
+  private auge = el('div', 'auge');
+  private augenbalken = el('i');
+  private blasen = el('div');
+  private blasenliste = new Map<string, HTMLElement>();
+  private neu = el('button', 'zart', 'Neues Spiel');
   private kopf = el('h1');
   private unter = el('p', 'unter', TITEL.untertitel);
   private start = el('button', '', 'Spiel beginnen');
@@ -58,7 +58,11 @@ export class Oberflaeche {
     this.hinweis.hidden = this.tafel.hidden = this.zustand.hidden = true;
     this.leistung.hidden = !optionen.leistungsanzeige;
     this.baueMenue();
-    wurzel.append(this.blende, this.ort, this.zustand, this.hinweis, this.tafel, this.meldung, this.leistung, this.menue);
+    this.pfeil.textContent = '➤';
+    this.aufgabe.append(this.pfeil, this.aufgabentext);
+    this.auge.append(el('span', '', 'Aufsicht!'), this.augenbalken);
+    this.auge.hidden = this.aufgabe.hidden = this.uhr.hidden = this.zauber.hidden = true;
+    wurzel.append(this.blasen, this.blende, this.uhr, this.aufgabe, this.zauber, this.auge, this.ort, this.zustand, this.hinweis, this.tafel, this.meldung, this.leistung, this.menue);
   }
 
   private baueMenue(): void {
@@ -72,7 +76,8 @@ export class Oberflaeche {
       else document.documentElement.requestFullscreen?.().catch(() => {});
     });
     voll.hidden = !document.fullscreenEnabled;
-    knoepfe.append(this.start, voll);
+    this.neu.addEventListener('click', () => this.beiNeu());
+    knoepfe.append(this.start, this.neu, voll);
 
     const hilfe = el('details');
     hilfe.open = true;
@@ -104,11 +109,21 @@ export class Oberflaeche {
       Object.assign(this.optionen, neu);
       this.beiOption(this.optionen);
     };
-    const tempo = el('input');
-    Object.assign(tempo, { type: 'range', min: '0.2', max: '2.5', step: '0.1', value: String(this.optionen.mausTempo) });
-    tempo.addEventListener('input', () => aendere({ mausTempo: Number(tempo.value) }));
-    zeile('Kameratempo', tempo);
-    const haken = (text: string, k: 'mausUmkehren' | 'schatten' | 'leistungsanzeige') => {
+    const regler = (text: string, k: 'mausTempo' | 'musik' | 'effekte', min: number, max: number) => {
+      const f = el('input');
+      Object.assign(f, { type: 'range', min: String(min), max: String(max), step: '0.05', value: String(this.optionen[k]) });
+      f.addEventListener('input', () => aendere({ [k]: Number(f.value) }));
+      zeile(text, f);
+    };
+    regler('Musik', 'musik', 0, 1);
+    regler('Geräusche', 'effekte', 0, 1);
+    regler('Kameratempo', 'mausTempo', 0.2, 2.5);
+    const tag = el('select');
+    for (const m of [10, 20, 30, 45, 60]) tag.add(new Option(`${m} Minuten`, String(m)));
+    tag.value = String(this.optionen.tageslaenge);
+    tag.addEventListener('change', () => aendere({ tageslaenge: Number(tag.value) }));
+    zeile('Ein Spieltag dauert', tag);
+    const haken = (text: string, k: 'mausUmkehren' | 'schatten' | 'leistungsanzeige' | 'koerperform' | 'ki') => {
       const f = el('input');
       f.type = 'checkbox';
       f.checked = this.optionen[k];
@@ -117,6 +132,8 @@ export class Oberflaeche {
       return f;
     };
     haken('Oben und unten umkehren', 'mausUmkehren');
+    haken('Körperform ändert sich durch Essen', 'koerperform');
+    haken('Freie Gespräche über KI (lokaler Server)', 'ki');
     haken('Schatten', 'schatten');
     const wahl = el('select');
     for (const [wert, text] of [['automatisch', 'Automatisch'], ['hoch', 'Hoch'], ['niedrig', 'Niedrig']]) wahl.add(new Option(text, wert));
@@ -135,11 +152,12 @@ export class Oberflaeche {
     this.tafelWeiter.textContent = an ? 'Antippen zum Schließen' : 'Weiter';
   }
 
-  zeigeMenue(offen: boolean, pause = false): void {
+  zeigeMenue(offen: boolean, pause = false, hatStand = false): void {
     this.menue.hidden = !offen;
     if (!offen) return;
-    this.start.textContent = pause ? 'Weiterspielen' : 'Spiel beginnen';
-    this.unter.textContent = pause ? 'Pause. Die Wellen warten auf dich.' : TITEL.untertitel;
+    this.start.textContent = pause ? 'Weiterspielen' : hatStand ? 'Fortsetzen' : 'Spiel beginnen';
+    this.neu.hidden = pause || !hatStand;
+    this.unter.textContent = pause ? 'Pause. Der Turm summt leise weiter.' : TITEL.untertitel;
     this.start.focus({ preventScroll: true });
   }
 
@@ -190,5 +208,66 @@ export class Oberflaeche {
 
   setzeLeistungsHaken(an: boolean): void {
     if (this.leistungsHaken) this.leistungsHaken.checked = an;
+  }
+
+  zeigeSpielanzeige(an: boolean): void {
+    this.uhr.hidden = this.zauber.hidden = !an;
+    if (!an) this.aufgabe.hidden = this.auge.hidden = true;
+  }
+
+  zeigeUhr(zeit: string, phase: string, rest: string): void {
+    const text = `${zeit}|${phase}|${rest}`;
+    if (this.uhr.dataset.text === text) return;
+    this.uhr.dataset.text = text;
+    this.uhr.replaceChildren(el('b', '', zeit), el('span', '', phase), el('small', '', rest));
+  }
+
+  zeigeAufgabe(text: string | undefined, winkel?: number, abstand?: number): void {
+    this.aufgabe.hidden = !text;
+    if (!text) return;
+    const voll = abstand === undefined ? text : `${text} (${abstand < 4 ? 'hier' : `${Math.round(abstand)} m`})`;
+    if (this.aufgabentext.textContent !== voll) this.aufgabentext.textContent = voll;
+    this.pfeil.hidden = winkel === undefined;
+    if (winkel !== undefined) this.pfeil.style.rotate = `${winkel - Math.PI / 2}rad`;
+  }
+
+  zeigeZauber(name: string, f: number): void {
+    this.zauber.replaceChildren(el('kbd', '', 'Q'), el('span', '', name));
+    this.wurzel.style.setProperty('--zauber', farbe(f));
+  }
+
+  zeigeVerdacht(wert: number): void {
+    this.auge.hidden = wert <= 0;
+    this.augenbalken.style.width = `${wert * 100}%`;
+  }
+
+  /** Sprechblasen über Köpfen, Lage in Bildpunkten. */
+  zeigeBlasen(liste: { id: string; text: string; x: number; y: number }[]): void {
+    for (const [id, e] of this.blasenliste) {
+      if (!liste.some((b) => b.id === id)) {
+        e.remove();
+        this.blasenliste.delete(id);
+      }
+    }
+    for (const b of liste) {
+      let e = this.blasenliste.get(b.id);
+      if (!e) {
+        e = el('div', 'blase');
+        this.blasenliste.set(b.id, e);
+        this.blasen.append(e);
+      }
+      if (e.textContent !== b.text) e.textContent = b.text;
+      e.style.transform = `translate(-50%, -100%) translate(${b.x}px, ${b.y}px)`;
+    }
+  }
+
+  /** Dunkelt ab, tut etwas und hellt wieder auf. */
+  async ueberblende(tu: () => void, text = ''): Promise<void> {
+    this.blende.textContent = text;
+    this.blende.classList.add('dunkel');
+    await new Promise((f) => setTimeout(f, 380));
+    tu();
+    await new Promise((f) => setTimeout(f, text ? 1500 : 260));
+    this.blende.classList.remove('dunkel');
   }
 }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FARBE } from '../daten/farben';
-import { KLIPPENWEG } from '../daten/orte';
+import { KLIPPENWEG, ortBei, WEGE } from '../daten/orte';
 import { zufallsquelle } from '../kern/zufall';
 import { Physikwelt } from '../physik/kollision';
 import { baueHof, hoflaterne } from './akademie/hof';
@@ -8,13 +8,19 @@ import { baueKlangsaal } from './akademie/klangsaal';
 import { baueRunengang } from './akademie/runengang';
 import { baueTuerme } from './akademie/tuerme';
 import { Baukasten } from './baukasten';
-import { Bauplatz, type Interaktion } from './bauplatz';
+import { Bauplatz, type Interaktion, type Sitzplatz } from './bauplatz';
 import { Gelaende, MEERESHOEHE } from './gelaende';
 import { Lampen } from './lampen';
 import { MATERIAL } from './material';
 import { Magie } from './magie';
 import { bauePflanzen, pflanzenSichtweite } from './pflanzen';
+import { raumplan, type Moebelart } from '../daten/raeume';
+import { WANDLUNGEN } from '../daten/quests';
+import { stelleAuf } from './moebel';
+import { baueRaeume, raummitte } from './raeume';
 import type { Tuer } from './tuer';
+import { baueUmland } from './umland';
+import { baueWesen, type Wesen } from './wesen';
 
 /** Die ganze Insel. Kommt ohne Browser aus, damit Tests sie begehen können. */
 export class Welt {
@@ -27,6 +33,15 @@ export class Welt {
   private lampen: Lampen;
   private pflanzen: THREE.Group;
   private strahl: THREE.Group;
+  private raumgruppen: Map<string, THREE.Group>;
+  /** Alles, was nur auf der Insel zu sehen ist */
+  private insel = new THREE.Group();
+  readonly wesen: Wesen;
+  raum = 'insel';
+  private wandlungen = new Map<string, THREE.Group>();
+  readonly sitze: Sitzplatz[];
+  /** Betten, `blick` zeigt vom Kopfende zum Fußende */
+  readonly liegen: { x: number; z: number; blick: number }[];
 
   constructor() {
     const p = new Bauplatz(this.physik);
@@ -36,19 +51,64 @@ export class Welt {
     this.strahl = baueTuerme(p);
     this.baueKlippenweg(p);
     this.baueKristallwald(p);
-    this.interaktionen = p.interaktionen;
+    baueUmland(p, this.gelaende);
+    const raeume = baueRaeume(this.physik);
+    this.raumgruppen = raeume.gruppen;
+    this.baueWandlungen();
+    this.interaktionen = [...p.interaktionen, ...raeume.interaktionen];
     this.tueren = p.tueren;
-    this.magie = new Magie(p.kristalle);
-    this.lampen = new Lampen(p.lampen);
+    this.sitze = this.interaktionen.flatMap((i) => (i.handlung.art === 'sitzen' ? [i.handlung.platz] : []));
+    this.liegen = raeume.liegen;
+    this.magie = new Magie([...p.kristalle, ...raeume.kristalle]);
+    this.lampen = new Lampen([...p.lampen, ...raeume.lampen]);
     this.pflanzen = bauePflanzen(this.gelaende, this.physik);
-    this.gruppe.add(this.gelaende.baue(), p.baue(), this.pflanzen, this.lampen.gruppe, this.strahl, this.baueSchaeren(), this.magie.gruppe);
+    this.wesen = baueWesen(this.gelaende);
+    this.insel.add(this.gelaende.baue(), p.baue(), this.pflanzen, this.strahl, this.baueSchaeren(), this.wesen.gruppe);
+    this.gruppe.add(this.insel, this.lampen.gruppe, this.magie.gruppe, ...this.raumgruppen.values());
+  }
+
+  /** Stellt den Wandelraum auf die laufende Aufgabe um. */
+  wandle(id: string): void {
+    for (const [name, g] of this.wandlungen) g.visible = name === id;
+  }
+
+  private baueWandlungen(): void {
+    const plan = raumplan('wandelraum')!;
+    const m = raummitte('wandelraum');
+    for (const [id, w] of Object.entries(WANDLUNGEN)) {
+      // Eigene, leere Physik: Die Erscheinungen sind nicht ganz fest.
+      const p = new Bauplatz(new Physikwelt(this.gelaende));
+      const art = w.moebel as Moebelart;
+      for (const [x, z, d] of [[-4.6, -2.4, 60], [4.6, -2.4, -60], [-4.6, 2.6, 110], [4.6, 2.6, -110], [-2.4, -5.4, 0], [2.4, -5.4, 0]]) stelleAuf(p, plan, [art, x, z, d], m.x, 0, m.z);
+      p.glueh.ring(m.x, 0.03, m.z, 3.4, 0.04, w.farbe, { rx: Math.PI / 2 }, 40);
+      p.glueh.ring(m.x, 0.03, m.z, 5.6, 0.03, w.farbe, { rx: Math.PI / 2 }, 48);
+      const g = p.baue();
+      g.visible = false;
+      this.wandlungen.set(id, g);
+      this.raumgruppen.get('wandelraum')!.add(g);
+    }
+  }
+
+  istInnen(x: number, z: number): boolean {
+    return ortBei(x, 0.2, z).innen;
+  }
+
+  /** Zeigt nur den Raum, in dem die Figur gerade ist. */
+  zeigeRaum(id: string): void {
+    this.raum = id;
+    this.insel.visible = id === 'insel';
+    for (const [name, g] of this.raumgruppen) g.visible = name === id;
   }
 
   private baueKlippenweg(p: Bauplatz): void {
-    const kurve = new THREE.CatmullRomCurve3(KLIPPENWEG.map(([x, z]) => new THREE.Vector3(x, 0, z)));
-    const z01 = zufallsquelle(9);
+    WEGE.forEach((linie, i) => this.baueWeg(p, linie, i));
+  }
+
+  private baueWeg(p: Bauplatz, linie: [number, number][], nr: number): void {
+    const kurve = new THREE.CatmullRomCurve3(linie.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+    const z01 = zufallsquelle(9 + nr);
     const n = Math.floor(kurve.getLength() / 1.05);
-    for (let i = 3; i < n - 6; i++) {
+    for (let i = nr ? 1 : 3; i < n - 1; i++) {
       const o = kurve.getPointAt(i / n);
       const t = kurve.getTangentAt(i / n);
       for (const v of [-1, 1]) {
@@ -115,7 +175,12 @@ export class Welt {
   aktualisiere(dt: number, figur: THREE.Vector3, kamera: THREE.Vector3): void {
     for (const t of this.tueren) t.aktualisiere(dt);
     this.lampen.aktualisiere(dt, figur);
-    this.magie.aktualisiere(dt, figur);
+    if (this.raum !== 'insel') {
+      this.magie.aktualisiere(dt, figur, false);
+      return;
+    }
+    this.wesen.aktualisiere(dt);
+    this.magie.aktualisiere(dt, figur, true);
     this.strahl.rotation.y += dt * 0.35;
     pflanzenSichtweite(this.pflanzen, kamera);
   }
