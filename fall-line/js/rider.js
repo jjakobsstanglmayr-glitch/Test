@@ -24,6 +24,7 @@ void main(){Q=position;AM=am;mat4 m=uB[int(bi.x)]*bw.x+uB[int(bi.y)]*bw.y+uB[int
  vec3 q=position;if(am.y<1.5)q+=normal*uSpd*.0035*sin(position.y*46.+position.x*31.+uT*61.)*sin(position.z*37.-uT*47.);
  vec4 w=m*vec4(q,1);P=w.xyz;Nn=mat3(m)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const FAB = /* glsl */`
+uniform float uMe;
 vec3 surf(vec3 al,vec3 n,vec3 P,float rough,float f0,float ao,float sheen){vec3 V=normalize(uCam-P),L=uSun,H=normalize(L+V);float v=sunVis(P,n),nl=max(dot(n,L),0.),nv=max(dot(n,V),.03);
  float F=f0+(1.-f0)*pow(1.-max(dot(H,V),0.),5.);vec3 d=al*(uSunC*v*(nl*.92+.08*max(0.,.4+dot(n,L)))/PI+ambient(n,ao));
  float a=rough*rough;vec3 s=uSunC*v*nl*ggx(max(dot(n,H),0.),a)*F/(4.*max(nl*nv,.04));vec3 R=reflect(-V,n);float fe=f0+(max(1.-rough,f0)-f0)*pow(1.-nv,5.);
@@ -50,7 +51,7 @@ void main(){vec3 n=normalize(Nn);float ao=AM.x;int m=int(AM.y+.5);if((m==4&&uHat
  else if(m==4){a=vec3(.72,.73,.72);float vent=smoothstep(.02,.016,abs(abs(Q.x)-.036))*step(1.74,Q.y);a=mix(a,vec3(.03),smoothstep(.55,.3,ao));if(abs(Q.y-1.652-.1*max(-Q.z,0.)*.3)<.022&&Q.z<.09){a=vec3(.03);r=.8;}else r=.32;f=.045;sh=0.;a=mix(a,cJ,smoothstep(.004+w,.004,abs(Q.x))*step(1.70,Q.y));}
  else if(m==5){vec3 V=normalize(uCam-P);float nv=max(dot(n,V),0.);a=vec3(.01);vec3 R=reflect(-V,n);vec3 irid=mix(vec3(1.,.36,.10),vec3(.95,.20,.42),smoothstep(-.06,.07,Q.x+.3*(Q.y-1.65)+(1.-nv)*.12));
   vec3 e=R.y>0.?pano(normalize(R+vec3(0,.02,0))):uGnd*1.15;e=mix(e,uGnd,smoothstep(.06,-.06,R.y+.05*(vnoise(R.xz*9.)-.5)));float F=.42+.5*pow(1.-nv,4.);vec3 H=normalize(uSun+V);
-  O=vec4(atmos(e*irid*F+uSunC*sunVis(P,n)*irid*ggx(max(dot(n,H),0.),.02)*.05,P),0);return;}
+  O=vec4(atmos(e*irid*F+uSunC*sunVis(P,n)*irid*ggx(max(dot(n,H),0.),.02)*.05,P),uMe);return;}
  else if(m==6){a=vec3(.03);r=.45;}
  else if(m==7){a=vec3(.045,.05,.06);a=mix(a,cJ2*.6,smoothstep(.5,.6,sin(Q.y*130.+sin(Q.x*60.))*.5+.5)*.35*step(Q.y,1.6));r=.9;sh=.5;}
  else if(m==9){float rb=sin(atan(Q.x,Q.z+.02)*46.);a=cA*(.72+.28*rb);n=normalize(n+vec3(Q.z,0,-Q.x)*rb*2.);if(abs(Q.y-1.652-.1*max(-Q.z,0.)*.3)<.022&&Q.z<.09&&length(Q.xz)>.118){a=vec3(.03);}else if(Q.z>.05&&box(vec2(Q.x,Q.y),vec2(0.,1.712),vec2(.022,.013))<0.)a=vec3(.8);r=.95;sh=.8;}
@@ -62,7 +63,7 @@ void main(){vec3 n=normalize(Nn);float ao=AM.x;int m=int(AM.y+.5);if((m==4&&uHat
  float cov=uSnow*(.05+.26*up+.50*low+.26*fold)*(m==2?1.25:m==4?.55:m==9?.8:m==3?1.35:1.)*(.55+.9*big);
  float body=big*.34+mid*.34+fine*.22+grit*.10,cake=smoothstep(1.02-cov,1.20-cov,body+.38),frost=clamp(cov*1.1,0.,1.)*smoothstep(.42,.72,fine*.5+grit*.5)*.55;
  float sn=max(cake,frost);if(sn>.01){vec3 e=vec3(.004,0,0);float c0=h3(Q*67.+9.);vec3 gb=vec3(h3((Q+e.xyy)*67.+9.)-c0,h3((Q+e.yxy)*67.+9.)-c0,h3((Q+e.yyx)*67.+9.)-c0);n=normalize(n-gb*1.5*cake+(vec3(grit,fine,mid)-.5)*.55*sn);a=mix(a,vec3(.90,.93,.96)*(.86+.14*mid),sn);r=mix(r,.62,sn);sh=mix(sh,.15,sn);ao=mix(ao,min(1.,ao*1.25),cake);}
- O=vec4(atmos(surf(a,n,P,r,f,ao,sh),P),0);}`;
+ O=vec4(atmos(surf(a,n,P,r,f,ao,sh),P),uMe);}`;
 const GV = /* glsl */`in vec3 position,normal;uniform mat4 uM;uniform float uBend;out vec3 P,Nn,Q;void main(){Q=position;vec3 q=position;q.y+=uBend*q.z*q.z;vec4 w=uM*vec4(q,1);P=w.xyz;Nn=normalize(mat3(uM)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
 const GF = /* glsl */`in vec3 P,Nn,Q;uniform int uKind;uniform vec3 cJ,cJ2;uniform float uL;${FAB}
 void main(){vec3 n=normalize(Nn);vec3 a=vec3(.03);float r=.35,f=.05;
@@ -72,11 +73,11 @@ void main(){vec3 n=normalize(Nn);vec3 a=vec3(.03);float r=.35,f=.05;
   float k=vnoise(Q.xz*vec2(30.,9.))*.45+vnoise(Q.xz*110.)*.3+vnoise(Q.xz*420.)*.25,edge=smoothstep(.55,1.,abs(Q.x)/(uKind==1?.13:.055));float sn=smoothstep(.56,.80,k+.14*abs(z)+.12*edge)*step(.0,n.y);a=mix(a,vec3(.9,.93,.96),sn*.92);n=normalize(n+vec3(vnoise(Q.xz*110.)-.5,0,vnoise(Q.zx*110.)-.5)*.5*sn);r=mix(r,.65,sn);}
  else if(uKind==2){a=vec3(.05);r=.4;if(Q.y>.055)a=mix(a,cJ,.0);}
  else{a=Q.y<-.0?vec3(.55,.56,.57):vec3(.03);r=.28;f=.3;}
- O=vec4(atmos(surf(a,n,P,r,f,1.,0.),P),0);}`;
+ O=vec4(atmos(surf(a,n,P,r,f,1.,0.),P),uMe);}`;
 const WV = /* glsl */`in vec3 position,normal;in vec2 uv;out vec3 P,Nn;out vec2 U;void main(){P=position;Nn=normal;U=uv;gl_Position=projectionMatrix*viewMatrix*vec4(P,1);}`;
 const WF = /* glsl */`in vec3 P,Nn;in vec2 U;uniform vec3 cJ,cJ2;${FAB}
 void main(){vec3 n=normalize(Nn);if(!gl_FrontFacing)n=-n;float w=fwidth(U.x)+fwidth(U.y);float rib=abs(fract(U.y*6.)-.5);vec3 a=mix(cJ,vec3(.75,.74,.71),smoothstep(-w,w,U.x-.62+.25*U.y));a=mix(a,vec3(.03),smoothstep(-w,w,U.x-.95));a*=1.-.35*smoothstep(.03+w*3.,.0,.5-rib);
- n=normalize(n+vec3(0,.10*sin(U.y*37.7),0));vec3 V=normalize(uCam-P);vec3 c=surf(a,n,P,.5,.04,.9,.3);float tr=max(dot(-n,uSun),0.);c+=a*uSunC*tr*.10*sunVis(P,-n);O=vec4(atmos(c,P),0);}`;
+ n=normalize(n+vec3(0,.10*sin(U.y*37.7),0));vec3 V=normalize(uCam-P);vec3 c=surf(a,n,P,.5,.04,.9,.3);float tr=max(dot(-n,uSun),0.);c+=a*uSunC*tr*.10*sunVis(P,-n);O=vec4(atmos(c,P),uMe);}`;
 
 function plank(L, wt, ww, tip, tail, th) {           // sidecut, rocker, rounded tips, solid edges
   const nz = 60, nx = 8, p = [], ix = []; const W = u => { const e = Math.abs(u) > .5 - .11 * (.5) ? 1 : 0; const a = Math.abs(u) * 2, side = lerp(ww, wt, a * a); const c = clamp((1 - a) / .13, 0, 1); return side * .5 * Math.sqrt(1 - (1 - c) ** 2); };
@@ -98,9 +99,9 @@ export class Rider {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('am', new T.BufferAttribute(am, 2)); g.setAttribute('bi', new T.BufferAttribute(dec(data.bi, Uint8Array), 4)); g.setAttribute('bw', new T.BufferAttribute(dec(data.bw, Uint8Array), 4, true)); g.setIndex(new T.BufferAttribute(dec(data.idx, n > 65535 ? Uint32Array : Uint16Array), 1));
     this.J = data.bones.map(b => [V(...b[0]), V(...b[1])]); this.B = Array.from({ length: 16 }, () => new T.Matrix4());
     this.inv = this.J.map(([a, b], i) => { const m = new T.Matrix4(); return [0, 1, 2, 3, 12, 15].includes(i) ? m.makeTranslation(a.x, a.y, a.z).invert() : basis(m, t4.subVectors(b, a), V(0, 0, 1), a).invert(); });
-    const c = this.col = { cJ: { value: new T.Color(.62, .055, .02) }, cJ2: { value: new T.Color(.80, .74, .62) }, cP: { value: new T.Color(.055, .075, .085) } };
+    const c = this.col = { cJ: { value: new T.Color(.62, .055, .02) }, cJ2: { value: new T.Color(.80, .74, .62) }, uMe: { value: 0 }, cP: { value: new T.Color(.055, .075, .085) } };
     this.u = { uB: { value: this.B }, uHide: { value: 0 }, uSpd: { value: 0 }, uSnow: { value: .4 }, uHat: { value: 1 }, uPat: { value: 1 }, cA: { value: new T.Color(.85, .8, .7) }, ...c };
-    const add = (geo, vs, fs, u, o = {}) => { const k = new T.Mesh(geo, mat(vs, fs, u, { world: true, ...o })); k.frustumCulled = false; scene.add(k); const s = new T.Mesh(geo, mat(vs, 'void main(){O=vec4(1);}', { ...u, uHide: { value: 0 } }, { light: false, side: T.DoubleSide })); s.frustumCulled = false; shadow.add(s); return [k, s]; };
+    const add = (geo, vs, fs, u, o = {}) => { const k = new T.Mesh(geo, mat(vs, fs, u, { world: true, ...o })); k.frustumCulled = false; scene.add(k); const s = new T.Mesh(geo, mat(vs, 'void main(){O=vec4(1);}', { ...u, uHide: { value: 0 } }, { light: false, side: T.DoubleSide })); s.frustumCulled = false; shadow.add(s); (this.parts ||= []).push(k, s); for (const q of [k, s]) q.geometry.boundingSphere = new T.Sphere(V(), 1); return [k, s]; };
     this.body = add(g, MATV, MATF, this.u, { side: T.DoubleSide });
     const gear = (geo, kind, L) => { const u = { uM: { value: new T.Matrix4() }, uBend: { value: 0 }, uKind: { value: kind }, uL: { value: L }, ...c }; return { k: add(geo, GV, GF, u, { side: T.DoubleSide }), u }; };
     const ski = plank(1.86, .142, .112, .20, .11, .016), brd = plank(1.60, .305, .255, .15, .15, .013);
@@ -115,6 +116,7 @@ export class Rider {
     this.keys = ['P', 'U', 'F', 'CU', 'CF', 'HF', 'fL', 'fR', 'fdL', 'fdR', 'fuL', 'fuR', 'hL', 'hR', 'kL', 'kR', 'eL', 'eR']; this.p = {}; this.v = {}; this.g = {}; for (const k of this.keys) { this.p[k] = V(); this.v[k] = V(); this.g[k] = V(); }
     this.w = { ski: 1, board: 0, wing: 0 }; this.root = new T.Matrix4(); this.head = new T.Matrix4(); this.first = true; this.hold = 0;
   }
+  show(on) { for (const p of this.parts) p.visible = on; }
   wear(o) { const c = (u, v) => u.value.setRGB(...v); c(this.col.cJ, o.j); c(this.col.cJ2, o.k); c(this.col.cP, o.p); c(this.u.cA, o.a); this.u.uHat.value = o.hat; this.u.uPat.value = o.pat; }
   /** s: mode, c crouch, e edge, air, spin, flip, grab, tweak, speed, switch, brake, crash, pitch, roll, look */
   pose(s, t) {
