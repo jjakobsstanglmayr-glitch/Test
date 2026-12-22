@@ -1,5 +1,5 @@
 import { clamp, clamp01, damp, lerp, wrapAngle } from '../core/math';
-import type { Loc, Track } from '../track/track';
+import { SEA_LEVEL, type Loc, type Track } from '../track/track';
 import type { CarSpec } from './specs';
 
 export interface CarInput { steer: number; throttle: number; brake: number; drift: boolean; boost: boolean; item: boolean }
@@ -9,6 +9,9 @@ export type ItemId = 'rocket' | 'oil' | 'bomb' | 'shield' | 'turbo' | 'shock';
 
 export const GRAVITY = 25;
 export const BOOST_COST = 100 / 3;
+/** Lenkschärfe: Faktor auf die mögliche Querbeschleunigung. */
+export const AGILITY = 1.24;
+const MAX_CUT = 0.22; // größte erlaubte Abkürzung als Rundenanteil
 const BRAKE = 36, REVERSE = -13;
 
 export type CarEvent = 'land' | 'wall' | 'jump' | 'boost' | 'obstacle';
@@ -28,6 +31,7 @@ export class Vehicle {
   loc: Loc;
   progress = 0; lapsDone = 0; lapStart = 0; lapTimes: number[] = [];
   finished = false; finishTime = 0; rank = 1;
+  private anchor = 0; private anchorPath = 0; private anchorS = 0; resetWhy: '' | 'cut' | 'water' | 'far' = ''; awayT = 0;
   offT = 0; stuckT = 0; wrongT = 0;
   topMul = 1;
   accelFeel = 0;
@@ -51,15 +55,16 @@ export class Vehicle {
     this.loc = { i: Math.round(p.wrapS(s) / p.ds) % p.n, s: p.wrapS(s), d, path, main: this.track.mainS(path, p.wrapS(s)) };
     this.y = this.py = this.track.height(path, this.loc.s, d, this.x, this.z);
     this.drifting = 0; this.steer = 0; this.yawRate = 0; this.spinT = 0; this.slowT = 0; this.boostT = 0; this.padT = 0;
-    this.grounded = true; this.airTime = 0; this.offT = 0; this.stuckT = 0; this.wrongT = 0;
+    this.grounded = true; this.airTime = 0; this.offT = 0; this.stuckT = 0; this.wrongT = 0; this.awayT = 0;
+    this.anchor = this.loc.main; this.anchorPath = path; this.anchorS = this.loc.s;
   }
 
   /** Rückkehr auf die Strecke, etwas vor einer Rampe und mit kurzer Schonzeit. */
   respawn() {
-    const { path } = this.loc;
-    let s = this.loc.s;
+    const path = this.anchorPath, from = this.loc.main, d = this.awayT > 0 ? 0 : clamp(this.loc.d, -3, 3);
+    let s = this.anchorS;
     for (const r of this.track.ramps) if (r.path === path && s > r.s0 - 4 && s < r.s0 + r.len + 6) s = r.s0 - 25;
-    this.place(path, s, clamp(this.loc.d, -3, 3), 14);
+    this.place(path, s, d, 14); this.progress += this.delta(from, this.loc.main);
     this.safeT = Math.max(this.safeT, 2.5); this.ghostT = 2;
   }
 
@@ -104,11 +109,11 @@ export class Vehicle {
     this.iceNow = surf < 0.7;
     const off = T.offroad(this.loc);
     this.onOffroad = off;
-    const offGrip = 1 - off * 0.22 * (1 - this.spec.offroad);
-    const gripA = this.spec.grip * surf * offGrip;
+    const offGrip = 1 - off * 0.18 * (1 - this.spec.offroad);
+    const gripA = this.spec.grip * AGILITY * surf * offGrip;
     const spinning = this.spinT > 0;
     const steerIn = spinning ? 0 : inp.steer;
-    this.steer = damp(this.steer, steerIn, Math.abs(steerIn) < Math.abs(this.steer) ? 14 : 9, dt);
+    this.steer = damp(this.steer, steerIn, Math.abs(steerIn) < Math.abs(this.steer) ? 20 : 17, dt);
 
     // --- Drift ---
     if (this.drifting) {
@@ -122,7 +127,7 @@ export class Vehicle {
     }
 
     // --- Längsdynamik ---
-    let top = this.spec.top * this.topMul * (1 - off * 0.36 * (1 - this.spec.offroad * 0.75));
+    let top = this.spec.top * this.topMul * (1 - off * 0.14 * (1 - this.spec.offroad * 0.75));
     if (this.slowT > 0) top *= 0.62;
     if (inp.brake > 0.5) this.boostT = this.padT = 0; // Bremsen bricht den Boost ab
     const boost = this.boosting && !spinning;
@@ -146,13 +151,13 @@ export class Vehicle {
     // --- Lenkung ---
     const v = Math.abs(vf);
     const low = clamp01(v / 7);
-    const maxYaw = Math.min(2.2, gripA / Math.max(v, 9)) * low;
+    const maxYaw = Math.min(2.5, gripA / Math.max(v, 9)) * low;
     let want: number;
     if (this.drifting) want = -(this.drifting * 0.6 + this.steer * 0.62) * maxYaw * 1.22;
     else want = -this.steer * maxYaw * Math.sign(vf || 1);
     if (!this.grounded) want *= 0.35;
     if (spinning) want = 0;
-    this.yawRate = damp(this.yawRate, want, this.grounded ? 11 : 3, dt);
+    this.yawRate = damp(this.yawRate, want, this.grounded ? 16 : 3, dt);
     this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
 
     // --- Quergrip: Restgeschwindigkeit fließt großteils in Vortrieb zurück ---
@@ -160,7 +165,7 @@ export class Vehicle {
       const s2 = Math.sin(this.yaw), c2 = Math.cos(this.yaw);
       const wx = sin * vf - cos * vr, wz = cos * vf + sin * vr;
       vf = wx * s2 + wz * c2; vr = -wx * c2 + wz * s2;
-      const k = (this.drifting ? 2.5 : 8.5) * (this.iceNow ? 0.42 : 1) * offGrip * (spinning ? 0.35 : 1);
+      const k = (this.drifting ? 2.6 : 11) * (this.iceNow ? 0.42 : 1) * offGrip * (spinning ? 0.35 : 1);
       const nr = vr * Math.exp(-k * dt);
       const keep = spinning ? 0 : this.drifting ? 0.93 : 0.8;
       vf = Math.sign(vf || 1) * Math.sqrt(vf * vf + (vr * vr - nr * nr) * keep);
@@ -173,16 +178,35 @@ export class Vehicle {
     // --- Bewegung & Begrenzung ---
     const oldS = this.loc.main;
     this.x += this.vx * dt; this.z += this.vz * dt;
-    const excess = T.locate(this.x, this.z, this.loc) + 1.05;
-    if (excess > 0 && !T.isOpen(this.loc)) this.wall(excess);
-    if (excess > 13 || (excess > 5 && !T.isOpen(this.loc))) this.offT += dt; else this.offT = 0;
+    const edge = T.locate(this.x, this.z, this.loc), excess = edge + 1.05;
+    const walled = !T.isOpen(this.loc);
+    if (walled && this.awayT <= 0 && excess < 3) { if (excess > 0) this.wall(excess); this.onRoad(); }
+    else if (walled && this.awayT > 0 && Math.abs(edge) < 1.3) { this.wall(edge - 1.3); this.awayT += dt; } // Bande von außen
+    else if (edge < 0) this.onRoad();
+    else this.roam(dt);
     this.progress += this.delta(oldS, this.loc.main);
 
     this.vertical(dt);
     this.stuckT = !this.finished && (inp.throttle > 0.3 || inp.brake > 0.3) && this.speed < 3 && !spinning ? this.stuckT + dt : 0;
     const t = T.paths[this.loc.path].tangent(this.loc.s);
     const facing = Math.sin(this.yaw) * t.x + Math.cos(this.yaw) * t.z;
-    this.wrongT = facing < -0.3 && vf > 3 ? this.wrongT + dt : 0;
+    this.wrongT = facing < -0.3 && vf > 3 && this.awayT <= 0 ? this.wrongT + dt : 0;
+  }
+
+  private onRoad() { this.anchor = this.loc.main; this.anchorPath = this.loc.path; this.anchorS = this.loc.s; this.awayT = 0; this.resetWhy = ''; }
+
+  /** Freies Gelände: zur jeweils nächsten Fahrbahn wechseln, zu große Abkürzungen ablehnen. */
+  private roam(dt: number) {
+    const T = this.track, n = T.nearest(this.x, this.z); this.awayT += dt;
+    if (Math.abs(this.delta(this.anchor, n.loc.main)) <= T.length * MAX_CUT) Object.assign(this.loc, n.loc);
+    else if (n.ex < -1.5) { this.offT = 1; this.resetWhy = 'cut'; }
+    if (n.ex > 125) { this.offT = 1; this.resetWhy = 'far'; }
+    if (T.def.id === 'coast' && this.y < SEA_LEVEL + 0.4) { this.offT = 1; this.resetWhy = 'water'; }
+    // Steile Hänge bremsen und werfen zurück
+    const v = this.speed; if (v < 1 || !this.grounded || n.ex < 6) return;
+    const ux = this.vx / v, uz = this.vz / v, g = T.terrain, up = (g.height(this.x + ux * 2.5, this.z + uz * 2.5) - g.height(this.x, this.z)) / 2.5;
+    if (up > 1) { this.x = this.px; this.z = this.pz; this.vx *= -0.25; this.vz *= -0.25; if (v > 4) this.notify('wall', Math.min(v, 16)); }
+    else if (up > 0.45) { const k = Math.exp(-(up - 0.4) * 5 * dt); this.vx *= k; this.vz *= k; }
   }
 
   private delta(a: number, b: number) {
@@ -194,8 +218,8 @@ export class Vehicle {
 
   private wall(excess: number) {
     const p = this.track.paths[this.loc.path], t = p.tangent(this.loc.s), side = Math.sign(this.loc.d) || 1;
-    const nx = -t.z * side, nz = t.x * side; // nach außen
-    this.x -= nx * excess; this.z -= nz * excess;
+    const f = excess < 0 ? -1 : 1, nx = -t.z * side * f, nz = t.x * side * f; // zur Bande hin
+    this.x -= nx * Math.abs(excess); this.z -= nz * Math.abs(excess);
     const vn = this.vx * nx + this.vz * nz;
     if (vn <= 0) return;
     this.vx -= nx * vn * 1.3; this.vz -= nz * vn * 1.3;

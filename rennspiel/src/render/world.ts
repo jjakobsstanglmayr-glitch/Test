@@ -70,6 +70,7 @@ export function buildWorld(track: Track, sky: { background: THREE.Texture; env: 
   }
   scene.add(sun, sun.target);
 
+  track.clearSolids();
   const roadUniforms: World['roadUniforms'] = { reflTex: { value: null }, reflMat: { value: new THREE.Matrix4() }, reflOn: { value: 0 }, time: { value: 0 } };
   const shadow = q.shadows > 0;
   const add = (g: THREE.BufferGeometry, m: THREE.Material, o: { cast?: boolean; recv?: boolean; refl?: boolean; order?: number } = {}) => {

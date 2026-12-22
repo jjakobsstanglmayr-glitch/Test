@@ -16,8 +16,10 @@ const hdr = (h: number, k: number) => C(h).multiplyScalar(k);
 /** Verteilt Instanzen in Raumzellen, damit das Frustum-Culling greift. */
 class Scatter {
   private cells = new Map<string, { m: THREE.Matrix4; c?: THREE.Color }[]>();
-  constructor(private x: Ctx, private geo: THREE.BufferGeometry, private mat: THREE.Material, private o: { cast?: boolean; refl?: boolean } = {}) {}
+  constructor(private x: Ctx, private geo: THREE.BufferGeometry, private mat: THREE.Material, private o: { cast?: boolean; refl?: boolean; solid?: number; top?: number } = {}) {}
   put(m: THREE.Matrix4, c?: THREE.Color) {
+    if (this.o.solid && !this.o.refl && inCut(this.x, m.elements[12], m.elements[14])) return;
+    if (this.o.solid && this.o.solid * Math.hypot(m.elements[0], m.elements[2]) > 0.16) solid(this.x, m, this.o.solid, this.o.top);
     const k = `${Math.floor(m.elements[12] / 210)},${Math.floor(m.elements[14] / 210)}`;
     let l = this.cells.get(k); if (!l) this.cells.set(k, (l = [])); l.push({ m, c });
   }
@@ -43,6 +45,20 @@ function rock(seed: number, flat = 0.75, detail = 2) {
   const c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const s = 0.72 + 0.4 * fbm(p.getX(i) * 0.6 + seed, p.getY(i) * 5, 2) + p.getY(i) * 0.14; c.set([s, s, s], i * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   return g;
+}
+
+/** Kurveninnenseiten bleiben weitgehend frei: dort darf man abkürzen. */
+const near = { i: 0, s: 0, d: 0 };
+function inCut(x: Ctx, px: number, pz: number) {
+  const p = x.track.main; p.project(px, pz, -1, 0, near);
+  const real = Math.hypot(px - p.px[near.i], pz - p.pz[near.i]);
+  return real < p.wall + 46 && [-60, -35, -12, 12, 35, 60].some((o) => p.at(p.curv, near.s + o) * near.d > 0 && Math.abs(p.at(p.curv, near.s + o)) > 0.006);
+}
+
+/** Kollision eintragen: Radius r (vor Skalierung) oder Rechteck w×d. */
+function solid(x: Ctx, m: THREE.Matrix4, r: number, h = 4, d = 0) {
+  const e = m.elements, s = Math.hypot(e[0], e[2]) || 1;
+  x.track.addSolid({ x: e[12], z: e[14], hx: d ? (r / 2) * s : r * s, hz: d ? (d / 2) * s : 0, box: !!d, sin: e[8] / (Math.hypot(e[8], e[10]) || 1), cos: e[10] / (Math.hypot(e[8], e[10]) || 1), top: e[13] + h * s });
 }
 
 export function buildScenery(x: Ctx) {
@@ -75,6 +91,7 @@ const slope = (x: Ctx, px: number, pz: number) => { const t = x.track.terrain; r
 function gantry(x: Ctx) {
   const p = x.track.main, q = p.point(0, 0), t = p.tangent(0), yaw = Math.atan2(t.x, t.z), W = p.wall + 0.9, g = new Geo(), steel = C(x.theme.night ? 0x2a2f40 : 0xd4d8de);
   for (const s of [-1, 1]) {
+    { const b = p.point(0, s * W); solid(x, M(b.x, b.y, b.z), 0.6, 9); }
     for (const [dx, dz] of [[0, 0.5], [0, -0.5], [s * 0.9, 0]]) g.add(cyl(0.12, 0.14, 8.4, 8), M(s * W + dx, 3.6, dz), steel);
     for (let i = 0; i < 6; i++) g.add(box(0.07, 0.07, 1.5), M(s * W, 0.8 + i * 1.3, 0, i % 2 ? 0.8 : -0.8), steel);
   }
@@ -96,7 +113,7 @@ function stands(x: Ctx) {
     if (sd > 0 && (s0 === 24 || s0 === 52)) continue;
     const s = p.wrapS(s0), off = p.wall + 8.5, a = p.point(s, off * sd), t = p.tangent(s);
     if (n.distance(a.x, a.z) < 6) continue;
-    const yaw = Math.atan2(t.z * sd, -t.x * sd), base = M(a.x, p.at(p.py, s) - 0.4, a.z, 0, yaw), W = 24, steel = C(0x9aa2ad);
+    const yaw = Math.atan2(t.z * sd, -t.x * sd), base = M(a.x, p.at(p.py, s) - 0.4, a.z, 0, yaw), W = 24, steel = C(0x9aa2ad); solid(x, base, W, 6, 7.5);
     for (let r = 0; r < 6; r++) g.add(box(W, 0.45, 1.05), base.clone().multiply(M(0, 0.5 + r * 0.62, 3.2 - r)), C(r % 2 ? 0xbfc6cf : 0xaab2bc));
     g.add(box(W, 4.2, 0.2), base.clone().multiply(M(0, 1.9, -2.6)), C(0x4a5566)); g.add(box(W + 1.5, 0.16, 7.4), base.clone().multiply(M(0, 6.9, 0.2, -0.1)), sd > 0 ? C(0xd8402c) : C(0x2458b8));
     for (const k of [-1, 0, 1]) g.add(cyl(0.1, 0.1, 7.2, 7), base.clone().multiply(M(k * (W / 2 - 0.6), 3.4, -2.4)), steel);
@@ -114,7 +131,8 @@ function billboards(x: Ctx) {
     if (x.track.terrain.distance(q.x, q.z) < 1.9) { s += 30; continue; }
     const yaw = Math.atan2(-t.x, -t.z), y = p.at(p.py, s + 30), i = k++ % 16, u0 = (i % 2) * 0.5, v1 = 1 - Math.floor(i / 2) / 8, b = M(q.x, y, q.z, 0, yaw);
     const g = new THREE.PlaneGeometry(9, 2.25), uv = g.attributes.uv; for (let j = 0; j < 4; j++) uv.setXY(j, u0 + uv.getX(j) * 0.5, v1 - 0.125 + uv.getY(j) * 0.125);
-    pan.add(g, b.clone().multiply(M(0, 4.2, 0.16))); fr.add(box(9.4, 2.6, 0.25), b.clone().multiply(M(0, 4.2, 0)), C(0x2a2e36)); for (const e of [-3.4, 3.4]) fr.add(cyl(0.13, 0.16, 5, 8), b.clone().multiply(M(e, 1.2, -0.1)), C(0x555c66));
+    pan.add(g, b.clone().multiply(M(0, 4.2, 0.16))); fr.add(box(9.4, 2.6, 0.25), b.clone().multiply(M(0, 4.2, 0)), C(0x2a2e36)); for (const e of [-3.4, 3.4]) solid(x, b.clone().multiply(M(e, 0, 0)), 0.2, 5);
+    for (const e of [-3.4, 3.4]) fr.add(cyl(0.13, 0.16, 5, 8), b.clone().multiply(M(e, 1.2, -0.1)), C(0x555c66));
     s += 60;
   }
   if (!pan.count) return;
@@ -131,18 +149,18 @@ function obstacles(x: Ctx, geo: THREE.BufferGeometry, mat: THREE.Material, scale
 // ---------- Rotfels-Canyon ----------
 function canyon(x: Ctx) {
   const { track, rng } = x, rm = new THREE.MeshStandardMaterial({ color: 0xc07648, vertexColors: true, roughness: 0.95 });
-  const rocks = [1, 5, 9].map((s) => new Scatter(x, rock(s, 0.6 + s * 0.05), rm, { cast: true }));
+  const rocks = [1, 5, 9].map((s) => new Scatter(x, rock(s, 0.6 + s * 0.05), rm, { cast: true, solid: 0.8, top: 0.45 }));
   along(x, 13, 5, (a, y, b) => { if (rng() < 0.65) rocks[Math.floor(rng() * 3)].put(M(a + rng() * 5, y - 0.2, b + rng() * 5, 0, rng() * 6, 0, 0.6 + rng() * rng() * 3.2)); }, [-1, 1], 5);
   field(x, 260, 9, 150, (a, y, b) => { if (slope(x, a, b) < 0.8) rocks[Math.floor(rng() * 3)].put(M(a, y - 0.3, b, 0, rng() * 6, 0, 0.8 + rng() * rng() * 6)); });
   rocks.forEach((r) => r.done());
   // Felsnadeln
   const hoodoo = new Geo(); { const pts: THREE.Vector2[] = []; for (let i = 0; i <= 16; i++) { const h = i / 16; pts.push(new THREE.Vector2((0.62 + 0.3 * Math.sin(i * 2.1) * (0.4 + h * 0.6) + (h > 0.8 ? 0.28 : 0)) * (i === 16 ? 0.02 : 1) * (1.25 - h * 0.4), h * 7)); } const g = new THREE.LatheGeometry(pts, 11); g.computeVertexNormals(); hoodoo.add(g, M()); }
-  const hs = new Scatter(x, hoodoo.build(), new THREE.MeshStandardMaterial({ map: T.cliffTexture('canyon'), roughness: 0.95, color: 0xffe2cc }), { cast: true });
+  const hs = new Scatter(x, hoodoo.build(), new THREE.MeshStandardMaterial({ map: T.cliffTexture('canyon'), roughness: 0.95, color: 0xffe2cc }), { cast: true, solid: 1, top: 5 });
   field(x, 46, 10, 80, (a, y, b) => { if (slope(x, a, b) < 0.6) hs.put(M(a, y - 0.6, b, 0, rng() * 6, 0, 1.2 + rng() * 1.6, 0.7 + rng() * 1.8, 1.2 + rng() * 1.6)); }); hs.done();
   // Kakteen
   const cg = new Geo(), green = C(0x5f8a45), cap = (r: number, h: number, m: THREE.Matrix4) => { const g = new THREE.CapsuleGeometry(r, h, 5, 10); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.09 * Math.cos(a * 5); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } void n; cg.add(g, m, green); };
   cap(0.32, 3.4, M(0, 1.9, 0)); cap(0.2, 0.7, M(0.66, 1.9, 0, 0, 0, PI / 2)); cap(0.2, 1.1, M(1.0, 2.5, 0)); cap(0.19, 0.5, M(-0.6, 2.4, 0, 0, 0, PI / 2)); cap(0.19, 0.8, M(-0.86, 2.85, 0));
-  const cs = new Scatter(x, cg.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), { cast: true });
+  const cs = new Scatter(x, cg.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), { cast: true, solid: 0.35, top: 3 });
   along(x, 31, 4, (a, y, b) => { if (rng() < 0.7) cs.put(M(a, y, b, 0, rng() * 6, 0, 0.8 + rng() * 0.6)); }, [-1, 1], 9);
   field(x, 110, 8, 110, (a, y, b) => { if (slope(x, a, b) < 0.4) cs.put(M(a, y - 0.1, b, 0, rng() * 6, 0, 0.7 + rng() * 0.8)); }); cs.done();
   // Trockene Büsche
@@ -153,7 +171,8 @@ function canyon(x: Ctx) {
   for (const s of [p.length * 0.205, p.length * 0.655]) {
     const t = p.tangent(s), R = p.wall + 5.5, g = new THREE.TorusGeometry(R, 3.6, 12, 34, PI), P = g.attributes.position, v = new THREE.Vector3();
     for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const n = fbm(v.x * 0.22 + s, v.y * 0.22 + v.z * 0.3, 4) - 0.45, c = v.clone().setZ(0).normalize().multiplyScalar(R), d = v.clone().sub(c); v.copy(c).add(d.multiplyScalar(1 + n * 1.5 + 0.25 * Math.sin(v.y * 1.3))); v.y = v.y * 0.92 - 2; P.setXYZ(i, v.x, v.y, v.z); const u = g.attributes.uv; u.setXY(i, v.x / 14, v.y / 16 + v.z / 20); }
-    g.computeVertexNormals(); const q = p.point(s, 0), m = x.add(g, new THREE.MeshStandardMaterial({ map: T.cliffTexture('canyon'), roughness: 0.95 }), { cast: true }); m.matrix.copy(M(q.x, q.y, q.z, 0, Math.atan2(t.x, t.z))); m.matrixWorldNeedsUpdate = true;
+    g.computeVertexNormals(); for (const e of [-1, 1]) { const f = p.point(s, e * R); solid(x, M(f.x, f.y, f.z), 3.4, 12); }
+    const q = p.point(s, 0), m = x.add(g, new THREE.MeshStandardMaterial({ map: T.cliffTexture('canyon'), roughness: 0.95 }), { cast: true }); m.matrix.copy(M(q.x, q.y, q.z, 0, Math.atan2(t.x, t.z))); m.matrixWorldNeedsUpdate = true;
   }
   // Pfosten der Leitplanke
   const ps = new Scatter(x, box(0.12, 1, 0.16), new THREE.MeshStandardMaterial({ color: 0x7c6f66, roughness: 0.6, metalness: 0.5 })), F = [track.wallL[0], track.wallR[0]];
@@ -161,7 +180,7 @@ function canyon(x: Ctx) {
   // Strommasten mit Leitungen
   const pole = new Geo(), wood = C(0x5a3d2a); pole.add(cyl(0.13, 0.18, 9, 7), M(0, 4.3, 0), wood); for (const y of [7.6, 8.3]) pole.add(box(2.4, 0.14, 0.14), M(0, y, 0), wood);
   const pg = new Geo(), wire: number[] = []; let last: THREE.Vector3 | null = null; const one = pole.build();
-  along(x, 38, 9, (a, y, b, yaw) => { pg.add(one, M(a, y, b, 0, yaw + PI / 2)); const v = new THREE.Vector3(a, y + 8.35, b); if (last && last.distanceTo(v) < 60) for (let i = 0; i < 8; i++) for (const k of [i, i + 1]) { const u = k / 8, w = last.clone().lerp(v, u); wire.push(w.x, w.y - Math.sin(u * PI) * 1.5, w.z); } last = v; }, [1]);
+  along(x, 38, 9, (a, y, b, yaw) => { if (inCut(x, a, b)) { last = null; return; } pg.add(one, M(a, y, b, 0, yaw + PI / 2)); solid(x, M(a, y, b), 0.2, 8); const v = new THREE.Vector3(a, y + 8.35, b); if (last && last.distanceTo(v) < 60) for (let i = 0; i < 8; i++) for (const k of [i, i + 1]) { const u = k / 8, w = last.clone().lerp(v, u); wire.push(w.x, w.y - Math.sin(u * PI) * 1.5, w.z); } last = v; }, [1]);
   x.add(pg.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), { cast: true });
   const wl = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)), new THREE.LineBasicMaterial({ color: 0x2a1c18 })); x.scene.add(wl);
   // Heißluftballons
@@ -181,12 +200,13 @@ function lots(x: Ctx, step: number, w: [number, number], d: [number, number], ga
   for (let row = 0; row < rows; row++) for (const sd of [-1, 1]) for (let s = rng() * 5; s < track.length; s += step * (0.95 + rng() * 0.12)) {
     const p = track.main, ww = lerp(w[0], w[1], rng()), dd = lerp(d[0], d[1], rng()), o = p.wall + gap + dd / 2 + row * (d[1] + 7), q = p.point(s, o * sd), t = p.tangent(s), fx = t.z * sd, fz = -t.x * sd;
     if (!ok(q.x, q.z)) continue;
+    if (row < 2 && inCut(x, q.x, q.z)) continue;
     let free = true;
     for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) if (track.terrain.distance(q.x + t.x * a * ww / 2 + fx * b * dd / 2, q.z + t.z * a * ww / 2 + fz * b * dd / 2) < gap * 0.62) free = false;
     if (ringDelta(0, s, track.length) > -64 && ringDelta(0, s, track.length) < 70 && row === 0) free = false; // Platz für Tribünen
     const r = Math.hypot(ww, dd) * 0.42; if (!free || taken.some((l) => Math.hypot(l.x - q.x, l.z - q.z) < l.r + r)) continue;
     taken.push({ x: q.x, z: q.z, r });
-    cb(M(q.x, Math.min(track.terrain.height(q.x, q.z), p.at(p.py, s) + 2) - 0.6, q.z, 0, Math.atan2(fx, fz)), ww, dd, n++, row);
+    const place = M(q.x, Math.min(track.terrain.height(q.x, q.z), p.at(p.py, s) + 2) - 0.6, q.z, 0, Math.atan2(fx, fz)); solid(x, place, ww + 0.8, 30, dd + 0.8); cb(place, ww, dd, n++, row);
   }
 }
 /** Wände mit metrischer UV-Kachelung. */
@@ -235,7 +255,7 @@ function coast(x: Ctx) {
   x.add(fl.build(), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8 }), { cast: true }); x.scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(rope, 3)), new THREE.LineBasicMaterial({ color: 0x3a3a3a })));
   // Laubbäume auf den Hügeln und Sonnenschirme
   const tg = new Geo(); tg.add(cyl(0.16, 0.24, 2.4, 7), M(0, 1.1, 0), C(0x6b4a30)); [[0, 3.6, 0, 1.7], [0.9, 3.1, 0.3, 1.2], [-0.8, 3.2, -0.4, 1.25], [0.1, 3, 0.9, 1.1]].forEach(([a, b, c, r], i) => tg.add(rock(i + 2, 0.95, 2), M(a, b, c, 0, i, 0, r), C([0x4f8a34, 0x5c9a3c, 0x44782e, 0x679f42][i])));
-  const ts = new Scatter(x, tg.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), { cast: true }); field(x, 480, 6, 330, (a, y, b, d) => { if (b > -160 && (d > 26 || rng() < 0.3)) ts.put(M(a, y - 0.1, b, 0, rng() * 6, 0, 0.9 + rng() * 1.1)); }); ts.done();
+  const ts = new Scatter(x, tg.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), { cast: true, solid: 0.32, top: 4 }); field(x, 480, 6, 330, (a, y, b, d) => { if (b > -160 && (d > 26 || rng() < 0.3)) ts.put(M(a, y - 0.1, b, 0, rng() * 6, 0, 0.9 + rng() * 1.1)); }); ts.done();
   const ug = new Geo(); for (let i = 0; i < 8; i++) ug.add(new THREE.ConeGeometry(1.6, 0.6, 1, 1, true, (i / 8) * 2 * PI, PI / 4), M(0, 2.4, 0), i % 2 ? C(0xffffff) : C(0xe8562c)); ug.add(cyl(0.04, 0.04, 2.6, 6), M(0, 1.2, 0), white); ug.add(box(0.7, 0.14, 1.9), M(1.2, 0.35, 0), C(0xffffff));
   const us = new Scatter(x, ug.build(), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8 }), { cast: true }); for (let i = 0; i < 60; i++) { const a = -300 + i * 9.5 + rng() * 3, b = -186 - rng() * 12; us.put(M(a, track.terrain.height(a, b), b, 0, rng() * 6), undefined); } us.done();
   // Blumenkübel als Hindernis
@@ -245,15 +265,15 @@ function palms(x: Ctx) {
   const { track, rng } = x, tr = new Geo(), lf = new Geo(), H = 8;
   for (let i = 0; i < 9; i++) { const h = i / 9, b = h * h * 0.9; tr.add(cyl(0.17 + (1 - h) * 0.08, 0.2 + (1 - h) * 0.09, H / 9 + 0.04, 8), M(b, h * H + H / 18, 0, 0, 0, -h * 0.2), C(i % 2 ? 0x8a6b4a : 0x7a5c3e)); }
   for (let i = 0; i < 13; i++) { const g = new THREE.PlaneGeometry(4.2, 1.15, 6, 2); g.rotateX(-PI / 2); g.translate(2.1, 0, 0); const p = g.attributes.position; for (let k = 0; k < p.count; k++) { const u = p.getX(k) / 4.2; p.setY(k, u * 1.1 * (i % 2 ? 1.1 : 0.4) - u * u * 2.9 - Math.abs(p.getZ(k)) * 0.35); p.setX(k, p.getX(k) * (1 - u * 0.2)); } g.computeVertexNormals(); lf.add(g, M(0.9, H, 0, 0, i * 2.4, 0), C(i % 3 ? 0xd4e8a8 : 0xf0f2b8)); }
-  const a = new Scatter(x, tr.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), { cast: true }), b = new Scatter(x, lf.build(), new THREE.MeshStandardMaterial({ map: T.leafTexture(), alphaTest: 0.35, side: THREE.DoubleSide, vertexColors: true, roughness: 0.7 }), { cast: true });
-  const put = (px: number, y: number, pz: number) => { const m = M(px, y - 0.1, pz, 0, rng() * 6, 0, 0.85 + rng() * 0.4); a.put(m); b.put(m); };
+  const a = new Scatter(x, tr.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), { cast: true, solid: 0.3, top: 6 }), b = new Scatter(x, lf.build(), new THREE.MeshStandardMaterial({ map: T.leafTexture(), alphaTest: 0.35, side: THREE.DoubleSide, vertexColors: true, roughness: 0.7 }), { cast: true });
+  const put = (px: number, y: number, pz: number) => { const m = M(px, y - 0.1, pz, 0, rng() * 6, 0, 0.85 + rng() * 0.4); if (inCut(x, px, pz)) return; a.put(m); b.put(m); };
   along(x, 13, 1.7, (px, y, pz) => { if (pz < -152 || rng() < 0.12) put(px, y, pz); }, [-1, 1], 4);
   for (let i = 0; i < 40 * x.q.density; i++) { const px = -330 + rng() * 680, pz = -174 - rng() * 18; if (track.terrain.distance(px, pz) > 6) put(px, track.terrain.height(px, pz), pz); }
   a.done(); b.done();
 }
 function lamps(x: Ctx, step: number, night: boolean) {
   const g = new Geo(), metal = C(night ? 0x3a4056 : 0x31363c); g.add(cyl(0.08, 0.13, 7, 8), M(0, 3.4, 0), metal); g.add(box(0.1, 0.1, 2.6), M(0, 6.9, 1.2), metal); g.add(box(0.34, 0.12, 0.9), M(0, 6.88, 2.4), metal);
-  const s = new Scatter(x, g.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.6 }), { cast: true, refl: night }), l = new Scatter(x, box(0.28, 0.05, 0.8), new THREE.MeshBasicMaterial({ color: night ? hdr(0xbfe0ff, 5) : C(0xf4f4ee) }), { refl: true });
+  const s = new Scatter(x, g.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.6 }), { cast: true, refl: night, solid: 0.18, top: 6 }), l = new Scatter(x, box(0.28, 0.05, 0.8), new THREE.MeshBasicMaterial({ color: night ? hdr(0xbfe0ff, 5) : C(0xf4f4ee) }), { refl: true });
   const pool = new Scatter(x, new THREE.PlaneGeometry(15, 15).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: T.softDot(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(0.16, 0.2, 0.3), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, fog: false }));
   along(x, step, 1.1, (a, _y, b, yaw, sd, at) => {
     if (Math.round(at / step) % 2 !== (sd > 0 ? 1 : 0)) return;
@@ -268,12 +288,12 @@ function snow(x: Ctx) {
   const { track, rng } = x, p = track.main, pines = [0, 1].map((v) => {
     const g = new Geo(); g.add(cyl(0.14, 0.24, 1.6, 7), M(0, 0.6, 0), C(0x4a3424));
     const n = 6; for (let i = 0; i < n; i++) { const r = (1.75 - i * 0.25) * (v ? 0.8 : 1), y = 1.35 + i * (v ? 1.0 : 0.86); for (const top of [0, 1]) { const c = new THREE.ConeGeometry(r * (top ? 0.86 : 1), 1.5, 11, 1, true), P = c.attributes.position; for (let k = 0; k < P.count; k++) { if (P.getY(k) > 0) continue; const a = Math.atan2(P.getZ(k), P.getX(k)), w = 1 + 0.17 * Math.sin(a * 5 + i * 2); P.setX(k, P.getX(k) * w); P.setZ(k, P.getZ(k) * w); P.setY(k, P.getY(k) - 0.16 * Math.sin(a * 5 + i)); } c.computeVertexNormals(); g.add(c, M(0, y + 0.5 + top * 0.13, 0, 0, i), top ? C(0xf2f7ff) : C(i % 2 ? 0x24493a : 0x1d3f33)); } }
-    return new Scatter(x, g.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), { cast: true });
+    return new Scatter(x, g.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), { cast: true, solid: 0.4, top: 5 });
   });
   const tree = (a: number, y: number, b: number) => { if (slope(x, a, b) < 1.1) pines[rng() < 0.5 ? 0 : 1].put(M(a, y - 0.3, b, 0, rng() * 6, 0, 1 + rng() * 1.3)); };
   along(x, 8, 6, (a, y, b) => { if (rng() < 0.7) tree(a + rng() * 4 - 2, y, b + rng() * 4 - 2); }, [-1, 1], 2); field(x, 1150, 8, 210, tree); pines.forEach((s) => s.done());
-  const rs = new Scatter(x, rock(7, 0.7), new THREE.MeshStandardMaterial({ color: 0x8792a0, vertexColors: true, roughness: 0.95 }), { cast: true }), cap = new Scatter(x, rock(7, 0.7), new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.85 }));
-  field(x, 170, 7, 180, (a, y, b) => { const k = 1 + rng() * rng() * 5, r = rng() * 6; rs.put(M(a, y - 0.2, b, 0, r, 0, k)); cap.put(M(a, y + k * 0.14, b, 0, r, 0, k * 0.92, k * 0.86, k * 0.92)); }); rs.done(); cap.done();
+  const rs = new Scatter(x, rock(7, 0.7), new THREE.MeshStandardMaterial({ color: 0x8792a0, vertexColors: true, roughness: 0.95 }), { cast: true, solid: 0.8, top: 0.4 }), cap = new Scatter(x, rock(7, 0.7), new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.85 }));
+  field(x, 170, 7, 180, (a, y, b) => { const k = 1 + rng() * rng() * 5, r = rng() * 6; rs.put(M(a, y - 0.2, b, 0, r, 0, k)); if (!inCut(x, a, b)) cap.put(M(a, y + k * 0.14, b, 0, r, 0, k * 0.92, k * 0.86, k * 0.92)); }); rs.done(); cap.done();
   // Streckenstangen
   const st = new Geo(); for (let i = 0; i < 5; i++) st.add(cyl(0.05, 0.05, 0.5, 7), M(0, 0.25 + i * 0.5, 0), i % 2 ? C(0xffffff) : C(0xe03024));
   const ss = new Scatter(x, st.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }), { cast: true }); along(x, 14, 0.8, (a, _y, b, _w, sd, s) => ss.put(M(a, p.baseHeight(s, p.wall * sd) + 0.6, b))); ss.done();
@@ -289,7 +309,7 @@ function snow(x: Ctx) {
   });
   const wm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), snm = new THREE.MeshStandardMaterial({ color: 0xf6faff, roughness: 0.8 }); if (w.count) { x.add(w.build(), wm, { cast: true }); x.add(sn.build(), snm, { cast: true }); x.add(li.build(), new THREE.MeshBasicMaterial({ color: hdr(0xffb860, 1.7) }), { recv: false }); }
   // Seilbahn quer über den Pass
-  const A = new THREE.Vector3(-300, 0, 250), B = new THREE.Vector3(390, 0, -40), tw = new Geo(), n = 7, tops: THREE.Vector3[] = []; for (let i = 0; i < n; i++) { const v = A.clone().lerp(B, i / (n - 1)); if (track.terrain.distance(v.x, v.z) < 5) { v.x += 14; v.z += 14; } const y = track.terrain.height(v.x, v.z); tops.push(new THREE.Vector3(v.x, y + 23, v.z)); tw.add(cyl(0.35, 0.7, 24, 10), M(v.x, y + 11.5, v.z), C(0x5d6a78)); tw.add(box(0.5, 0.5, 5), M(v.x, y + 23, v.z, 0, Math.atan2(B.x - A.x, B.z - A.z) + PI / 2), C(0xc8372d)); } x.add(tw.build(), wm, { cast: true });
+  const A = new THREE.Vector3(-300, 0, 250), B = new THREE.Vector3(390, 0, -40), tw = new Geo(), n = 7, tops: THREE.Vector3[] = []; for (let i = 0; i < n; i++) { const v = A.clone().lerp(B, i / (n - 1)); if (track.terrain.distance(v.x, v.z) < 5) { v.x += 14; v.z += 14; } const y = track.terrain.height(v.x, v.z); tops.push(new THREE.Vector3(v.x, y + 23, v.z)); solid(x, M(v.x, y, v.z), 0.7, 20); tw.add(cyl(0.35, 0.7, 24, 10), M(v.x, y + 11.5, v.z), C(0x5d6a78)); tw.add(box(0.5, 0.5, 5), M(v.x, y + 23, v.z, 0, Math.atan2(B.x - A.x, B.z - A.z) + PI / 2), C(0xc8372d)); } x.add(tw.build(), wm, { cast: true });
   const wire: number[] = []; for (let i = 0; i < n - 1; i++) wire.push(...tops[i].toArray(), ...tops[i + 1].toArray()); x.scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)), new THREE.LineBasicMaterial({ color: 0x1c232c })));
   const cab = new Geo(); cab.add(new THREE.CapsuleGeometry(1.1, 0.9, 5, 14), M(0, -3.2, 0), C(0xd8342c)); cab.add(cyl(1.13, 1.13, 0.85, 16), M(0, -3, 0), C(0x14202c)); cab.add(cyl(0.06, 0.06, 2, 6), M(0, -1, 0), C(0x333a44)); const cg = cab.build(), cm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3 });
   for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(cg, cm); m.castShadow = x.q.shadows > 0; x.scene.add(m); x.updaters.push((_, t) => { const u = ((t * 0.012 + i / 9) % 1) * (n - 1), k = Math.min(n - 2, Math.floor(u)); m.position.lerpVectors(tops[k], tops[k + 1], u - k); m.rotation.z = Math.sin(t + i) * 0.05; }); }

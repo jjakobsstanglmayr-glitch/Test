@@ -93,7 +93,7 @@ export class Input {
     const digital = (r ? 1 : 0) - (l ? 1 : 0), s = settings.sensitivity;
     if (settings.control === 'joystick' && this.joy) this.steer = Math.sign(this.joy) * Math.abs(this.joy) ** 1.25;
     else if (settings.control === 'tilt' && this.tiltOn && !digital) { const q = clamp((this.tilt - this.tiltZero) / (0.42 / s), -1, 1) * (settings.tiltInvert ? -1 : 1); this.steer = Math.abs(q) < 0.05 ? 0 : Math.sign(q) * ((Math.abs(q) - 0.05) / 0.95) ** 1.15; }
-    else { const rate = digital === 0 ? 9 : Math.sign(digital) !== Math.sign(this.steer) ? 11 : 4.6 * s; this.steer += clamp(digital - this.steer, -rate * dt, rate * dt); }
+    else { const rate = digital === 0 ? 14 : Math.sign(digital) !== Math.sign(this.steer) ? 18 : 8.5 * s; this.steer += clamp(digital - this.steer, -rate * dt, rate * dt); }
     out.steer = this.steer;
     const drift = K.has('Space') || D.has('drift'), brake = K.has('ArrowDown') || K.has('KeyS') || D.has('brake'), gas = K.has('ArrowUp') || K.has('KeyW') || D.has('gas');
     this.gasGrace = gas ? 0.5 : Math.max(0, this.gasGrace - dt);

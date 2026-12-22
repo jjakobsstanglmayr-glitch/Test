@@ -7,6 +7,8 @@ export interface Ramp { path: number; s0: number; len: number; h: number }
 export interface Pad { path: number; s: number; d: number; x: number; y: number; z: number; yaw: number }
 export interface Obstacle { s: number; d: number; r: number; x: number; y: number; z: number }
 export interface Spot { s: number; d: number; x: number; y: number; z: number }
+/** Kreis (hx = Radius) oder gedrehtes Rechteck mit Halbmaßen hx/hz. */
+export interface Solid { x: number; z: number; hx: number; hz: number; box: boolean; sin: number; cos: number; top: number }
 export interface Shortcut { path: Path; index: number; sA: number; span: number; dirt: boolean }
 
 export const PAD_HALF_W = 1.9, PAD_HALF_L = 3.2;
@@ -80,10 +82,10 @@ export class Track {
     }
     for (const [a, b] of def.ice) this.ice.push([this.near(...a), this.near(...b)]);
 
-    this.openFlag = new Uint8Array(this.main.n);
-    for (const [a, b] of def.open) {
+    this.openFlag = new Uint8Array(this.main.n).fill(1);
+    for (const [a, b] of def.walled) {
       const sa = this.near(...a), len = ringDelta(sa, this.near(...b), this.length);
-      for (let s = 0; s < len; s++) this.openFlag[this.main.idx(Math.round((sa + s) / this.main.ds))] = 1;
+      for (let s = 0; s < len; s++) this.openFlag[this.main.idx(Math.round((sa + s) / this.main.ds))] = 0;
     }
     this.computeWalls();
     this.terrain = new Terrain(this);
@@ -107,7 +109,7 @@ export class Track {
             const real = Math.hypot(x - o.px[pr.i], z - o.pz[pr.i]);
             if (real < o.wall + 0.2) inside = true;
           }
-          (side < 0 ? L : R)[i] = inside || (pi === 0 && this.openFlag[i]) ? 0 : 1;
+          (side < 0 ? L : R)[i] = inside || pi > 0 || this.openFlag[i] ? 0 : 1;
         }
       }
       this.wallL.push(L); this.wallR.push(R);
@@ -169,7 +171,42 @@ export class Track {
     return this.main.wrapS(sc.sA + (s / sc.path.length) * sc.span);
   }
 
-  isOpen(loc: Loc) { return loc.path === 0 && this.openFlag[this.main.idx(loc.i)] === 1; }
+  isOpen(loc: Loc) { return loc.path > 0 || this.openFlag[this.main.idx(loc.i)] === 1; }
+
+  /** Nächste Fahrbahn über alle Pfade; ex = Abstand zu deren Rand. */
+  nearest(x: number, z: number): { loc: Loc; ex: number } {
+    let ex = Infinity; const best: Loc = { i: 0, s: 0, d: 0, path: 0, main: 0 };
+    this.paths.forEach((p, k) => {
+      p.project(x, z, -1, 0, tmp);
+      const e = Math.hypot(x - p.px[tmp.i], z - p.pz[tmp.i]) - p.wall;
+      if (e < ex) { ex = e; best.i = tmp.i; best.s = tmp.s; best.d = tmp.d; best.path = k; }
+    });
+    best.main = this.mainS(best.path, best.s);
+    return { loc: best, ex };
+  }
+
+  // Feste Kulissen (Häuser, Felsen, Bäume), vom Szenenaufbau eingetragen
+  private solids = new Map<number, Solid[]>();
+  clearSolids() { this.solids.clear(); }
+  addSolid(o: Solid) {
+    const R = Math.hypot(o.hx, o.hz), C = 24;
+    for (let i = Math.floor((o.x - R - 2) / C); i <= Math.floor((o.x + R + 2) / C); i++) for (let j = Math.floor((o.z - R - 2) / C); j <= Math.floor((o.z + R + 2) / C); j++) {
+      const k = i * 4096 + j; let l = this.solids.get(k); if (!l) this.solids.set(k, (l = [])); l.push(o);
+    }
+  }
+  /** Eindringtiefe und Richtung für einen Kreis mit Radius r. */
+  hitSolid(x: number, y: number, z: number, r: number): { nx: number; nz: number; pen: number } | null {
+    for (const o of this.solids.get(Math.floor(x / 24) * 4096 + Math.floor(z / 24)) ?? []) {
+      if (y > o.top) continue;
+      const dx = x - o.x, dz = z - o.z;
+      if (!o.box) { const d = Math.hypot(dx, dz), m = o.hx + r; if (d < m) return { nx: dx / (d || 1), nz: dz / (d || 1), pen: m - d }; continue; }
+      const u = dx * o.cos - dz * o.sin, v = dx * o.sin + dz * o.cos, pu = o.hx + r - Math.abs(u), pv = o.hz + r - Math.abs(v);
+      if (pu <= 0 || pv <= 0) continue;
+      const su = Math.sign(u) || 1, sv = Math.sign(v) || 1;
+      return pu < pv ? { nx: su * o.cos, nz: -su * o.sin, pen: pu } : { nx: sv * o.sin, nz: sv * o.cos, pen: pv };
+    }
+    return null;
+  }
 
   rampHeight(path: number, s: number) {
     for (const r of this.ramps) {
@@ -184,7 +221,7 @@ export class Track {
   height(path: number, s: number, d: number, x: number, z: number) {
     const p = this.paths[path], a = Math.abs(d);
     const y = p.baseHeight(s, clamp(d, -p.wall - 2, p.wall + 2)) + (a < p.wall ? this.rampHeight(path, s) : 0);
-    if (a <= p.wall + 0.5 || path !== 0 || !this.openFlag[p.idx(Math.round(s / p.ds))]) return y;
+    if (a <= p.wall + 0.5 || (path === 0 && !this.openFlag[p.idx(Math.round(s / p.ds))])) return y;
     return lerp(y, this.terrain.height(x, z), smoothstep(p.wall, p.wall + 5, a));
   }
 
@@ -279,7 +316,7 @@ export class Terrain {
         const base = lerp(road, hs / ws, smoothstep(10, 55, best));
         const k = j * this.nx + i;
         this.dist[k] = best;
-        this.h[k] = base - 0.75 + shape(t.def.id, best, x, z, base) * smoothstep(8, 16, best);
+        this.h[k] = base - 0.75 + shape(t.def.id, best, x, z, base, inLoop(p, x, z)) * smoothstep(8, 16, best);
       }
     }
   }
@@ -294,11 +331,20 @@ export class Terrain {
 
 export const SEA_LEVEL = -3.2;
 
-function shape(id: ThemeId, dist: number, x: number, z: number, base: number): number {
+/** Liegt der Punkt im Inneren der Rundstrecke? */
+function inLoop(p: Path, x: number, z: number) {
+  let c = false;
+  for (let i = 0, j = p.n - 6; i < p.n; j = i, i += 6) if (p.pz[i] > z !== p.pz[j] > z && x < ((p.px[j] - p.px[i]) * (z - p.pz[i])) / (p.pz[j] - p.pz[i]) + p.px[i]) c = !c;
+  return c;
+}
+
+function shape(id: ThemeId, dist: number, x: number, z: number, base: number, inside: boolean): number {
   switch (id) {
     case 'canyon': {
       const n = fbm(x / 95 + 7, z / 95 + 3, 4);
-      const edge = 16 + 60 * fbm(x / 130 + 40, z / 130, 2);
+      // Innenfeld: fahrbare Dünen, nur in der Mitte ein Tafelberg
+      if (inside) return (fbm(x / 34, z / 34, 3) - 0.35) * 4.5 * smoothstep(8, 30, dist) + smoothstep(52, 68, dist + n * 14) * (17 + n * 14);
+      const edge = 26 + 60 * fbm(x / 130 + 40, z / 130, 2);
       const cliff = smoothstep(edge, edge + 26, dist);
       const raw = cliff * (16 + n * 58) + smoothstep(edge + 40, edge + 85, dist) * n * 42;
       const st = 9; // Terrassenstufen
@@ -312,6 +358,7 @@ function shape(id: ThemeId, dist: number, x: number, z: number, base: number): n
     }
     case 'snow': {
       const n = fbm(x / 120 + 11, z / 120 + 5, 5), r = 1 - Math.abs(2 * fbm(x / 170 + 3, z / 170 + 8, 4) - 1);
+      if (inside) return (n - 0.42) * 12 * smoothstep(8, 45, dist) + smoothstep(52, 72, dist) * (14 + n * 22);
       return smoothstep(12, 60, dist) * (n - 0.42) * 22 + smoothstep(70, 300, dist) * r * r * 135 + smoothstep(10, 26, dist) * 1.5;
     }
     case 'neon':

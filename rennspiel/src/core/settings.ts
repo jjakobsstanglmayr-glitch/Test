@@ -14,7 +14,7 @@ const DEFAULTS: Settings = {
   car: 'stock', paints: {}, track: 'canyon', opponents: 5, difficulty: 'medium', weapons: true, catchUp: true,
   quality: 1, dynamicRes: true, showFps: false, control: 'buttons', autoGas: false, sensitivity: 1, leftHanded: false, tiltInvert: false, master: 0.8, music: 0.55, sfx: 0.9,
 };
-const KEY = 'asphalt-legenden:v1', BEST = 'asphalt-legenden:best:v1';
+const KEY = 'asphalt-legenden:v1', BEST = 'asphalt-legenden:best:v2';
 function read<T>(k: string): Partial<T> { try { return JSON.parse(localStorage.getItem(k) ?? '{}') ?? {}; } catch { return {}; } }
 function write(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* privater Modus: dann eben nicht gespeichert */ } }
 

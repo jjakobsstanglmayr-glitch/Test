@@ -124,7 +124,7 @@ export class Items {
         this.strike(c, r.owner, 'spin', r.x, r.z);
         return false;
       }
-      if (r.life <= 0 || ex > 2) { R.emit({ type: 'explosion', x: r.x, y: r.y, z: r.z, r: 3 }); return false; }
+      if (r.life <= 0 || ex > (T.isOpen(r.loc) ? 30 : 2) || T.hitSolid(r.x, r.y, r.z, 0.2)) { R.emit({ type: 'explosion', x: r.x, y: r.y, z: r.z, r: 3 }); return false; }
       return true;
     });
 
@@ -133,7 +133,7 @@ export class Items {
       b.vy -= GRAVITY * dt;
       b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
       const ex = T.locate(b.x, b.z, b.loc);
-      if (ex > -0.4) {
+      if (ex > -0.4 && !T.isOpen(b.loc)) {
         const p = T.paths[b.loc.path], t = p.tangent(b.loc.s), sd = Math.sign(b.loc.d), nx = -t.z * sd, nz = t.x * sd;
         const vn = b.vx * nx + b.vz * nz;
         if (vn > 0) { b.vx -= nx * vn * 1.5; b.vz -= nz * vn * 1.5; }

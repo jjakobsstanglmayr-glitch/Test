@@ -86,7 +86,7 @@ export class Game {
       case 'block': A.play('block', ...at(e.car.x, e.car.z, 70)); if (e.car === p) H.message('Abgewehrt!', 'good'); break;
       case 'car': { const [g, n] = at(e.car.x, e.car.z, 45); if (e.what === 'wall' || e.what === 'obstacle') A.play(e.v > 7 ? 'crash' : 'bump', g * clamp(e.v / 14, 0.25, 1), n); if (e.what === 'land' && e.v > 3) A.play('land', g * clamp(e.v / 12, 0.2, 1), n); break; }
       case 'bump': A.play('bump', at(e.car.x, e.car.z, 45)[0] * clamp(e.v / 12, 0.3, 1)); break;
-      case 'reset': if (e.car === p) { A.play('reset'); H.message('Zurück auf die Strecke'); } break;
+      case 'reset': if (e.car === p) { A.play('reset'); H.message({ cut: 'Zu weit abgekürzt!', water: 'Platsch!' }[e.why] ?? 'Zurück auf die Strecke'); } break;
       case 'lap': if (e.car !== p) break; {
         const rec = record(R.track.def.id, 'lap', e.time, p.spec.id), ex = R as Race & { records?: string[] }; if (rec) ex.records = [`Neue beste Runde: ${fmt(e.time)}`];
         if (e.lap < R.opts.laps) { A.play('lap'); H.message(e.lap === R.opts.laps - 1 ? 'Letzte Runde!' : `Runde ${e.lap + 1}`, rec ? 'good' : ''); } break; }

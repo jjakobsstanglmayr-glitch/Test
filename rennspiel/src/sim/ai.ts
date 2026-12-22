@@ -1,7 +1,7 @@
 import { clamp, clamp01, lerp, ringDelta, wrapAngle, type Rng } from '../core/math';
 import type { Race } from './race';
 import type { Vehicle } from './vehicle';
-import { BOOST_COST } from './vehicle';
+import { AGILITY, BOOST_COST } from './vehicle';
 
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 export const DIFFICULTIES: { id: Difficulty; name: string; info: string }[] = [
@@ -48,7 +48,7 @@ export class AiDriver {
 
   /** Kurventempo aus Krümmung, rückwärts um den Bremsweg ergänzt. */
   private buildProfile() {
-    const T = this.race.track, n = T.lineK.length, v = new Float32Array(n), g = this.car.spec.grip * this.skill.corner * 0.9;
+    const T = this.race.track, n = T.lineK.length, v = new Float32Array(n), g = this.car.spec.grip * this.skill.corner * 0.9 * 1.1;
     const loc = { ...this.car.loc, path: 0 };
     for (let i = 0; i < n; i++) {
       loc.s = i * T.lineStep;
@@ -139,16 +139,16 @@ export class AiDriver {
     // --- Lenkung (Pure Pursuit) ---
     // Bewegungsrichtung plus kurze Vorhersage der Gierbewegung – verhindert Pendeln
     const err = wrapAngle(Math.atan2(tx - c.x, tz - c.z) - Math.atan2(c.vx + Math.sin(c.yaw) * 3, c.vz + Math.cos(c.yaw) * 3)
-      - clamp(c.yawRate, -1.5, 1.5) * (c.drifting ? 0.24 : 0.17));
+      - clamp(c.yawRate, -1.5, 1.5) * (c.drifting ? 0.2 : 0.11));
     const surf = T.grip(c.loc);
     const need = (2 * Math.max(v, 6) * Math.sin(clamp(err, -1.5, 1.5))) / look;
-    const have = Math.min(2.2, (c.spec.grip * surf) / Math.max(v, 9));
+    const have = Math.min(2.5, (c.spec.grip * AGILITY * surf) / Math.max(v, 9));
     let steer = clamp((-need / have) * 1.3, -1, 1);
     if (Math.abs(err) > 1.5) steer = -Math.sign(err);
 
     // --- Drift nur, wenn die Kurve ihn wirklich verlangt ---
     this.driftHold -= dt;
-    const load = (ds: number) => (T.lineAt(T.lineK, c.loc.main + ds) * v * v) / (c.spec.grip * surf);
+    const load = (ds: number) => (T.lineAt(T.lineK, c.loc.main + ds) * v * v) / (c.spec.grip * AGILITY * surf);
     if (c.drifting) {
       const dir = c.drifting;
       steer = clamp((((-need / have) * 1.3 * dir) / 1.22 - 0.6) / 0.62, -1, 1) * dir;

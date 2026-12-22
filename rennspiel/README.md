@@ -42,6 +42,8 @@ Für die Entwicklung: `npm run dev`.
 
 Ein Daumen kann zwischen Gas und Drift liegen und drückt dann beides. Lenkart, Auto-Gas, Empfindlichkeit und Linkshänder-Layout stehen in den Optionen.
 
+Außerhalb der Strecke darfst du frei fahren und abkürzen. Zurückgesetzt wird nur, wer mehr als 22 % der Runde überspringt, ins Wasser fährt, sich über 125 m entfernt oder feststeckt.
+
 ## Tests
 
 ```bash

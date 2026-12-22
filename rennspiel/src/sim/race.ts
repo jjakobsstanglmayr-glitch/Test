@@ -19,7 +19,7 @@ export type RaceEvent =
   | { type: 'hit' | 'block'; car: Vehicle; by: Vehicle }
   | { type: 'explosion'; x: number; y: number; z: number; r: number }
   | { type: 'lap'; car: Vehicle; lap: number; time: number; best: boolean }
-  | { type: 'finish'; car: Vehicle } | { type: 'reset'; car: Vehicle };
+  | { type: 'finish'; car: Vehicle } | { type: 'reset'; car: Vehicle; why: string };
 
 export const DT = 1 / 60;
 
@@ -94,7 +94,8 @@ export class Race {
       c.step(dt);
       this.pads(c);
       this.obstacles(c);
-      if (c.offT > 0.7 || c.stuckT > 3.2) { c.respawn(); this.emit({ type: 'reset', car: c }); }
+      this.solids(c);
+      if (c.offT > 0.7 || c.stuckT > 3.2 || (!c.isPlayer && c.awayT > 7)) { const why = c.resetWhy; c.respawn(); c.resetWhy = ''; this.emit({ type: 'reset', car: c, why }); }
     }
     for (let i = 0; i < this.cars.length; i++) for (let j = i + 1; j < this.cars.length; j++) {
       const v = collideCars(this.cars[i], this.cars[j]);
@@ -112,6 +113,16 @@ export class Race {
       if (Math.abs(dx) + Math.abs(dz) > 9) continue;
       const f = dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw), r = -dx * Math.cos(p.yaw) + dz * Math.sin(p.yaw);
       if (Math.abs(f) < PAD_HALF_L && Math.abs(r) < PAD_HALF_W + 0.8) { c.padT = 1.15; this.emit({ type: 'pad', car: c }); }
+    }
+  }
+
+  private solids(c: Vehicle) {
+    for (const o of [1.25, -1.25]) {
+      const h = this.track.hitSolid(c.x + Math.sin(c.yaw) * o, c.y, c.z + Math.cos(c.yaw) * o, 0.95); if (!h) continue;
+      c.x += h.nx * h.pen; c.z += h.nz * h.pen;
+      const vn = c.vx * h.nx + c.vz * h.nz; if (vn >= 0) continue;
+      c.vx -= h.nx * vn * 1.35; c.vz -= h.nz * vn * 1.35; const k = 1 - Math.min(0.4, -vn * 0.014); c.vx *= k; c.vz *= k;
+      if (vn < -2) this.emit({ type: 'car', car: c, what: 'obstacle', v: -vn });
     }
   }
 
