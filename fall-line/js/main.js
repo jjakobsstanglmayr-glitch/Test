@@ -52,7 +52,7 @@ async function boot() {
     if (ev === 'land') { const n = pl.n; pow.burst(a > 1.5 ? d : d, pl.vel, n, clamp(a, .5, 14)); shake = Math.max(shake, a * .03); snd.land(a, c); if (a > 8.5 && n.y < .82 && W.snowAt(d.x, d.z) > 2 && avaCool < t && pl.mode !== 'wing') { avaCool = t + 45; const u = n; pow.slide(d.x - u.x * 30, d.z - u.z * 30); say2('Avalanche', 'The slab let go behind you. Outrun it.'); snd.slab(); } }
     if (ev === 'thump') { shake = Math.max(shake, a * .015); pow.burst(pl.pos, pl.vel, pl.n, a * .5); snd.land(a * .5, true); }
     if (ev === 'pop') { snd.pop(a); pow.burst(pl.pos, pl.vel, pl.n, 1 + a * 2, 1.2); }
-    if (ev === 'crash') { shake = 1; hit = .8; snd.crash(); pow.burst(V(0, .9, 0).applyQuaternion(pl.q).add(pl.pos), pl.vel, UP, 10, 5); say2('Down', 'Hold on, you’re getting back up'); }
+    if (ev === 'crash') { shake = 1; hit = .8; snd.crash(); pow.burst(V(0, .9, 0).applyQuaternion(pl.q).add(pl.pos), pl.vel, UP, 10, 5); say2('Down', 'Press jump to get straight up'); }
     if (ev === 'tumble' && Math.random() < .5) pow.add(a.x, a.y, a.z, pl.vel.x * .4 + Math.random() * 3 - 1.5, 1 + Math.random() * 2, pl.vel.z * .4 + Math.random() * 3 - 1.5, .5, 1.6, .5 * Math.min(1, b / 8), 0, 2.4);
     if (ev === 'trick') { say2(a, `+${b.toLocaleString('en')}${d > 1 ? `, combo ×${d}` : ''}${c ? '' : ', sketchy'}`); snd.trick(b, c, d); }
     if (ev === 'grab') snd.grab();
