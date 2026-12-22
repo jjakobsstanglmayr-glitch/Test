@@ -1,0 +1,27 @@
+{
+  "name": "asphalt-legenden",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "3D-Arcade-Rennspiel für Tablets",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "start": "vite build && vite preview --host --port 8443 --strictPort",
+    "start:http": "vite build && vite preview --host --port 8080 --strictPort --mode http",
+    "test": "tsx tests/ai-matrix.ts",
+    "test:balance": "tsx tests/solo.ts"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}
