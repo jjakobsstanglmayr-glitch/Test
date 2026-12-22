@@ -30,6 +30,8 @@
 - Feste Geometrie über `Baukasten` bauen (wenige Zeichenaufrufe). Vielfaches über `InstancedMesh`.
 - Die Zahl der Lichter ist fest (`Lampen` verteilt sie um). Nie Lichter zur Laufzeit hinzufügen.
 - Ziel 60 FPS auf einem normalen Laptop: unter 250 Zeichenaufrufe, unter 500 000 Dreiecke je Bild (mit Schatten).
+- **Alles muss auch mit Touch gehen** (Handy hoch und quer, Tablet): Ziele ab 44 px, sichere Ränder
+  beachten, keine Funktion nur per Taste. Prüfen mit `node werkzeuge/touchlauf.mjs <ordner>`.
 - Assets nur selbst erzeugt oder CC0. Keine externen Schriften oder CDNs.
 - API-Schlüssel nie im Browser-Code, nur im lokalen Server über `.env`.
 - Speichern über `src/kern/speicher.ts`: versioniert, darf ohne `localStorage` nicht abstürzen.

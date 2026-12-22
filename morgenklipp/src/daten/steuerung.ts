@@ -26,6 +26,14 @@ export const GAMEPAD: Record<number, Aktion> = {
 };
 export const GAMEPAD_RENNEN = [7, 10];
 
+export const TOUCHHILFE: [geste: string, wirkung: string][] = [
+  ['Links ziehen', 'Gehen'],
+  ['Links weit ziehen', 'Rennen'],
+  ['Rechts wischen', 'Umsehen'],
+  ['Rechts zwei Finger', 'Kamera näher oder weiter'],
+  ['Hinweis antippen', 'Öffnen, ansehen, hinsetzen'],
+];
+
 export const STEUERUNGSHILFE: [taste: string, gamepad: string, wirkung: string][] = [
   ['W A S D', 'Linker Stick', 'Gehen'],
   ['Maus', 'Rechter Stick', 'Umsehen'],

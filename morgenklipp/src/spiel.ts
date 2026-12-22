@@ -11,6 +11,7 @@ import { Eingabe } from './kern/eingabe';
 import { ladeOptionen, speichereOptionen } from './kern/speicher';
 import { naehere } from './kern/zufall';
 import { Oberflaeche } from './oberflaeche/oberflaeche';
+import { TouchSteuerung } from './oberflaeche/touch';
 import type { Interaktion } from './welt/bauplatz';
 import { Himmel } from './welt/himmel';
 import { INNENLICHT } from './welt/material';
@@ -30,6 +31,9 @@ export class Spiel {
   private animation = new Animation(this.figur);
   private eingabe: Eingabe;
   private oberflaeche: Oberflaeche;
+  private touch: TouchSteuerung;
+  private touchZuletzt?: boolean;
+  private bildnummer = 0;
   private optionen: Optionen = ladeOptionen();
   private ort?: Ort;
   private tafelOffen = false;
@@ -37,7 +41,7 @@ export class Spiel {
   private letzte = 0;
   private titelwinkel = 0;
   private aufloesung = 1;
-  private messung = { bilder: 0, seit: 0, langsam: 0 };
+  private messung = { bilder: 0, seit: 0, langsam: 0, davor: 0, senkt: true };
 
   constructor(flaeche: HTMLCanvasElement, wurzel: HTMLElement) {
     this.bild = new THREE.WebGLRenderer({ canvas: flaeche, antialias: true, powerPreference: 'high-performance' });
@@ -46,6 +50,8 @@ export class Spiel {
     this.bild.shadowMap.type = THREE.PCFShadowMap;
     this.eingabe = new Eingabe(flaeche);
     this.oberflaeche = new Oberflaeche(wurzel, this.optionen);
+    this.touch = new TouchSteuerung(flaeche, wurzel, this.eingabe);
+    this.oberflaeche.beiHandeln = () => this.eingabe.druecke('handeln');
     this.szene.add(this.himmel.gruppe, this.welt.gruppe, this.figur.wurzel);
 
     this.eingabe.beiFreigabe = () => this.pausiere();
@@ -67,6 +73,7 @@ export class Spiel {
     const erstes = this.zustand === 'titel';
     this.zustand = 'spiel';
     this.eingabe.loslassen();
+    this.touch.zeige(true);
     this.oberflaeche.zeigeMenue(false);
     (document.activeElement as HTMLElement | null)?.blur();
     this.eingabe.fangeMaus();
@@ -81,8 +88,18 @@ export class Spiel {
     this.zustand = 'pause';
     this.eingabe.gibMausFrei();
     this.eingabe.loslassen();
+    this.touch.zeige(false);
     this.oberflaeche.zeigeHinweis(undefined, '');
     this.oberflaeche.zeigeMenue(true, true);
+  }
+
+  private wechsleGeraet(): void {
+    const an = this.eingabe.touchAktiv;
+    this.touchZuletzt = an;
+    this.oberflaeche.setzeTouch(an);
+    this.bild.shadowMap.autoUpdate = !an;
+    this.himmel.setzeSchattenfeinheit(an ? 1024 : 2048);
+    this.wendeOptionenAn();
   }
 
   private wendeOptionenAn(): void {
@@ -92,7 +109,8 @@ export class Spiel {
     this.bild.shadowMap.enabled = o.schatten;
     this.himmel.sonne.castShadow = o.schatten;
     const dichte = Math.min(devicePixelRatio, 2);
-    this.aufloesung = o.aufloesung === 'niedrig' ? 0.7 : o.aufloesung === 'hoch' ? dichte : Math.min(dichte, 1.5);
+    this.aufloesung = o.aufloesung === 'niedrig' ? 0.7 : o.aufloesung === 'hoch' ? dichte : Math.min(dichte, this.eingabe.touchAktiv ? 1.25 : 1.5);
+    Object.assign(this.messung, { langsam: 0, davor: 0, senkt: true });
     if (!o.leistungsanzeige) this.oberflaeche.zeigeLeistung(undefined);
     this.passeGroesseAn();
   }
@@ -100,8 +118,12 @@ export class Spiel {
   private passeGroesseAn(): void {
     this.bild.setPixelRatio(this.aufloesung);
     this.bild.setSize(innerWidth, innerHeight, false);
-    this.kamera.objekt.aspect = innerWidth / Math.max(1, innerHeight);
-    this.kamera.objekt.updateProjectionMatrix();
+    const k = this.kamera.objekt;
+    k.aspect = innerWidth / Math.max(1, innerHeight);
+    // Im Hochformat weiter öffnen, damit man seitlich genug sieht
+    const seitlich = (Math.atan(Math.tan((42 * Math.PI) / 360) / k.aspect) * 360) / Math.PI;
+    k.fov = Math.min(80, Math.max(60, seitlich));
+    k.updateProjectionMatrix();
   }
 
   private schleife(jetzt: number): void {
@@ -109,6 +131,7 @@ export class Spiel {
     const dt = Math.min(0.1, Math.max(0, echt));
     this.letzte = jetzt;
     this.eingabe.aktualisiere(dt);
+    if (this.eingabe.touchAktiv !== this.touchZuletzt) this.wechsleGeraet();
     if (this.zustand === 'titel') {
       if (this.eingabe.nimm('springen') && this.eingabe.gamepadAktiv) this.starte();
       this.titelbild(dt);
@@ -133,6 +156,8 @@ export class Spiel {
     }
     // Vor dem Zeichnen, denn eine neue Auflösung leert das Bild.
     this.messe(echt);
+    // Auf Handys genügt ein neuer Schatten in jedem zweiten Bild.
+    if (this.bildnummer++ % 2 === 0) this.bild.shadowMap.needsUpdate = true;
     this.bild.render(this.szene, this.kamera.objekt);
   }
 
@@ -142,7 +167,7 @@ export class Spiel {
     const k = this.kamera.objekt;
     k.position.set(TITELMITTE.x + Math.cos(w) * 104, 34, TITELMITTE.z + Math.sin(w) * 104);
     // Blick neben die Akademie, damit sie rechts vom Menü steht
-    const quer = Math.min(1, k.aspect - 0.9) * 30;
+    const quer = Math.max(0, Math.min(1, k.aspect - 0.9)) * 30;
     k.lookAt(TITELMITTE.x - Math.sin(w) * quer, 24, TITELMITTE.z + Math.cos(w) * quer);
     this.zeigeFigur(dt);
   }
@@ -169,7 +194,7 @@ export class Spiel {
       this.oberflaeche.zeigeMeldung(MELDUNGEN.strandgut);
     }
 
-    const taste = e.gamepadAktiv ? 'X' : 'E';
+    const taste = e.touchAktiv ? '' : e.gamepadAktiv ? 'X' : 'E';
     const ziel = this.tafelOffen ? undefined : this.naechsteInteraktion();
     this.oberflaeche.zeigeHinweis(ziel?.beschriftung(), taste);
     if (e.nimm('handeln')) {
@@ -177,6 +202,7 @@ export class Spiel {
       else if (ziel) this.fuehreAus(ziel, taste);
     }
     this.oberflaeche.zeigeSchleichen(this.spieler.schleicht);
+    this.touch.zeigeSchleichen(this.spieler.schleicht);
 
     const o = this.spieler.ort;
     const ort = ortBei(o.x, o.y, o.z);
@@ -264,7 +290,14 @@ export class Spiel {
     }
     if (this.optionen.aufloesung !== 'automatisch' || document.hidden || this.zeit < 3) return;
     m.langsam = rate < 50 ? m.langsam + 1 : 0;
-    if (m.langsam >= 4 && this.aufloesung > 0.65) {
+    if (m.langsam < 4 || !m.senkt) return;
+    // Bringt weniger Auflösung nichts (etwa im Stromsparmodus mit 30 Bildern), bleibt es scharf.
+    if (m.davor && rate < m.davor * 1.06) {
+      m.senkt = false;
+      this.aufloesung = Math.min(this.aufloesung + 0.15, Math.min(devicePixelRatio, 1.25));
+      this.passeGroesseAn();
+    } else if (this.aufloesung > 0.65) {
+      m.davor = rate;
       this.aufloesung = Math.max(0.65, this.aufloesung - 0.15);
       m.langsam = 0;
       this.passeGroesseAn();

@@ -34,4 +34,5 @@ Der Kielsaal ist wie ein umgedrehtes Schiff gebaut, wie in alten Seefahrerkirche
 - **Modelle per Code**, mit Vertexfarben in wenige Netze zusammengefasst.
 - **Eine Figur = ein Skinned Mesh**, damit viele NPCs bezahlbar bleiben und
   Etappe 5 die Körperform per Morphing ändern kann.
+- **Touch gleichwertig**: Handy und Tablet sind ab Etappe 1 voll spielbar (`src/oberflaeche/touch.ts`).
 - **KI-Gespräche** (Etappe 6): kleiner lokaler Node-Server mit Schlüssel aus `.env`.

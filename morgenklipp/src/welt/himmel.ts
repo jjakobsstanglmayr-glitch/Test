@@ -62,6 +62,14 @@ export class Himmel {
     this.baueWolken();
   }
 
+  setzeSchattenfeinheit(punkte: number): void {
+    const s = this.sonne.shadow;
+    if (s.mapSize.x === punkte) return;
+    s.mapSize.set(punkte, punkte);
+    s.map?.dispose();
+    s.map = null;
+  }
+
   private baueMeer(): THREE.Mesh {
     const g = new THREE.PlaneGeometry(2, 2, 110, 110).rotateX(-Math.PI / 2);
     const p = g.getAttribute('position');

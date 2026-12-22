@@ -10,7 +10,7 @@ html = html
     skript += lies(p);
     return '';
   })
-  .replace('</title>', '</title>\n    <meta name="claude:search" content="Akademie Morgenklipp, ein 3D-Erkundungsspiel im Browser auf Deutsch. Man läuft in Third-Person-Ansicht durch eine Low-Poly-Hochschule für Klangmagie: Leuchtturm, Speisesaal, Flur, Innenhof, Wald und Strand. Steuerung mit Tastatur und Maus oder Gamepad.">');
+  .replace('</title>', '</title>\n    <meta name="claude:search" content="Akademie Morgenklipp, ein 3D-Erkundungsspiel im Browser auf Deutsch. Man läuft in Third-Person-Ansicht durch eine Low-Poly-Hochschule für Klangmagie: Leuchtturm, Speisesaal, Flur, Innenhof, Wald und Strand. Steuerung mit Tastatur und Maus, Gamepad oder Touch auf Handy und Tablet.">');
 if (!skript || /src="\.\//.test(html)) throw new Error('Build hat eine unerwartete Form');
 html = html.replace('</body>', () => `<script type="module">${skript.replaceAll('</script', '<\\/script')}</script>\n  </body>`);
 writeFileSync(new URL('morgenklipp.html', dist), html);

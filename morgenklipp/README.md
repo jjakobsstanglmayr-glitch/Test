@@ -29,6 +29,12 @@ Dann die angezeigte Adresse öffnen, meist http://localhost:5173.
 | Esc | Start | Pause und Optionen |
 | F3 | | Bildrate anzeigen |
 
+### Handy und Tablet
+
+Links ziehen zum Gehen, weit ziehen zum Rennen. Rechts wischen zum Umsehen, mit zwei Fingern
+zoomen. Hinweise wie „Tür öffnen“ antippen. Springen, Schleichen und Pause haben eigene Tasten.
+Zum Testen im eigenen WLAN: `npm run dev -- --host` und die Netzwerkadresse am Handy öffnen.
+
 ## Für die Entwicklung
 
 `npm run pruefen` prüft Typen und Tests, `npm run build` baut nach `dist/`,

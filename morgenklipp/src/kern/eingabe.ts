@@ -12,6 +12,10 @@ export class Eingabe {
   zoom = 0;
   rennen = false;
   gamepadAktiv = false;
+  /** Wahr, solange mit den Fingern gespielt wird. */
+  touchAktiv = matchMedia('(hover: none) and (pointer: coarse)').matches;
+  /** Wird von der Touch-Steuerung gefüllt: Daumenstick und gewischte Strecke. */
+  readonly touch = { x: 0, y: 0, rennen: false, blickX: 0, blickY: 0, zoom: 0 };
   mausTempo = 1;
   mausUmkehren = false;
   /** Wird gerufen, wenn der Browser den Mauszeiger freigibt (Esc). */
@@ -32,9 +36,13 @@ export class Eingabe {
       if (aktion && !e.repeat) this.gedrueckt.add(aktion);
       if (e.code === 'F3' || (e.code === 'Space' && !(e.target as HTMLElement).matches?.('button'))) e.preventDefault();
       this.gehalten.add(e.code);
-      this.gamepadAktiv = false;
+      this.gamepadAktiv = this.touchAktiv = false;
     });
     addEventListener('keyup', (e) => this.gehalten.delete(e.code));
+    addEventListener('pointerdown', (e) => {
+      this.touchAktiv = e.pointerType === 'touch';
+      if (this.touchAktiv) this.gamepadAktiv = false;
+    }, true);
     addEventListener('blur', () => this.loslassen());
     flaeche.addEventListener('mousedown', () => {
       this.maus.zieht = true;
@@ -70,7 +78,7 @@ export class Eingabe {
 
   /** Wo das Fangen nicht erlaubt ist, dreht man die Kamera mit gedrückter Maustaste. */
   fangeMaus(): void {
-    if (this.gefangen) return;
+    if (this.gefangen || this.touchAktiv) return;
     try {
       Promise.resolve(this.flaeche.requestPointerLock?.() as unknown).catch(() => {});
     } catch {
@@ -89,6 +97,10 @@ export class Eingabe {
     this.maus.zieht = false;
   }
 
+  druecke(aktion: Aktion): void {
+    this.gedrueckt.add(aktion);
+  }
+
   /** Einmal je Tastendruck wahr. */
   nimm(aktion: Aktion): boolean {
     return this.gedrueckt.delete(aktion);
@@ -105,7 +117,14 @@ export class Eingabe {
     const tempo = 0.0023 * this.mausTempo;
     this.blick.x = this.maus.x * tempo;
     this.blick.y = this.maus.y * tempo * (this.mausUmkehren ? -1 : 1);
-    this.zoom = this.maus.rad;
+    const t = this.touch;
+    x += t.x;
+    y += t.y;
+    this.rennen ||= t.rennen;
+    this.blick.x += t.blickX * 0.0055 * this.mausTempo;
+    this.blick.y += t.blickY * 0.0045 * this.mausTempo * (this.mausUmkehren ? -1 : 1);
+    this.zoom = this.maus.rad + t.zoom;
+    t.blickX = t.blickY = t.zoom = 0;
     this.maus.x = this.maus.y = this.maus.rad = 0;
 
     const pad = navigator.getGamepads?.().find((p) => p?.connected && p.mapping === 'standard');
@@ -114,7 +133,10 @@ export class Eingabe {
       const py = -stick(pad.axes[1]);
       const bx = stick(pad.axes[2]);
       const by = stick(pad.axes[3]);
-      if (px || py || bx || by) this.gamepadAktiv = true;
+      if (px || py || bx || by) {
+        this.gamepadAktiv = true;
+        this.touchAktiv = false;
+      }
       x += px;
       y += py;
       this.blick.x += bx * Math.abs(bx) * 3.2 * dt * this.mausTempo;
@@ -127,6 +149,7 @@ export class Eingabe {
           this.padVorher.add(nr);
           this.gedrueckt.add(aktion);
           this.gamepadAktiv = true;
+          this.touchAktiv = false;
         }
       }
     }

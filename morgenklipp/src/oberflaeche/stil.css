@@ -61,8 +61,52 @@ select { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid
 
 @media (max-width: 720px) {
   .menue { background: rgb(16 28 37 / 0.84); }
+  .menue > div { margin-left: 0; }
   .hinweis { bottom: 20%; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+}
+
+/* Handy und Tablet */
+:root { --l: env(safe-area-inset-left, 0px); --r: env(safe-area-inset-right, 0px); --o: env(safe-area-inset-top, 0px); --u: env(safe-area-inset-bottom, 0px); }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overscroll-behavior: none; }
+.ort { left: calc(32px + var(--l)); top: calc(26px + var(--o)); }
+.leistung { top: calc(12px + var(--o)); }
+.menue { padding: var(--o) var(--r) var(--u) var(--l); }
+#oberflaeche:not(.touch) .nur-touch, .touch .nur-tasten { display: none; }
+
+.finger { position: absolute; inset: 0; }
+.stick { position: absolute; left: calc(28px + var(--l)); bottom: calc(28px + var(--u)); width: 124px; height: 124px; border-radius: 50%; border: 2px solid rgb(244 234 210 / 0.55); background: rgb(22 36 46 / 0.25); opacity: 0.6; }
+.stick.aktiv { opacity: 1; }
+.stick.rennt { border-color: var(--messing); box-shadow: 0 0 0 9px rgb(224 174 85 / 0.3); }
+.knauf { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: var(--creme); opacity: 0.85; }
+.rund { position: absolute; display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border-radius: 50%; pointer-events: auto; touch-action: none; background: var(--nacht-zart); color: var(--creme); }
+.rund:hover { background: var(--nacht-zart); }
+.rund:active, .rund.an { background: var(--messing); color: var(--nacht); }
+.rund svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.rund.springen { right: calc(24px + var(--r)); bottom: calc(34px + var(--u)); width: 76px; height: 76px; }
+.rund.schleichen { right: calc(112px + var(--r)); bottom: calc(24px + var(--u)); }
+.rund.pause { right: calc(16px + var(--r)); top: calc(14px + var(--o)); width: 48px; height: 48px; }
+.rund.pause svg { width: 22px; height: 22px; }
+
+.touch .ort { left: calc(20px + var(--l)); top: calc(16px + var(--o)); }
+.touch .ort b { font-size: 25px; }
+.touch .zustand, .touch kbd { display: none; }
+.touch .leistung { right: calc(76px + var(--r)); }
+.touch .hinweis { bottom: calc(30px + var(--u)); min-height: 52px; padding: 0 24px; border-radius: 26px; background: var(--messing); color: var(--nacht); font-weight: 600; font-size: 17px; pointer-events: auto; touch-action: none; }
+.touch .tafel { bottom: calc(20px + var(--u)); }
+@media (orientation: portrait) {
+  .touch .hinweis { bottom: calc(176px + var(--u)); }
+  .touch .tafel { bottom: calc(176px + var(--u)); }
+}
+.touch summary { padding: 14px 2px; }
+.touch td { padding-block: 5px; }
+.touch .option { min-height: 48px; }
+.touch select { min-height: 44px; font-size: 16px; }
+@media (max-height: 480px) {
+  .menue h1 { font-size: 46px; }
+  .menue > div { padding-block: 16px; margin-left: 12px; }
+  .menue .unter { margin: 8px 0 14px; }
+  .knoepfe { margin-bottom: 14px; }
 }

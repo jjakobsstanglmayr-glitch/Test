@@ -1,5 +1,5 @@
 import type { Optionen } from '../daten/optionen';
-import { STEUERUNGSHILFE } from '../daten/steuerung';
+import { STEUERUNGSHILFE, TOUCHHILFE } from '../daten/steuerung';
 import { TITEL } from '../daten/texte';
 import './stil.css';
 
@@ -10,11 +10,18 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, klasse = '', text = '
   return e;
 }
 
+/** Reagiert schon beim Aufsetzen, auch wenn ein anderer Finger gerade den Stick hält. */
+export function beiDruck(e: HTMLElement, tu: () => void): void {
+  e.addEventListener('touchstart', (t) => t.preventDefault(), { passive: false });
+  e.addEventListener('pointerdown', tu);
+}
+
 /** Alle Anzeigen über dem Spielbild: Ort, Hinweise, Texte, Menü. */
 export class Oberflaeche {
   beiStart: () => void = () => {};
   beiOption: (o: Optionen) => void = () => {};
   beiTafelZu: () => void = () => {};
+  beiHandeln: () => void = () => {};
 
   private ort = el('div', 'ort');
   private ortName = el('b');
@@ -26,6 +33,7 @@ export class Oberflaeche {
   private tafelName = el('h2');
   private tafelText = el('p');
   private tafelTaste = el('kbd');
+  private tafelWeiter = el('span', '', 'Weiter');
   private meldung = el('div', 'meldung');
   private zustand = el('div', 'zustand', 'Du schleichst');
   private leistung = el('pre', 'leistung');
@@ -37,15 +45,16 @@ export class Oberflaeche {
   private leistungsHaken?: HTMLInputElement;
   private uhren: Record<string, ReturnType<typeof setTimeout>> = {};
 
-  constructor(wurzel: HTMLElement, private optionen: Optionen) {
+  constructor(private wurzel: HTMLElement, private optionen: Optionen) {
     this.ort.append(this.ortName, this.ortUnter);
     this.ort.setAttribute('aria-live', 'polite');
     this.hinweis.append(this.hinweisTaste, this.hinweisText);
     const weiter = el('small');
-    weiter.append(this.tafelTaste, 'Weiter');
+    weiter.append(this.tafelTaste, this.tafelWeiter);
     this.tafel.append(this.tafelName, this.tafelText, weiter);
     this.tafel.setAttribute('role', 'status');
-    this.tafel.addEventListener('click', () => this.beiTafelZu());
+    beiDruck(this.tafel, () => this.beiTafelZu());
+    beiDruck(this.hinweis, () => this.beiHandeln());
     this.hinweis.hidden = this.tafel.hidden = this.zustand.hidden = true;
     this.leistung.hidden = !optionen.leistungsanzeige;
     this.baueMenue();
@@ -67,7 +76,7 @@ export class Oberflaeche {
 
     const hilfe = el('details');
     hilfe.open = true;
-    const tabelle = el('table');
+    const tabelle = el('table', 'nur-tasten');
     const kopfzeile = el('tr');
     kopfzeile.append(el('th', '', 'Tastatur'), el('th', '', 'Gamepad'), el('th', '', ''));
     tabelle.append(kopfzeile);
@@ -76,7 +85,13 @@ export class Oberflaeche {
       tr.append(...zeile.map((t) => el('td', '', t)));
       tabelle.append(tr);
     }
-    hilfe.append(el('summary', '', 'Steuerung'), tabelle);
+    const gesten = el('table', 'nur-touch');
+    for (const zeile of TOUCHHILFE) {
+      const tr = el('tr');
+      tr.append(...zeile.map((t) => el('td', '', t)));
+      gesten.append(tr);
+    }
+    hilfe.append(el('summary', '', 'Steuerung'), tabelle, gesten);
 
     const o = el('details');
     o.append(el('summary', '', 'Optionen'));
@@ -112,6 +127,12 @@ export class Oberflaeche {
 
     kasten.append(this.kopf, this.unter, knoepfe, hilfe, o, el('div', 'stand', TITEL.stand));
     this.menue.append(kasten);
+  }
+
+  /** Schaltet Größen, Hinweise und Hilfe auf Finger oder Tasten um. */
+  setzeTouch(an: boolean): void {
+    this.wurzel.classList.toggle('touch', an);
+    this.tafelWeiter.textContent = an ? 'Antippen zum Schließen' : 'Weiter';
   }
 
   zeigeMenue(offen: boolean, pause = false): void {
