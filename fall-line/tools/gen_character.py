@@ -65,7 +65,7 @@ def gloves(p):
     for k,s in(('L',1),('R',-1)):
         wr,ha=J['wr'+k],J['ha'+k]; d=(ha-wr)/np.linalg.norm(ha-wr); f=V(0,0,1); inn=np.cross(d,f)*s   # palm faces the body
         inn=inn if inn[0]*s<0 else -inn
-        g=su(.02,cap(p,wr-d*.055,wr+d*.01,.058,.050),cap(p,wr+d*.01,wr+d*.07,.042,.044,))
+        g=su(.02,cap(p,wr-d*.075,wr+d*.005,.070,.058),cap(p,wr+d*.01,wr+d*.07,.042,.044,))
         for i in range(4):
             z=f*(-.036+.024*i); a=wr+d*.085+z; b=a+d*.034+inn*.012; c=b+inn*.036-d*.006; e=c-d*.03+inn*.004
             g=su(.010,g,cap(p,a,b,.0145,.014),cap(p,b,c,.014,.0135),cap(p,c,e,.0135,.012))

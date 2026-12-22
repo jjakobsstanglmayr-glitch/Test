@@ -16,9 +16,11 @@ function normalTex(n, f, k, aniso) {
 }
 export function makeTextures(an) {
   // wind-worked snow: soft lumps, asymmetrical ripples, grain
+  // settled powder: soft billows, small hollows, felted grain
   G.uMicro.value = normalTex(512, (x, y) => {
-    const w = pn(x * 5, y * 5, 5, 1) * .5, r = pn(x * 9 + w * 3, y * 34 + w * 5, 1e4, 2) * 0 + pn(x * 8 + w, y * 32, 8 * 4, 2);
-    return .34 * pn(x * 6, y * 6, 6, 3) + .24 * Math.pow(r, 1.6) + .14 * pn(x * 24, y * 24, 24, 4) + .1 * pn(x * 64, y * 64, 64, 5) + .1 * pn(x * 170, y * 170, 170, 6);
+    const wx = x + .05 * pn(x * 4, y * 4, 4, 1), wy = y + .05 * pn(x * 4, y * 4, 4, 2), bl = (f, s) => 1 - Math.abs(2 * pn(wx * f, wy * f, 1e5, s) - 1);
+    const P = (f, s) => pn(x * f, y * f, f, s);
+    return .30 * P(5, 3) + .22 * P(11, 4) ** 1.4 + .17 * P(23, 5) + .13 * P(47, 6) + .10 * P(96, 7) + .08 * P(200, 8);
   }, 7, an);
   G.uRock.value = normalTex(512, (x, y) => {
     const wx = x + .06 * pn(x * 4, y * 4, 4, 11), wy = y + .06 * pn(x * 4, y * 4, 4, 12); let v = 0;
@@ -64,6 +66,11 @@ float glint(vec2 p,vec3 n,vec3 h,float px){float o=0.;float l=max(0.,log2(px*230
  for(int k=0;k<2;k++){float s=230./exp2(fl+float(k));vec2 q=p*s;ivec2 c=ivec2(floor(q));vec2 f=q-floor(q);
   float a=hash(c),b=hash(c+ivec2(311,17)),e=hash(c+ivec2(7,933));vec3 m=normalize(n+vec3(a-.5,(e-.5)*.5,b-.5)*1.5);
   float r=length(f-.25-.5*vec2(b,e));float g=pow(max(dot(m,h),0.),1400.)*smoothstep(.34,.08,r);o+=g*(k==0?1.-(l-fl):l-fl);}return o;}
+// little snowballs and crumbs that rolled out of the surface; xy = slope, z = occlusion
+vec3 crumbs(vec2 p,float s,float den){vec2 q=p*s;ivec2 c=ivec2(floor(q));float h=hash(c+ivec2(41,7));if(h>den)return vec3(0);float b=hash(c+ivec2(5,83)),r=.12+.26*b*b;vec2 o=.4+.2*vec2(hash(c+ivec2(9,2)),b),d=q-vec2(c)-o;d*=1.+.35*(vec2(h/den,b)-.5);float l=length(d)/r;
+ return l<1.?vec3(d/r*1.5/sqrt(max(.12,1.-l*l*.9)),0.):vec3(0,0,.55*exp(-(l-1.)*5.));}
+// sastrugi: wind-cut ridges with a steep lee side, in patches
+float ridge(vec2 p){vec2 q=vec2(.80*p.x+.60*p.y,-.60*p.x+.80*p.y);float x=q.x*.85+1.9*vnoise(q*vec2(.55,.16))+.5*vnoise(q*vec2(1.7,.6)),f=fract(x);return (f<.78?f/.78:(1.-f)/.22)*(.4+.6*vnoise(q*vec2(.9,.22)+5.));}
 void main(){vec3 V=uCam-P;float D=length(V);V/=D;vec4 nt=texture(uN,(X/4.+.5)/2048.);
  vec3 N=normalize(vec3(nt.x,sqrt(max(.02,1.-dot(nt.xy,nt.xy))),nt.y));vec3 N0=N;float snow=nt.z,ao=nt.w;
  vec2 g=-N.xz/N.y;float px=D*.0011/max(.12,abs(dot(V,N)));
@@ -78,15 +85,19 @@ void main(){vec3 V=uCam-P;float D=length(V);V/=D;vec4 nt=texture(uN,(X/4.+.5)/20
  float rk=smoothstep(1.35,.55,snow+(rn-.55)*2.1)*smoothstep(.93,.80,steep);rk=max(rk,smoothstep(.56,.46,steep+(rn-.55)*.3));
  vec3 L=uSun,H=normalize(L+V);float vis=sunVis(P,Ng),occ=ao;vec3 col;
  // snow
- vec2 m=vec2(0);float f1=exp(-px*30.),f2=exp(-px*5.),f3=exp(-px*.7);
- m+=mic(X*1.7)*f1*.5+mic(X.yx*.37)*f2*.55+mic(X*.071+.3)*f3*.5+mic(X.yx*.013)*.34;
+ vec2 m=vec2(0);float f0=exp(-px*90.),f1=exp(-px*30.),f2=exp(-px*5.),f3=exp(-px*.7);
+ mat2 r1=mat2(.80,.60,-.60,.80),r2=mat2(.28,.96,-.96,.28);vec3 t0=texture(uMicro,X*2.9).xyz,t1=texture(uMicro,r1*X*.83).xyz,t2=texture(uMicro,r2*X*.19).xyz,t3=texture(uMicro,r1*X*.037+.3).xyz;
+ m+=(t0.xy*2.-1.)*f0*.30+(t1.xy*2.-1.)*f1*.40*r1+(t2.xy*2.-1.)*f2*.46*r2+(t3.xy*2.-1.)*f3*.44*r1+mic(r2*X*.009)*.36*r2;
+ float cav=1.-f1*.13*smoothstep(.62,.34,t1.z)-f2*.10*smoothstep(.62,.36,t2.z)-f3*.06*smoothstep(.62,.36,t3.z)-f0*.08*smoothstep(.62,.36,t0.z);
+ float wind=smoothstep(.50,.74,vnoise(X/37.)*.65+vnoise(X/11.)*.35)*(1.-carve*4.)*step(D,260.);if(wind>.01){float e=.05+px,c=ridge(X);vec2 gr=vec2(ridge(X+vec2(e,0))-c,ridge(X+vec2(0,e))-c)/e;m-=gr*.12*wind*exp(-px*2.2);cav-=.05*wind*(1.-c)*f2;}
+ if(D<32.){float den=.004+.05*smoothstep(.62,.85,vnoise(X/7.))+.50*churn,k=1.-smoothstep(18.,32.,D);vec3 a=crumbs(X,5.3,den*.5)*exp(-px*20.),b=crumbs(r1*X,9.,den)*f1,c=crumbs(r2*X,27.,den*1.3)*f0;m+=k*(a.xy+b.xy*r1+c.xy*r2);cav*=1.-k*min(.4,.6*(a.z+b.z+c.z));}
  m+=churn*f1*(texture(uRock,X*2.3).xy*2.-1.)*1.0;
- vec3 n=normalize(Ng+rnm(m)*(.55));
+ vec3 n=normalize(Ng+rnm(m)*.62);
  float nl=dot(n,L),wl=max(0.,(nl+.08)/1.08);
  vec3 alb=vec3(.93,.955,.98)*(1.-.10*carve/(.1+carve));
- float cav=1.-.55*smoothstep(0.,.3,carve)*(1.-.5*churn);
- vec3 E=uSunC*vis/PI;float dirt=vnoise(X/140.)*.03;alb-=dirt;
- col=alb*(E*wl+ambient(n,occ*cav));
+ cav*=1.-.55*smoothstep(0.,.3,carve)*(1.-.5*churn);
+ vec3 E=uSunC*vis/PI;
+ vec3 cv=pow(vec3(clamp(cav,.05,1.)),vec3(1.12,1.,.72));col=alb*(E*wl*mix(vec3(1),cv,.6)+ambient(n,occ)*cv);
  col+=alb*vec3(.45,.75,1.)*E*.10*smoothstep(-.35,.15,nl)*smoothstep(.5,.0,nl);                       // light leaking through crystals
  float nv=max(dot(n,V),.02),nh=max(dot(n,H),0.),fr=.028+.97*pow(1.-max(dot(H,V),0.),5.);
  float sp=(ggx(nh,.34)*.55+ggx(nh,.62)*.45)*fr*max(nl,0.)/(4.*max(nv,.12)*max(nl,.12)*1.);

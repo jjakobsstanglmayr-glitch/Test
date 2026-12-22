@@ -2,7 +2,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { height, normal, snowAt, base } from './world.js';
 import { GRABS, basis, clamp, lerp } from './rider.js';
-const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), g = 9.81, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), g = 9.81, GA = 7.7 /* a little extra hang time for tricks */, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Player {
   constructor(on) {
@@ -20,7 +20,7 @@ export class Player {
     else { this.lastGear = m; if (!this.air) { this.vel.addScaledVector(this.n, 1.9); this.takeoff(); } if (from === 'wing') { this.w.set(0, 0, 0); this.rx = this.ry = this.rz = 0; this.airT = 0; this.sw = false; this.fromWing = true; } }
     this.mode = m; this.on('gear', m, from);
   }
-  takeoff() { this.air = true; this.airT = 0; this.rx = this.ry = this.rz = 0; this.grabs = []; this.takeY = this.pos.y; this.grab = null; this.pos.y += .02; this.t2g = 2; this.w.set(0, 0, 0); }
+  takeoff() { this.air = true; this.airT = 0; this.held = false; this.rx = this.ry = this.rz = 0; this.grabs = []; this.takeY = this.pos.y; this.grab = null; this.pos.y += .02; this.t2g = 2; this.w.set(0, 0, 0); }
   step(dt, I) {
     const s = this.s; if (this.crashT > 0) return this.tumble(dt); this.comboT -= dt; if (this.comboT < 0) this.combo = 0;
     if (this.air) this.mode === 'wing' ? this.fly(dt, I) : this.airStep(dt, I); else this.ground(dt, I);
@@ -44,7 +44,7 @@ export class Player {
     this.brake = damp(this.brake || 0, brake * Math.min(1, sp / 3), 8, dt); if (brake < .1) this.bs = e > 0 ? 1 : -1; this.skid = damp(this.skid, (this.bs || 1) * this.brake * 1.25 + (I.slash ? e * .75 : 0) + clamp(-vs * .03, -.4, .4), 9, dt);
     this.swA = damp(this.swA, this.sw ? Math.PI * Math.sign(this.swA || 1) : 0, 6, dt); if (I.sw) { this.sw = !this.sw; if (!this.swA) this.swA = .01; }
     // charge / pop
-    if (I.jump) this.charge = Math.min(1, this.charge + dt * 1.9); else if (this.charge > 0) { const c = this.charge; this.charge = 0; v.addScaledVector(n, 2.0 + 3.6 * c).addScaledVector(UP, 1.1 + 1.7 * c); p.addScaledVector(v, dt); this.takeoff(); this.w.set(I.y * 2.2, I.x * 3.2, 0); this.on('pop', c); this.comp = -.12; return; }
+    if (I.jump) this.charge = Math.min(1, this.charge + dt * 1.9); else if (this.charge > 0) { const c = this.charge; this.charge = 0; v.addScaledVector(n, 2.0 + 3.6 * c).addScaledVector(UP, 1.1 + 1.7 * c); p.addScaledVector(v, dt); this.takeoff(); this.w.set(I.y * 1.0, I.x * 1.5, 0); this.on('pop', c); this.comp = -.12; return; }
     p.addScaledVector(v, dt); const gh = height(p.x, p.z), gap = p.y - gh;
     if (gap <= 0) { p.y = gh; const n2 = normal(p.x, p.z, .75, V()), into = v.dot(n2); if (into < 0) { v.addScaledVector(n2, -into); this.compV += -into * .35 * Math.min(1, 1); if (into < -9) this.on('thump', -into); } }
     else if (gap < .10 + sp * .0085 && !(this.air)) { p.y = gh; const n2 = normal(p.x, p.z, .75, V()), o = v.dot(n2); if (o > 0) v.addScaledVector(n2, -o); this.comp = Math.max(-.12, this.comp - gap * .5); }
@@ -58,41 +58,51 @@ export class Player {
     if (this.on('hazard', p)) this.crash(sp);
   }
   airStep(dt, I) {
-    const v = this.vel, p = this.pos; this.airT += dt; v.y -= g * dt; const sp = v.length(); v.addScaledVector(v, -.0016 * sp * dt); const w = this.w, s = this.s;
-    const ax = V(0, 1, 0).applyQuaternion(this.q), tn = this.landN || UP, wantF = I.y, wantS = I.x, wantC = I.cork, tk = this.grab ? 1.12 : 1; let tx = wantF * 5.4 * tk, ty = wantS * 6.6 * tk, tz = wantC * 4.4;
-    const inv = Q1.copy(this.q).invert(), near = this.t2g < .85;
-    if (!wantF && !wantC) { const err = V().crossVectors(ax, near ? tn : V().copy(UP).lerp(tn, .5).normalize()).applyQuaternion(inv), al = ax.dot(tn); if (al < .25 && Math.abs(w.x) > 1.6) tx = clamp(w.x, -5.4, 5.4) * 1.0; else { const k = near ? 7 : 3.2; tx = err.x * k; tz = err.z * k; } }
-    if (!wantS && near) { const f = V(0, 0, 1).applyQuaternion(this.q), l = V().copy(v).addScaledVector(tn, -v.dot(tn)); if (l.length() > 2) { l.normalize(); f.addScaledVector(tn, -f.dot(tn)).normalize(); let a = Math.atan2(V().crossVectors(f, l).dot(tn), f.dot(l)); if (Math.abs(a) > Math.PI / 2) a = wrapA(a + Math.PI); ty = a * 6; } } else if (!wantS) ty = w.y * .5;
-    w.x = damp(w.x, tx, 6.5, dt); w.y = damp(w.y, ty, 5.5, dt); w.z = damp(w.z, tz, 6, dt); this.rx += w.x * dt; this.ry += w.y * dt; this.rz += w.z * dt;
+    const v = this.vel, p = this.pos; this.airT += dt; v.y -= GA * dt; const sp = v.length(); v.addScaledVector(v, -.0016 * sp * dt); const w = this.w, s = this.s;
+    const ax = V(0, 1, 0).applyQuaternion(this.q), tn = this.landN || UP, k = (this.trickSpeed || 1) * (I.slash ? 1.45 : 1) * (this.grab ? 1.08 : 1), RF = 3.7 * k, RS = 4.3 * k, RC = 3.0 * k; let wantC = I.cork || 0; if (this.t2g < .7 && this.airT > .5) wantC = 0; let wantF = I.y, wantS = I.x, tx = wantF * RF, ty = wantS * RS, tz = wantC * RC;
+    const inv = Q1.copy(this.q).invert(), ub = V().copy(this.t2g < .9 ? tn : V().copy(UP).lerp(tn, .5).normalize()).applyQuaternion(inv), sgn = Math.sign, al = ax.dot(tn);
+    // rotation still needed about the flip axis; past a quarter turn the rider commits and finishes it
+    let ex = Math.atan2(ub.z, ub.y); if (Math.abs(w.x) > .9 && sgn(ex) !== sgn(w.x) && Math.abs(ex) > .9) ex += 2 * Math.PI * sgn(w.x); const ez = Math.atan2(-ub.x, Math.max(.2, ub.y));
+    const t = Math.max(.18, this.t2g - .12); if (wantF && Math.abs(ex) < 1.25 && this.t2g < .5 + Math.abs(ex) / RF && this.airT > .5) wantF = 0;   // spotting the landing beats a held key
+    if (wantS && this.t2g < .38 && this.airT > .5) wantS = 0;
+    if (!wantF && !wantC) { tx = sgn(ex) * Math.min(Math.abs(ex) * 4, Math.max(RF, Math.min(6.4, Math.abs(ex) / t))); tz = ub.y > .3 ? ez * (this.t2g < .9 ? 6 : 3) : 0; } // rolling level while inverted would turn a flip into a 180
+    if (!wantS) {
+      if (al > .35 && !wantC) { // ease out on the next clean 180, never past it
+        const f = V(0, 0, 1).applyQuaternion(this.q), l = V().copy(v).addScaledVector(tn, -v.dot(tn)); ty = 0;
+        if (l.length() > 2) { l.normalize(); f.addScaledVector(tn, -f.dot(tn)).normalize(); let a = Math.atan2(V().crossVectors(f, l).dot(tn), f.dot(l)); if (Math.abs(a) > Math.PI / 2) a = wrapA(a + Math.PI); if (Math.abs(w.y) > 1 && sgn(a) !== sgn(w.y) && Math.abs(a) > .5 && Math.PI - Math.abs(a) < RS * this.t2g) a += Math.PI * sgn(w.y); ty = sgn(a) * Math.min(Math.abs(a) * 4.5, Math.max(RS, Math.min(6.5, Math.abs(a) / t))); }
+      } else ty = w.y * .8;
+    }
+    w.x = damp(w.x, tx, wantF ? 3.8 : 7, dt); w.y = damp(w.y, ty, wantS ? 4 : 7, dt); w.z = damp(w.z, tz, 5, dt); this.rx += w.x * dt; this.ry += w.y * dt; this.rz += w.z * dt;
     const L = w.length(); p.addScaledVector(ax, .9); if (L > 1e-4) this.q.multiply(Q1.setFromAxisAngle(V().copy(w).divideScalar(L), L * dt)).normalize(); p.addScaledVector(V(0, 1, 0).applyQuaternion(this.q), -.9); p.addScaledVector(v, dt);
     // grabs
     const G = I.grab && this.airT > .12 ? GRABS[this.mode][I.grab][I.gdir] : null; if (G && !this.grab) { this.grab = G; this.gT = 0; } if (this.grab) { if (!I.grab) { if (this.gT > .22) this.grabs.push([this.grab[0], this.gT]); this.grab = null; } else { this.gT += dt; } }
     const c = V(p.x, p.y, p.z).addScaledVector(V(0, 1, 0).applyQuaternion(this.q), .9), gh = height(p.x, p.z), low = Math.min(p.y, c.y - .55); if ((this.pt = (this.pt || 0) + 1) % 5 === 0) this.predict();
     if (low <= gh && this.airT > .06) this.land(gh); else if (this.on('hazard', c)) this.crash(sp);
   }
-  predict() { const p = V().copy(this.pos), v = V().copy(this.vel); let t = 0; for (; t < 3; t += .06) { v.y -= g * .06; p.addScaledVector(v, .06); if (p.y < height(p.x, p.z)) break; } this.t2g = t; this.landN = normal(p.x, p.z, 2.5, this.landN || V()); }
+  predict() { const p = V().copy(this.pos), v = V().copy(this.vel); let t = 0; for (; t < 3; t += .06) { v.y -= GA * .06; p.addScaledVector(v, .06); if (p.y < height(p.x, p.z)) break; } this.t2g = t; this.landN = normal(p.x, p.z, 2.5, this.landN || V()); }
   land(gh) {
     const p = this.pos, v = this.vel, n = normal(p.x, p.z, 1.2, V()); const imp = -v.dot(n), up = V(0, 1, 0).applyQuaternion(this.q), f = V(0, 0, 1).applyQuaternion(this.q), al = up.dot(n);
     const t = V().copy(v).addScaledVector(n, Math.max(0, imp)), sp = t.length(); f.addScaledVector(n, -f.dot(n)).normalize(); const td = sp > 1 ? V().copy(t).normalize() : f.clone(); const a = Math.atan2(V().crossVectors(td, f).dot(n), f.dot(td)), off = Math.min(Math.abs(a), Math.PI - Math.abs(a)); const soft = clamp((snowAt(p.x, p.z) - .5) / 2, 0, 1);
     p.y = gh; if (this.grab) { if (this.gT > .22) this.grabs.push([this.grab[0], this.gT]); this.grab = null; }
-    if (al < .38 || imp > lerp(13, 25, soft) || (off > 1.15 && imp > 5 && sp > 6)) { this.crash(sp, imp); return; }
+    if (al < .26 || imp > lerp(13, 25, soft) || (off > 1.3 && imp > 5 && sp > 6)) { this.crash(sp, imp); return; }
     const clean = al > .72 && off < .5; v.copy(t).multiplyScalar(clean ? .985 : .72); this.air = false; this.sw = Math.abs(a) > Math.PI / 2; this.swA = a; this.h.copy(td); this.edge = 0; this.n.copy(n); this.compV += Math.min(7, imp * .55); this.sink = .3; this.on('land', imp, sp, clean, p); this.scoreAir(clean, imp); this.lean = 0; this.skid = 0;
   }
   scoreAir(clean, imp) {
     const T0 = this.airT; if (T0 < .55 && !this.fromWing) return; const board = this.mode === 'board', sp = Math.round(Math.abs(this.ry) / Math.PI) * 180, fl = Math.round(Math.abs(this.rx) / (2 * Math.PI)), cork = Math.abs(this.rz) > 2.2 || (fl && sp >= 360); const nm = []; let pts = Math.round(T0 * T0 * 90);
     if (cork && sp >= 360) nm.push((fl > 1 ? ['', '', 'Double ', 'Triple '][Math.min(3, fl)] : '') + 'Cork ' + sp); else { if (fl) nm.push((['', '', 'Double ', 'Triple '][Math.min(3, fl)] || '') + (this.rx > 0 ? 'Frontflip' : 'Backflip')); if (sp) nm.push((board ? (this.ry > 0 ? 'Backside ' : 'Frontside ') : '') + sp); }
-    pts += sp * 1.6 + fl * 700 + (cork ? 350 : 0); for (const [k, t] of this.grabs) { nm.push(k); pts += 220 + t * 420; } const drop = this.takeY - this.pos.y; if (this.fromWing) { nm.unshift('Wing-to-' + (board ? 'board' : 'ski')); pts += 900; this.fromWing = false; } else if (!nm.length) { if (T0 < .9) return; nm.push(drop > 14 ? 'Cliff drop ' + Math.round(drop) + ' m' : 'Air'); }
+    pts += sp * 1.6 + fl * 700 + (cork ? 350 : 0); for (const [k, t] of this.grabs) { nm.push(k); pts += (STYLE.has(k) ? 420 : 220) + t * 420; } const drop = this.takeY - this.pos.y; if (this.fromWing) { nm.unshift('Wing-to-' + (board ? 'board' : 'ski')); pts += 900; this.fromWing = false; } else if (!nm.length) { if (T0 < .9) return; nm.push(drop > 14 ? 'Cliff drop ' + Math.round(drop) + ' m' : 'Air'); }
     if (this.sw) { nm.push('to switch'); pts *= 1.1; } if (!clean) pts *= .4; this.combo++; this.comboT = 7; pts = Math.round(pts * (1 + (this.combo - 1) * .25) / 10) * 10; this.score += pts; this.on('trick', nm.join(' + '), pts, clean, this.combo, T0);
   }
   fly(dt, I) {
     const v = this.vel, p = this.pos, sp = Math.max(1, v.length()), d = V().copy(v).divideScalar(sp), s = this.s; this.airT += dt; this.wT += dt;
     // pilot input sets angle of attack and bank, air does the rest
     this.aoa = damp(this.aoa, I.y > 0 ? lerp(.17, -.06, I.y) : lerp(.17, .46, -I.y), 3.2, dt); this.roll = damp(this.roll, -I.x * 1.12, 2.6, dt); const open = clamp(this.wT * 1.8, 0, 1) * (1 - .55 * (I.jump ? 1 : 0));
-    const trick = I.cork || (I.jump ? I.x : 0); if (trick || Math.abs(wrapA(this.wRoll)) > .05) { const t0 = this.wRoll; this.wRoll += (trick ? trick * 6.2 : -clamp(wrapA(this.wRoll) * 5, -4, 4)) * dt; this.wAcc = (this.wAcc || 0) + (this.wRoll - t0); if (Math.abs(this.wAcc) > 6.1) { this.wAcc = 0; this.combo++; this.comboT = 7; const q = 300 * this.combo; this.score += q; this.on('trick', 'Barrel roll', q, true, this.combo, 0); } } else { this.wRoll = 0; this.wAcc = 0; }
+    const trick = I.cork || (I.jump ? I.x : 0) || 0; if (trick || Math.abs(wrapA(this.wRoll)) > .05) { const t0 = this.wRoll; this.wRoll += (trick ? trick * 6.2 : -clamp(wrapA(this.wRoll) * 5, -4, 4)) * dt; this.wAcc = (this.wAcc || 0) + (this.wRoll - t0); if (Math.abs(this.wAcc) > 6.1) { this.wAcc = 0; this.combo++; this.comboT = 7; const q = 300 * this.combo; this.score += q; this.on('trick', 'Barrel roll', q, true, this.combo, 0); } } else { this.wRoll = 0; this.wAcc = 0; }
+    const flip = I.jump && Math.abs(I.y) > .3 && !I.x ? I.y : 0; if (flip || Math.abs(wrapA(this.wFlip)) > .05) { const f0 = this.wFlip; this.wFlip += (flip ? flip * 4.6 : clamp(-wrapA(this.wFlip) * 5, -4.6, 4.6)) * dt; this.fAcc = (this.fAcc || 0) + this.wFlip - f0; if (Math.abs(this.fAcc) > 6.1) { const nm = this.fAcc > 0 ? 'Wingsuit frontflip' : 'Wingsuit backflip'; this.fAcc = 0; this.combo++; this.comboT = 7; const q = 400 * this.combo; this.score += q; this.on('trick', nm, q, true, this.combo, 0); } } else { this.wFlip = 0; this.fAcc = 0; }
     const st = this.aoa > .38 ? 1 - (this.aoa - .38) * 2.5 : 1, CL = clamp(this.aoa * 3.25, -.3, 1.3) * open * st, CD = .105 + .62 * this.aoa * this.aoa * 2 + .05 * Math.abs(this.roll) * .5, k = .0086 * sp * sp;
     const right = V().crossVectors(d, UP).normalize(), lu = V().crossVectors(right, d).normalize(); const lift = lu.clone().multiplyScalar(Math.cos(this.roll)).addScaledVector(right, Math.sin(this.roll)); 
     v.addScaledVector(lift, Math.min(k * CL, 34) * dt).addScaledVector(d, -k * CD * (.35 + .65 * open) * dt); v.y -= g * dt; p.addScaledVector(v, dt);
-    d.copy(v).normalize(); right.crossVectors(d, UP).normalize(); const f = d.clone().applyAxisAngle(right, this.aoa * .8), u = V().crossVectors(right, f).applyAxisAngle(f, this.roll + this.wRoll); M1.makeBasis(V().crossVectors(u, f), u, f); Q1.setFromRotationMatrix(M1); this.q.slerp(Q1, 1 - Math.exp(-(this.wT < .8 ? 5 : 13) * dt)); this.h.set(v.x, 0, v.z).normalize();
+    d.copy(v).normalize(); right.crossVectors(d, UP).normalize(); const f = d.clone().applyAxisAngle(right, this.aoa * .8), u = V().crossVectors(right, f).applyAxisAngle(f, this.roll + this.wRoll); if (this.wFlip) { const s0 = V().crossVectors(u, f); f.applyAxisAngle(s0, this.wFlip); u.applyAxisAngle(s0, this.wFlip); } M1.makeBasis(V().crossVectors(u, f), u, f); Q1.setFromRotationMatrix(M1); this.q.slerp(Q1, 1 - Math.exp(-(this.wT < .8 ? 5 : 13) * dt)); this.h.set(v.x, 0, v.z).normalize();
     s.flare = clamp((this.aoa - .2) * 3.5, 0, 1); s.roll = this.roll; s.tuckW = damp(s.tuckW, I.y > .3 || I.jump ? .55 * Math.max(I.y, I.jump ? 1 : 0) : 0, 6, dt);
     const c = V(0, .9, 0).applyQuaternion(this.q).add(p), gh = height(c.x, c.z); this.agl = c.y - gh; if (this.agl < 16 && this.wT > 1.2) { const q = (16 - this.agl) * sp * dt * .55; this.prox += q; this.score += q; }
     if (this.agl < .75) { const n = normal(c.x, c.z, 1.5, V()), vn = -v.dot(n); if (this.prox > 50) this.on('trick', 'Proximity', Math.round(this.prox / 10) * 10, true, 1, 0); if (vn < 9 && n.y > .5) { this.mode = this.lastGear; this.on('gear', this.mode, 'wing'); p.set(c.x, gh, c.z); v.addScaledVector(n, vn).multiplyScalar(.8); basis(M1, n, V().copy(v)); this.q.setFromRotationMatrix(M1); this.air = false; this.n.copy(n); this.h.copy(v).normalize(); this.swA = 0; this.sw = false; this.lean = 0; this.compV += 5; this.on('land', 8, sp, false, p); } else this.crash(sp, vn); return; }
@@ -107,9 +117,10 @@ export class Player {
   }
   recover() { const c = V(0, .9, 0).applyQuaternion(this.q).add(this.pos); this.pos.set(c.x, height(c.x, c.z), c.z); normal(c.x, c.z, 2, this.n); this.crashT = 0; this.s.crash = 0; this.air = false; const n = this.n; this.h.set(n.x, 0, n.z); if (this.h.length() < .02) this.h.set(0, 0, 1); this.h.normalize(); this.vel.copy(this.h).multiplyScalar(1.5); this.swA = 0; this.sw = false; this.skid = 0; this.lean = 0; this.w.set(0, 0, 0); this.edge = 0; this.charge = 0; this.sink = .3; }
   pose(dt, I = { x: 0, y: 0 }) {
-    const s = this.s, air = this.air; s.mode = this.mode; s.air = air && !this.crashT; s.speed = this.vel.length(); s.e = damp(s.e, air ? 0 : this.edge * Math.min(1, s.speed / 8) * -1 * -1, 10, dt); const want = this.crashT ? .7 : air ? (this.grab ? .95 : Math.abs(this.w.x) > 2.5 ? .85 : this.t2g < .45 ? .12 : .42) : .20 + this.charge * .75 + Math.abs(this.edge) * .22 + this.brake * .2; s.c = clamp(damp(s.c, want, air ? 9 : 12, dt), 0, 1); const cc = s.c; s.c = clamp(cc + this.comp * 1.6, 0, 1); this._c = cc; s.spin = air ? clamp(this.w.y / 5, -1, 1) : 0; s.flip = this.w.x; s.grab = this.grab; s.tweak = this.grab ? clamp((this.gT - .15) * 1.8, 0, 1) : 0; s.brake = this.brake || 0; s.bs = this.bs; s.tuck = damp(s.tuck, !air && I.y > .2 && this.mode === 'ski' ? I.y : 0, 6, dt);
+    const s = this.s, air = this.air; s.mode = this.mode; s.air = air && !this.crashT; s.speed = this.vel.length(); s.e = damp(s.e, air ? 0 : this.edge * Math.min(1, s.speed / 8) * -1 * -1, 10, dt); const want = this.crashT ? .7 : air ? (this.grab ? .95 : Math.abs(this.w.x) > 1.8 ? .85 : this.t2g < .45 ? .12 : .42) : .20 + this.charge * .75 + Math.abs(this.edge) * .22 + this.brake * .2; s.c = clamp(damp(s.c, want, air ? 9 : 12, dt), 0, 1); const cc = s.c; s.c = clamp(cc + this.comp * 1.6, 0, 1); this._c = cc; s.spin = air ? clamp(this.w.y / 3.8, -1, 1) : 0; s.flip = this.w.x; s.grab = this.grab; s.tweak = this.grab ? clamp((this.gT - .15) * 1.8, 0, 1) : 0; s.brake = this.brake || 0; s.bs = this.bs; s.tuck = damp(s.tuck, !air && I.y > .2 && this.mode === 'ski' ? I.y : 0, 6, dt);
     this.vis.copy(this.pos); if (!air) this.vis.addScaledVector(this.n, -this.sink * .8 + .02); s.steep = damp(s.steep || 0, air ? 0 : clamp(-V(0, 0, 1).applyQuaternion(this.q).y, -.8, .8), dt ? 8 : 1e3, dt || 1); this.root.makeRotationFromQuaternion(this.q).setPosition(this.vis);
   }
   after() { this.s.c = this._c; }
 }
+const STYLE = new Set(['ski', 'board'].flatMap(k => Object.values(GRABS[k].X).map(q => q[0])));
 const M1 = new T.Matrix4(), Q1 = new T.Quaternion();

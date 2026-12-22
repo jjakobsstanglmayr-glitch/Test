@@ -78,7 +78,7 @@ export function initLight(r, q) {
   pano = rt(256, 128, { wrapS: T.RepeatWrapping }); G.uPano.value = pano.texture;
   mS = mat(FSQ, SCAT, {}, { light: false }); mT = mat(FSQ, TSH, {}, { world: true, light: false });
 }
-export let exposure = 1;
+export let exposure = 1; export const wb = new T.Vector3(1, 1, 1);
 export function setSun(r, az, el, over = 0) {
   G.uSun.value.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)); G.uOver.value = over;
   pass(r, mS, pano); pass(r, mT, ts);
@@ -90,5 +90,6 @@ export function setSun(r, az, el, over = 0) {
   G.uSunC.value.set(...sun); const soft = (a, w, m, q) => { const c = a.map(v => v / w), l = c[0] * .3 + c[1] * .5 + c[2] * .2; return c.map((v, k) => (v + (l * [1.02, .98, 1.12][k] - v) * q) * m); }; // snow scatters skylight between slopes, which greys it
   G.uZen.value.set(...soft(z, zw, .95, .36)); G.uHor.value.set(...soft(h, hw, .74, .25));
   const gn = k => .62 * (sun[k] / Math.PI * Math.min(1, Math.sin(el) * 1.3 + .12) + z[k] / zw); G.uGnd.value.set(gn(0), gn(1), gn(2));
-  const lum = a => a[0] * .25 + a[1] * .6 + a[2] * .15; exposure = .82 / (lum(sun) / Math.PI * Math.min(.85, Math.sin(el) + .3) + lum(z) / zw * .75);
+  const wl = sun[0] * .3 + sun[1] * .55 + sun[2] * .15, wk = el < .25 ? .10 : .48; wb.set(...sun.map(v => Math.pow(wl / v, over ? 0 : wk))); // the eye adapts to warm light, less so at golden hour
+  const lum = a => a[0] * .25 + a[1] * .6 + a[2] * .15; exposure = .90 / (lum(sun) / Math.PI * Math.min(.85, Math.sin(el) + .3) + lum(z) / zw * .75);
 }

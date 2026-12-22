@@ -9,26 +9,31 @@ export const GRABS = {
   ski: {
     L: { n: ['Safety', 'L', { ski: 'L', p: [.07, .02, -.02] }, {}], u: ['Mute', 'L', { ski: 'R', p: [-.05, .02, .22] }, { cross: .5 }], d: ['Japan', 'L', { ski: 'R', p: [.04, .02, -.30] }, { tuck: .5, twist: .5 }], s: ['Nose', 'L', { ski: 'L', p: [0, .05, .62] }, { up: 1 }] },
     R: { n: ['Stale', 'R', { ski: 'R', p: [-.07, .02, -.02] }, {}], u: ['Lead Mute', 'R', { ski: 'L', p: [.05, .02, .22] }, { cross: -.5 }], d: ['Tail', 'R', { ski: 'R', p: [-.03, .02, -.60] }, { back: 1 }], s: ['Critical', 'R', { ski: 'L', p: [0, .05, .55] }, { up: 1, cross: -.35 }] },
-    B: { n: ['Truck Driver', 'LR', { ski: 'LR', p: [0, .05, .55] }, { up: 1 }], u: ['Spread Eagle', '', null, { eagle: 1 }], d: ['Screamin’ Seaman', 'R', { ski: 'L', p: [0, .02, -.35] }, { scis: 1 }], s: ['Daffy', '', null, { daffy: 1 }] }
+    B: { n: ['Truck Driver', 'LR', { ski: 'LR', p: [0, .05, .55] }, { up: 1 }], u: ['Spread Eagle', '', null, { eagle: 1 }], d: ['Screamin’ Seaman', 'R', { ski: 'L', p: [0, .02, -.35] }, { scis: 1 }], s: ['Daffy', '', null, { daffy: 1 }] },
+    X: { n: ['Iron Cross', '', null, { iron: 1 }], u: ['Backscratcher', '', null, { scratch: 1 }], d: ['Superman', '', null, { superman: 1 }], s: ['Scissor Kicks', '', null, { scissor: 1 }] }
   },
   board: {
     L: { n: ['Melon', 'L', { p: [.13, .02, .02] }, { bone: .5 }], u: ['Nose', 'L', { p: [0, .06, .74] }, { up: .7 }], d: ['Method', 'L', { p: [.13, .02, .16] }, { method: 1 }], s: ['Mute', 'L', { p: [-.13, .02, .08] }, { shift: .4 }] },
     R: { n: ['Indy', 'R', { p: [-.13, .02, -.02] }, { bone: -.5 }], u: ['Stalefish', 'R', { p: [.13, .02, -.08] }, { shift: -.5 }], d: ['Tail', 'R', { p: [0, .06, -.74] }, { up: -.7 }], s: ['Crail', 'R', { p: [-.04, .06, .66] }, { up: .8 }] },
-    B: { n: ['Rocket Air', 'LR', { p: [0, .06, .70] }, { up: 1 }], u: ['Squirrel', 'LR', { p: [.12, .02, .06], q: [-.12, .02, -.06] }, {}], d: ['Japan', 'L', { p: [-.13, .02, .14] }, { method: 1, shift: .5 }], s: ['Suitcase', 'LR', { p: [-.13, .02, .10], q: [-.13, .02, -.10] }, {}] }
+    B: { n: ['Rocket Air', 'LR', { p: [0, .06, .70] }, { up: 1 }], u: ['Squirrel', 'LR', { p: [.12, .02, .06], q: [-.12, .02, -.06] }, {}], d: ['Japan', 'L', { p: [-.13, .02, .14] }, { method: 1, shift: .5 }], s: ['Suitcase', 'LR', { p: [-.13, .02, .10], q: [-.13, .02, -.10] }, {}] },
+    X: { n: ['Shifty', '', null, { shifty: 1 }], u: ['Stiffy', 'R', { p: [-.13, .02, -.02] }, { stiffy: 1 }], d: ['Christ Air', '', null, { christ: 1 }], s: ['Varial 360', '', null, { varial: 1 }] }
   }
 };
 const MATV = /* glsl */`in vec3 position,normal;in vec4 bi,bw;in vec2 am;uniform mat4 uB[16];uniform float uHide,uSpd;out vec3 P,Nn,Q;out vec2 AM;
 void main(){Q=position;AM=am;mat4 m=uB[int(bi.x)]*bw.x+uB[int(bi.y)]*bw.y+uB[int(bi.z)]*bw.z+uB[int(bi.w)]*bw.w;
  vec3 q=position;if(am.y<1.5)q+=normal*uSpd*.0035*sin(position.y*46.+position.x*31.+uT*61.)*sin(position.z*37.-uT*47.);
- vec4 w=m*vec4(q,1);P=w.xyz;Nn=mat3(m)*normal;gl_Position=projectionMatrix*viewMatrix*w;if(uHide>.5&&((am.y>3.5&&am.y<7.5)||(am.y<.5&&position.y>1.47&&abs(position.x)<.17)))gl_Position=vec4(2,2,2,1);}`;
+ vec4 w=m*vec4(q,1);P=w.xyz;Nn=mat3(m)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const FAB = /* glsl */`
 vec3 surf(vec3 al,vec3 n,vec3 P,float rough,float f0,float ao,float sheen){vec3 V=normalize(uCam-P),L=uSun,H=normalize(L+V);float v=sunVis(P,n),nl=max(dot(n,L),0.),nv=max(dot(n,V),.03);
  float F=f0+(1.-f0)*pow(1.-max(dot(H,V),0.),5.);vec3 d=al*(uSunC*v*(nl*.92+.08*max(0.,.4+dot(n,L)))/PI+ambient(n,ao));
  float a=rough*rough;vec3 s=uSunC*v*nl*ggx(max(dot(n,H),0.),a)*F/(4.*max(nl*nv,.04));vec3 R=reflect(-V,n);float fe=f0+(max(1.-rough,f0)-f0)*pow(1.-nv,5.);
  vec3 env=R.y>0.?pano(normalize(R+vec3(0,.03,0))):uGnd;s+=env*fe*ao*(1.-rough*.6);d+=al*sheen*pow(1.-nv,3.)*(ambient(n,ao)+uSunC*v*.05);return d+s;}`;
-const MATF = /* glsl */`in vec3 P,Nn,Q;in vec2 AM;uniform vec3 cJ,cJ2,cP;uniform float uSnow;${FAB}
+const MATF = /* glsl */`in vec3 P,Nn,Q;in vec2 AM;uniform vec3 cJ,cJ2,cP;uniform float uSnow,uHide;${FAB}
+float h3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);ivec2 a=ivec2(i.xy)+ivec2(i.z*57.,i.z*113.),z=ivec2(57,113);vec2 X=vec2(0,1);
+ return mix(mix(mix(hash(a),hash(a+ivec2(1,0)),f.x),mix(hash(a+ivec2(0,1)),hash(a+1),f.x),f.y),mix(mix(hash(a+z),hash(a+z+ivec2(1,0)),f.x),mix(hash(a+z+ivec2(0,1)),hash(a+z+1),f.x),f.y),f.z);}
 float box(vec2 p,vec2 c,vec2 h){vec2 d=abs(p-c)-h;return max(d.x,d.y);}
-void main(){vec3 n=normalize(Nn);float ao=AM.x;int m=int(AM.y+.5);vec3 a=vec3(.05);float r=.7,f=.04,sh=.3;float w=fwidth(Q.x)+fwidth(Q.y)+.0005;
+void main(){vec3 n=normalize(Nn);float ao=AM.x;int m=int(AM.y+.5);
+ if(uHide>.5){if(m>=4||(uHide>1.5&&(m==0||m==2)&&Q.x*(2.5-uHide)>0.)||(m==0&&(abs(Q.x)<.235||length(P-uCam)<.20))||(m==1&&Q.y>.98))discard;if(!gl_FrontFacing){O=vec4(cJ*.30*ambient(-n,.7),0);return;}}else if(!gl_FrontFacing)discard;vec3 a=vec3(.05);float r=.7,f=.04,sh=.3;float w=fwidth(Q.x)+fwidth(Q.y)+.0005;
  float wv=sin((Q.x+Q.y)*2600.)*sin((Q.y-Q.x+Q.z)*2600.)*exp(-w*900.);
  if(m==0){float ax=abs(Q.x);float yoke=smoothstep(-w,w,Q.y-1.375-.10*ax+.02*sin(ax*9.));a=mix(cJ,cJ2,yoke);float arm=smoothstep(.40,.40+w,ax);a=mix(a,cJ,arm);
   float cuff=smoothstep(.535,.535+w,ax);a=mix(a,vec3(.03),cuff);
@@ -44,8 +49,13 @@ void main(){vec3 n=normalize(Nn);float ao=AM.x;int m=int(AM.y+.5);vec3 a=vec3(.0
  else if(m==6){a=vec3(.03);r=.45;}
  else if(m==7){a=vec3(.045,.05,.06);a=mix(a,cJ2*.6,smoothstep(.5,.6,sin(Q.y*130.+sin(Q.x*60.))*.5+.5)*.35*step(Q.y,1.6));r=.9;sh=.5;}
  else{a=vec3(.055,.06,.065);a=mix(a,cJ*.9,step(1.40,Q.y)*step(Q.z,-.12));float s=abs(Q.y-1.40);if(Q.z<-.1)a*=1.-.5*smoothstep(.003+w,0.,s);a*=1.+.12*wv;r=.7;}
- n=normalize(n+.05*wv*vec3(1,0,1));float up=smoothstep(.1,.9,n.y),k=vnoise(Q.xy*24.+Q.z*19.)*.55+vnoise(Q.zy*90.+Q.x*70.)*.45;float low=smoothstep(1.0,.2,Q.y);
- float sn=smoothstep(.80,.52,k+.60-uSnow*(.34*up+.42*low));a=mix(a,vec3(.9,.93,.97),sn*.9);r=mix(r,.7,sn);
+ vec3 nw=n;n=normalize(n+.05*wv*vec3(1,0,1));
+ // powder caught by the cloth: grains first, then clumps, settling in folds, on upward faces and up the legs
+ float up=smoothstep(-.1,.95,nw.y),low=smoothstep(1.05,.18,Q.y),fold=smoothstep(.95,.45,AM.x),px=w*.5;
+ float big=h3(Q*21.),mid=h3(Q*67.+9.),fine=mix(.5,h3(Q*240.+3.),exp(-px*180.)),grit=mix(.5,h3(Q*720.),exp(-px*520.));
+ float cov=uSnow*(.05+.26*up+.50*low+.26*fold)*(m==2?1.25:m==4?.55:m==3?1.35:1.)*(.55+.9*big);
+ float body=big*.34+mid*.34+fine*.22+grit*.10,cake=smoothstep(1.02-cov,1.20-cov,body+.38),frost=clamp(cov*1.1,0.,1.)*smoothstep(.42,.72,fine*.5+grit*.5)*.55;
+ float sn=max(cake,frost);if(sn>.01){vec3 e=vec3(.004,0,0);float c0=h3(Q*67.+9.);vec3 gb=vec3(h3((Q+e.xyy)*67.+9.)-c0,h3((Q+e.yxy)*67.+9.)-c0,h3((Q+e.yyx)*67.+9.)-c0);n=normalize(n-gb*1.5*cake+(vec3(grit,fine,mid)-.5)*.55*sn);a=mix(a,vec3(.90,.93,.96)*(.86+.14*mid),sn);r=mix(r,.62,sn);sh=mix(sh,.15,sn);ao=mix(ao,min(1.,ao*1.25),cake);}
  O=vec4(atmos(surf(a,n,P,r,f,ao,sh),P),0);}`;
 const GV = /* glsl */`in vec3 position,normal;uniform mat4 uM;uniform float uBend;out vec3 P,Nn,Q;void main(){Q=position;vec3 q=position;q.y+=uBend*q.z*q.z;vec4 w=uM*vec4(q,1);P=w.xyz;Nn=normalize(mat3(uM)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
 const GF = /* glsl */`in vec3 P,Nn,Q;uniform int uKind;uniform vec3 cJ,cJ2;uniform float uL;${FAB}
@@ -53,7 +63,7 @@ void main(){vec3 n=normalize(Nn);vec3 a=vec3(.03);float r=.35,f=.05;
  if(uKind<2){float z=Q.z/uL,w=fwidth(Q.x)+fwidth(Q.z);bool top=Q.y>.004&&uKind<2;
   if(top){float s=sin(z*7.+Q.x*(uKind==1?9.:16.)+1.3*sin(z*5.));a=mix(vec3(.80,.79,.75),cJ,smoothstep(-w*6.,w*6.,s-.15));a=mix(a,vec3(.03),smoothstep(-w*6.,w*6.,s-.72));a=mix(a,cJ2,smoothstep(w*6.,-w*6.,s+.80));}
   else{a=mix(vec3(.04),cJ,smoothstep(.0,.02,sin(z*11.)*.5));r=.25;}
-  float sn=smoothstep(.62,.72,vnoise(Q.xz*vec2(40.,17.))*.6+vnoise(Q.xz*90.)*.4+.16*abs(z))*step(.0,n.y);a=mix(a,vec3(.9,.93,.97),sn);r=mix(r,.7,sn);}
+  float k=vnoise(Q.xz*vec2(30.,9.))*.45+vnoise(Q.xz*110.)*.3+vnoise(Q.xz*420.)*.25,edge=smoothstep(.55,1.,abs(Q.x)/(uKind==1?.13:.055));float sn=smoothstep(.56,.80,k+.14*abs(z)+.12*edge)*step(.0,n.y);a=mix(a,vec3(.9,.93,.96),sn*.92);n=normalize(n+vec3(vnoise(Q.xz*110.)-.5,0,vnoise(Q.zx*110.)-.5)*.5*sn);r=mix(r,.65,sn);}
  else if(uKind==2){a=vec3(.05);r=.4;if(Q.y>.055)a=mix(a,cJ,.0);}
  else{a=Q.y<-.0?vec3(.55,.56,.57):vec3(.03);r=.28;f=.3;}
  O=vec4(atmos(surf(a,n,P,r,f,1.,0.),P),0);}`;
@@ -85,10 +95,10 @@ export class Rider {
     const c = this.col = { cJ: { value: new T.Color(.62, .055, .02) }, cJ2: { value: new T.Color(.80, .74, .62) }, cP: { value: new T.Color(.055, .075, .085) } };
     this.u = { uB: { value: this.B }, uHide: { value: 0 }, uSpd: { value: 0 }, uSnow: { value: .4 }, ...c };
     const add = (geo, vs, fs, u, o = {}) => { const k = new T.Mesh(geo, mat(vs, fs, u, { world: true, ...o })); k.frustumCulled = false; scene.add(k); const s = new T.Mesh(geo, mat(vs, 'void main(){O=vec4(1);}', { ...u, uHide: { value: 0 } }, { light: false, side: T.DoubleSide })); s.frustumCulled = false; shadow.add(s); return [k, s]; };
-    this.body = add(g, MATV, MATF, this.u);
+    this.body = add(g, MATV, MATF, this.u, { side: T.DoubleSide });
     const gear = (geo, kind, L) => { const u = { uM: { value: new T.Matrix4() }, uBend: { value: 0 }, uKind: { value: kind }, uL: { value: L }, ...c }; return { k: add(geo, GV, GF, u, { side: T.DoubleSide }), u }; };
     const ski = plank(1.86, .142, .112, .20, .11, .016), brd = plank(1.60, .305, .255, .15, .15, .013);
-    const bind = merge([bx(.075, .022, .10, 0, .026, .165), cy(.012, .012, .07, 0, .055, .19, Math.PI / 2), bx(.055, .045, .055, 0, .05, .20, -.4), bx(.075, .022, .09, 0, .026, -.13), bx(.05, .075, .05, 0, .065, -.155, .25), bx(.045, .02, .10, 0, .07, -.205, .5)]);
+    const bind = merge([bx(.075, .022, .10, 0, .026, .165), cy(.012, .012, .07, 0, .055, .19, Math.PI / 2), bx(.055, .045, .055, 0, .05, .20, -.4), bx(.075, .022, .10, 0, .026, -.11), bx(.05, .05, .045, 0, .052, -.125, .2), bx(.035, .014, .05, 0, .066, -.155, .35)]);
     const bb = []; for (const s of [1, -1]) { const m = new T.Matrix4().makeRotationY(-Math.PI / 2 - s * .20).setPosition(0, 0, s * .26); const q = [bx(.135, .02, .27, 0, .022, .03), bx(.012, .06, .24, .072, .045, .02), bx(.012, .06, .24, -.072, .045, .02), bx(.13, .20, .016, 0, .135, -.095, -.16), bx(.13, .035, .05, 0, .125, .075, .7), bx(.12, .028, .05, 0, .085, .165, .5)]; q.forEach(x => bb.push(x.applyMatrix4(m))); }
     const pole = merge([cy(.007, .005, 1.10, 0, -.52, 0), cy(.017, .015, .13, 0, .0, 0), cy(.045, .045, .008, 0, -1.0, 0)]);
     this.gear = { sL: gear(ski, 0, 1.86), sR: gear(ski, 0, 1.86), bL: gear(bind, 2, 1), bR: gear(bind, 2, 1), bd: gear(brd, 1, 1.6), bbd: gear(merge(bb), 2, 1), pL: gear(pole, 3, 1), pR: gear(pole, 3, 1) };
@@ -127,6 +137,7 @@ export class Rider {
       const lx = lerp(.36, .11, k); set('fL', lx, .95 - f * .10 + w, -.93); set('fR', -lx, .95 - f * .10 - w, -.93); set('fdL', .25, -.35, -1); set('fdR', -.25, -.35, -1); set('fuL', 0, 1, -.35); set('fuR', 0, 1, -.35); set('kL', .1, -1, .1); set('kR', -.1, -1, .1); set('eL', .1, .5, -.6); set('eR', -.1, .5, -.6);
     }
     if (s.mode !== 'wing' && !s.air) { const k = (s.steep || 0) * (1 - .6 * s.tuck), b = s.mode === 'board' ? .6 : 1; g.CU.z -= .85 * k * b; g.U.z -= .38 * k * b; g.HF.y += .30 * k; g.P.z -= .05 * k; g.hL.z -= .10 * k; g.hR.z -= .10 * k; g.hL.y += .06 * k; g.hR.y += .06 * k; } // stay stacked over the feet on steep ground
+    if (s.fp && s.mode !== 'wing') { if (s.mode === 'ski') { if (!s.air) for (const [h, d] of [[g.hL, 1], [g.hR, -1]]) { h.y = Math.min(h.y + .13, 1.04); h.z += .15; h.x -= d * .05; } } else { g.hL.y = Math.min(g.hL.y, .92); g.hL.x -= .22; g.hL.z += .06; } } // keep the arms at the edge of the goggles
     const G0 = s.grab; this.reach = null;
     if (G0 && s.mode !== 'wing') {
       const q = G0[3], k = s.tweak, B = s.mode === 'board'; g.fL.y += .13; g.fR.y += .13; const nose = (q.up || 0) - (q.back || 0);
@@ -139,16 +150,25 @@ export class Rider {
         if (q.twist) { g.fdL.x += .35 * k; g.fdR.x += .35 * k; }
         if (q.eagle) { g.fL.x += .42 * k; g.fR.x -= .42 * k; g.fL.y -= .25; g.fR.y -= .25; g.fdL.x += .15; g.fdR.x -= .15; set('hL', .85, 1.35, .1); set('hR', -.85, 1.35, .1); g.CU.set(0, 1, .05); g.P.y += .12; }
         if (q.daffy) { g.fL.z += .52 * k; g.fR.z -= .48 * k; g.fL.y -= .10; g.fR.y -= .08; tilt(g.fdL, 1.2 * k); tilt(g.fdR, -1.3 * k); set('hR', -.45, 1.2, .55); set('hL', .55, 1.2, -.3); g.CU.set(0, 1, .05); g.P.y += .12; }
+        if (q.iron) { g.fdL.set(-.85 * k, .10, 1); g.fdR.set(.85 * k, .10, 1); g.fL.x = .08; g.fR.x = -.08; g.fL.y += .075 * k; g.fL.z -= .06; g.fR.z -= .06; g.kL.set(.7, .1, 1); g.kR.set(-.7, .1, 1); set('hL', .80, 1.42, .10); set('hR', -.80, 1.42, .10); g.CU.set(0, 1, .12); g.P.y += .10; }
+        if (q.scratch) { for (const f of [g.fL, g.fR]) { f.z -= .34 * k; f.y += .10 * k; } tilt(g.fdL, -1.75 * k); tilt(g.fdR, -1.75 * k); g.fdL.x -= .10; g.fdR.x += .10; g.U.z -= .30 * k; g.CU.set(0, 1, -.18 * k); g.P.z += .12; g.P.y += .12; set('hL', .55, 1.62, .30); set('hR', -.55, 1.62, .30); }
+        if (q.superman) { for (const f of [g.fL, g.fR]) { f.z -= .74 * k; f.y += .36 * k; } g.fdL.set(-.42 * k, -.75 * k, 1); g.fdR.set(.42 * k, -.75 * k, 1); g.fL.y += .07 * k; g.U.z += .95 * k; g.CU.set(0, 1, 1.25 * k); g.HF.y += .5; g.P.y += .10; set('hL', .24, 1.30, .92); set('hR', -.24, 1.30, .92); }
+        if (q.scissor) { const o = Math.sin(t * 7.5), c = Math.cos(t * 7.5); g.fdL.set(-.72 * o * k, .05, 1); g.fdR.set(.72 * o * k, .05, 1); g.fL.x = .13; g.fR.x = -.13; g.fL.y += .09 * Math.max(0, o) * (c > 0 ? 1 : .8); g.fR.y += .05 * Math.max(0, -o); g.fL.z += .16 * c * k; g.fR.z -= .16 * c * k; set('hL', .66, 1.28 + .12 * c, .20 - .2 * c); set('hR', -.66, 1.28 - .12 * c, .20 + .2 * c); g.CU.set(0, 1, .12); g.P.y += .10; }
         if (q.scis) { g.fdL.x -= .55 * k; tilt(g.fdL, -.35); g.fL.z -= .2; g.fL.y += .12; tilt(g.fdR, .35 * k); g.fR.z += .1; }
       } else {
         const yaw = (q.shift || 0) * (.4 + .6 * k), ti = (q.up || 0) * (.35 + .35 * k), L = g.fL, R = g.fR; if (q.up) { L.y += Math.sin(ti) * .26; R.y -= Math.sin(ti) * .26; L.z -= .03; R.z += .0; }
         if (q.bone) { const b = q.bone * k; L.z += .10 * Math.max(0, b); L.y -= .12 * Math.max(0, b); R.z -= .10 * Math.max(0, -b); R.y -= .12 * Math.max(0, -b); }
         if (q.method) { const m = .35 + .65 * k; for (const f of [L, R]) { f.x += .34 * m; f.y += .16 * m; } g.U.x += .55 * m; g.CU.x += .75 * m; g.fuL.set(-.75 * m, 1, 0); g.fuR.set(-.75 * m, 1, 0); g.kL.y -= .9 * m; g.kR.y -= .9 * m; set('hR', -.35, 1.45, -.55); }
         L.x += yaw * .25; R.x -= yaw * .25;
+        if (q.shifty) { const o = k * (.8 + .2 * Math.sin(t * 5)); L.x += .24 * o; R.x -= .24 * o; L.z -= .11 * o; R.z += .11 * o; g.fdL.z += .9 * o; g.fdR.z += .9 * o; g.kL.z += .8 * o; g.kR.z += .8 * o; g.CF.z -= .5 * o; set('hL', -.62, 1.22, .42); set('hR', .25, 1.28, -.62); g.P.y += .06; }
+        if (q.stiffy) { for (const f of [L, R]) { f.x -= .42 * k; f.y += .24 * k; } g.fuL.set(.75 * k, 1, 0); g.fuR.set(.75 * k, 1, 0); g.U.x += .10; g.CU.x -= .35 * k; g.P.x += .12; }
+        if (q.christ) { for (const f of [L, R]) { f.x += .30 * k; f.y += .08 * k; } g.fuL.set(-.55 * k, 1, 0); g.fuR.set(-.55 * k, 1, 0); g.kL.y -= .7 * k; g.kR.y -= .7 * k; g.U.x += .35 * k; g.CU.set(.22 * k, 1, 0); set('hL', -.10, 1.46, .86); set('hR', -.10, 1.46, -.86); g.HF.y += .4; g.P.y += .08; }
+        if (q.varial) { L.y += .10; R.y += .10; L.z -= .08; R.z += .08; set('hL', -.35, 1.36, .66); set('hR', -.35, 1.36, -.66); if (this.vT === undefined) this.vT = 0; }
       }
       g.CU.x *= .8; if (G0[1] && !q.method) { const B2 = G0[1] === 'L' ? 1 : G0[1] === 'R' ? -1 : 0; g.CU.z += B ? -.25 * B2 * -1 : .30; g.CU.x += B ? -.28 : B2 * .25; if (B2) { const o = B2 > 0 ? 'hR' : 'hL'; if (B) g[o].set(-.35, 1.30, -B2 * .72); else g[o].set(-B2 * .72, 1.30, -.05); } }
       if (G0[2]) this.reach = G0;
     }
+    if (s.fp && s.mode === 'board') { g.hL.y = Math.min(g.hL.y, 1.02); }
     if (s.crash) { const n = (a, b) => Math.sin(t * a + b) * s.crash; for (const [k, m] of [['hL', .45], ['hR', .45], ['fL', .22], ['fR', .22], ['CU', .5], ['HF', .4]]) { g[k].x += m * n(7.1, k.charCodeAt(1)); g[k].y += m * n(5.7, k.charCodeAt(1) * 2) + (k[0] === 'f' ? .15 : 0); g[k].z += m * n(6.3, k.charCodeAt(1) * 3); } }
   }
   update(s, root, dt, t) {
@@ -161,12 +181,14 @@ export class Rider {
     const at = (m, rest, o) => V().subVectors(rest, o).applyMatrix4(m), spi = basis(mk(), sU, sF, at(pel, J[1][0], J[0][0])), che = basis(mk(), p.CU, p.CF, at(spi, J[2][0], J[1][0]));
     const nk = at(che, J[3][0], J[2][0]), hu = p.CU.clone().normalize().lerp(V(0, 1, 0), s.mode === 'wing' ? 0 : .7); if (s.mode === 'wing') hu.set(0, 1, .25); const hd = basis(mk(), hu, p.HF, nk);
     [pel, spi, che, hd].forEach((m, i) => { loc[i] = m; });
+    for (const [k, i] of [['L', 10], ['R', 13]]) { const h = at(pel, J[i][0], J[0][0]), d = V().subVectors(p['f' + k], h), l = d.length(); if (l > .838) p['f' + k].copy(h).addScaledVector(d, .838 / l); } // gear never leaves the boots
     // gear frames in rider space
     const foot = (k) => { const m = basis(mk(), p['fu' + k], p['fd' + k]); m.setPosition(p['f' + k]); return m; }; const fL = foot('L'), fR = foot('R'); const o = V(0, -.145, 0);
     // basis() keeps up exact; a pitched ski needs forward exact instead
     const fix = (m, k) => { const z = p['fd' + k].clone().normalize(), y = p['fu' + k].clone(); y.addScaledVector(z, -y.dot(z)).normalize(); m.makeBasis(V().crossVectors(y, z), y, z).setPosition(p['f' + k]); }; fix(fL, 'L'); fix(fR, 'R');
     const sk = m => m.clone().multiply(mk().makeTranslation(0, -.145, 0)), SL = sk(fL), SR = sk(fR);
     const bz = V().subVectors(p.fL, p.fR).normalize(), by = V().addVectors(p.fuL, p.fuR); const BD = mk(); by.addScaledVector(bz, -by.dot(bz)).normalize(); BD.makeBasis(V().crossVectors(by, bz), by, bz).setPosition(V().addVectors(p.fL, p.fR).multiplyScalar(.5).addScaledVector(by, -.145).addScaledVector(V().crossVectors(by, bz), -.045));
+    if (this.vT !== undefined) { this.vT += dt; const u = clamp(this.vT / .8, 0, 1), e = u * u * (3 - 2 * u); BD.multiply(mk().makeTranslation(0, -.17 * Math.sin(Math.PI * u), 0)).multiply(mk().makeRotationY(e * 2 * Math.PI)); if (u >= 1 && !(s.grab && s.grab[3].varial)) this.vT = undefined; }
     const hand = { L: p.hL.clone(), R: p.hR.clone() };
     if (this.lastReach && this.hold > 0) { const [, hs, tg] = this.lastReach, e = this.hold * this.hold * (3 - 2 * this.hold); if (tg) for (const k of hs) { const q = V(...(k === 'R' && tg.q ? tg.q : tg.p)), m = tg.ski ? ((tg.ski === 'LR' ? k : tg.ski) === 'L' ? SL : SR) : BD; hand[k].lerp(q.applyMatrix4(m), e); } }
     const limb = (i, a, b, pole, l1, l2, ref) => { // two-bone IK

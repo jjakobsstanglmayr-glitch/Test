@@ -95,8 +95,8 @@ export class Forest {
     const imp = new T.Mesh(ig, im); imp.frustumCulled = false; scene.add(imp);
     // boulders
     let ico = new T.IcosahedronGeometry(1, 9); const pa = ico.attributes.position; const v = new T.Vector3();
-    for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); let k = 1; for (let c = 0; c < 9; c++) { const d = new T.Vector3(hash(c, 1) - .5, hash(c, 2) - .5, hash(c, 3) - .5).normalize(), o = .62 + .3 * hash(c, 4), q = v.dot(d); if (q > o) k = Math.min(k, o / q); } v.multiplyScalar(k * (.94 + .12 * vnoise(v.x * 4 + 9, v.y * 4 + v.z * 3))); pa.setXYZ(i, v.x, v.y * .85, v.z); }
-    ico.deleteAttribute('uv'); ico.computeVertexNormals(); // facet normals suit fractured rock
+    for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); let k = 1; for (let c = 0; c < 9; c++) { const d = new T.Vector3(hash(c, 1) - .5, hash(c, 2) - .5, hash(c, 3) - .5).normalize(), o = .62 + .3 * hash(c, 4), q = v.dot(d); if (q > o) k = Math.min(k, o / q); } v.multiplyScalar(k * (.985 + .03 * vnoise(v.x * 4 + 9, v.y * 4 + v.z * 3))); pa.setXYZ(i, v.x, v.y * .85, v.z); }
+    ico.deleteAttribute('uv'); ico.computeVertexNormals(); { const N = ico.attributes.normal; for (let i = 0; i < N.count; i++) { const q = v.fromBufferAttribute(pa, i).normalize(), a = .4; N.setXYZ(i, N.getX(i) * (1 - a) + q.x * a, N.getY(i) * (1 - a) + q.y * a, N.getZ(i) * (1 - a) + q.z * a); } } // facet normals suit fractured rock
     const rg = new T.InstancedBufferGeometry(); rg.setAttribute('position', pa); rg.setAttribute('normal', ico.attributes.normal); this.rg = inst(rg, 400);
     this.rocks = new T.Mesh(this.rg, mat(VS_R, FS_R, {}, { world: true })); this.rocks.frustumCulled = false; scene.add(this.rocks);
     const dt = mat(VS_T, `in vec2 U;in float vY;uniform sampler2D uTx;void main(){if(U.x>-1.&&texture(uTx,U).a<.35&&abs(U.x-.5)>.22)discard;O=vec4(1);}`, { uTx: tx }, { side: T.DoubleSide, light: false }), dr = mat(VS_R, `void main(){O=vec4(1);}`, {}, { light: false });

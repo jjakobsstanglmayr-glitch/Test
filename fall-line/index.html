@@ -43,6 +43,7 @@ body[data-state=play] #hud{display:block}body[data-photo="1"] #hud>*{display:non
 dialog{border:0;padding:26px;background:var(--snow);color:var(--ink);width:min(720px,94vw);max-height:90vh;touch-action:pan-y}dialog::backdrop{background:rgb(14 24 31/.6)}
 dialog h2:focus{outline:0}dialog h2{margin:0 0 12px;font-size:32px;font-stretch:80%;line-height:1.05}dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:7px 16px;margin:0 0 18px}dt{font-weight:700}dd{margin:0}#hx{background:var(--ink);color:var(--snow)}
 @media(max-width:560px){#menu{background:linear-gradient(0deg,rgb(14 24 31/.82),rgb(14 24 31/.35) 60%,transparent)}#drops button{grid-template-columns:1fr auto 5.4em;gap:10px}}
+@media(max-height:720px){#menu p{display:none}}
 @media(max-height:760px){h1{font-size:72px}#menu section{gap:12px}#drops button{min-height:44px}}
 @media(prefers-reduced-motion:reduce){#trick.on{animation:none}}
 </style></head><body>
@@ -55,6 +56,7 @@ dialog h2:focus{outline:0}dialog h2{margin:0 0 12px;font-size:32px;font-stretch:
 <div id="drops"></div>
 <div class="row" id="times"></div>
 <div class="row"><button id="go">Drop in</button><button id="resume" hidden>Resume</button><button id="keys">Controls</button></div>
+<div class="row"><button id="s-calm">Calm spins</button><button id="s-normal">Normal</button><button id="s-fast">Fast spins</button></div>
 <div class="row"><button id="q-low">Low</button><button id="q-medium">Medium</button><button id="q-high">High graphics</button></div>
 </section></main>
 <div id="hud">
@@ -64,11 +66,11 @@ dialog h2:focus{outline:0}dialog h2{margin:0 0 12px;font-size:32px;font-stretch:
 <div id="trick" role="status"><div id="tn"></div><div id="tp"></div></div>
 <div id="chw"><div id="chg"></div></div>
 <div id="g"><button id="g-ski"><kbd>1</kbd>Ski</button><button id="g-board"><kbd>2</kbd>Board</button><button id="g-wing"><kbd>3</kbd>Wingsuit</button><button id="fp" aria-pressed="false"><kbd>V</kbd>First person</button></div>
-<div id="touch"><div id="stick"><div id="knob"></div></div><div id="tb"><button data-t="L">Left grab</button><button data-t="R">Right grab</button><button data-t="slash">Slash</button><button data-t="jump">Jump</button></div></div>
+<div id="touch"><div id="stick"><div id="knob"></div></div><div id="tb"><button data-t="L">Left grab</button><button data-t="R">Right grab</button><button data-t="slash">Slash, style</button><button data-t="jump">Jump</button></div></div>
 </div>
 <dialog id="help"><h2 tabindex="-1" autofocus>On the snow</h2><dl><dt>A / D</dt><dd>Carve left and right</dd><dt>W / S</dt><dd>Tuck for speed, or throw them sideways to brake</dd><dt>Shift</dt><dd>Slash: break the tail loose and throw powder</dd><dt>Space</dt><dd>Hold to load, release to pop</dd><dt>X</dt><dd>Turn to ride switch</dd><dt>1, 2, 3 or F</dt><dd>Skis, snowboard, wingsuit, at any time</dd></dl>
-<h2>In the air</h2><dl><dt>A / D, W / S</dt><dd>Spin, front and back flip</dd><dt>Q / E</dt><dd>Tip off axis for corks</dd><dt>Left / right mouse (J / K)</dt><dd>Left or right hand grab. Hold W, S or a side as you press for a different grab, and keep holding to tweak it</dd><dt>Both (L)</dt><dd>Truck driver, daffy, spread eagle, rocket air, squirrel</dd><dt>Before landing</dt><dd>Let go of everything and the rider spots the slope</dd></dl>
-<h2>Wingsuit</h2><dl><dt>W / S</dt><dd>Dive for speed, flare to float</dd><dt>A / D, Q / E</dt><dd>Bank into turns, barrel roll</dd><dt>Close to the ground</dt><dd>Scores proximity points. Press 1 or 2 to land it on skis or board</dd></dl>
-<h2>Anywhere</h2><dl><dt>V</dt><dd>First or third person</dd><dt>R, Shift+R</dt><dd>Back to the last good snow, or to the summit</dd><dt>T, P, Esc</dt><dd>Change the light, photo mode, menu</dd></dl><p>Gamepads work too: triggers grab, A jumps, d-pad changes gear.</p><button id="hx">Got it</button></dialog>
+<h2>In the air</h2><dl><dt>A / D, W / S</dt><dd>Spin, front and back flip</dd><dt>Q / E</dt><dd>Tip off axis for corks</dd><dt>Left / right mouse (J / K)</dt><dd>Left or right hand grab. Hold W, S or a side as you press for a different grab, and keep holding to tweak it</dd><dt>C or middle mouse</dt><dd>Style tricks. Skis: iron cross, backscratcher, superman, scissor kicks. Board: shifty, stiffy, Christ air, varial. W, S or a side picks which one</dd><dt>Both (L)</dt><dd>Truck driver, daffy, spread eagle, rocket air, squirrel</dd><dt>Let go to stop</dt><dd>A spin eases out on the next 180, and a flip past a quarter turn finishes itself</dd><dt>Shift</dt><dd>Hold for faster rotation</dd></dl>
+<h2>Wingsuit</h2><dl><dt>W / S</dt><dd>Dive for speed, flare to float</dd><dt>A / D, Q / E</dt><dd>Bank into turns, barrel roll</dd><dt>Space with W / S</dt><dd>Front or back flip</dd><dt>Close to the ground</dt><dd>Scores proximity points. Press 1 or 2 to land it on skis or board</dd></dl>
+<h2>Anywhere</h2><dl><dt>V</dt><dd>First or third person</dd><dt>R, Shift+R</dt><dd>Back to the last good snow, or to the summit</dd><dt>T, P, Esc</dt><dd>Change the light, photo mode, menu</dd></dl><p>Gamepads work too: triggers grab, B in the air does style tricks, A jumps, d-pad changes gear.</p><button id="hx">Got it</button></dialog>
 <script type="module" src="js/main.js"></script>
 </body></html>
