@@ -61,18 +61,18 @@ void main(){vec4 a=texture(uA,U);if(a.a<.02)discard;vec4 b=texture(uB,U);vec3 n=
  O=vec4(atmos(treeLit(al0,N,sn,mix(b.w,1.,.2),P,1.),P),al);}`;
 const VS_R = /* glsl */`in vec3 position,normal;in vec4 aP;in vec2 aR;out vec3 P,Nn,Q;
 void main(){float c=cos(aR.x),s=sin(aR.x);vec3 q=position*vec3(1.+aR.y*.5,1.-aR.y*.25,1.),n=normal;q=vec3(c*q.x-s*q.z,q.y,s*q.x+c*q.z)*aP.w;Nn=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);P=q+aP.xyz;Q=position*aP.w+aP.xyz*.37;gl_Position=projectionMatrix*viewMatrix*vec4(P,1);}`;
-const FS_R = /* glsl */`in vec3 P,Nn,Q;uniform sampler2D uRock;
+export const FS_R = /* glsl */`in vec3 P,Nn,Q;uniform sampler2D uRock;
 void main(){vec3 n=normalize(Nn),a=pow(abs(n),vec3(4));a/=a.x+a.y+a.z;vec3 q=Q*.3;vec3 t=texture(uRock,q.zy).xyz*a.x+texture(uRock,q.xz).xyz*a.y+texture(uRock,q.xy).xyz*a.z;
  vec3 r=normalize(n+(t.xyx*2.-1.)*.8);float sn=smoothstep(.42,.62,n.y+(t.z-.5)*.35+(vnoise(Q.xz*1.7)-.5)*.3);r=normalize(mix(r,n,sn));vec3 al=mix(mix(vec3(.08),vec3(.22,.195,.175),t.z),vec3(.92,.95,.98),sn);
  float v=sunVis(P,r),nl=dot(r,uSun);O=vec4(atmos(al*(uSunC*v/PI*max(0.,(nl+.15*sn)/(1.+.15*sn))+ambient(r,mix(.4+.5*t.z,1.,sn))),P),1);}`;
 export class Forest {
   constructor(r, scene, shadow, q) {
-    this.range = q.trees; const cells = this.cells = new Map(), far = [], st = 14, n = Math.floor(TILE / st);
+    this.range = q.trees; const cells = this.cells = new Map(), far = [], st = 11.5, n = Math.floor(TILE / st);
     this.key = (i, j) => (((j % 64) + 64) % 64) * 64 + ((i % 64) + 64) % 64;
     const put = (kind, x, y, z, s, a, b) => { const k = this.key(Math.floor(x / 128), Math.floor(z / 128)); let c = cells.get(k); if (!c) cells.set(k, c = { t: [], r: [] }); c[kind].push([x, y, z, s, a, b]); };
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const x = (i + .1 + .8 * hash(i, j + 5000)) * st, z = (j + .1 + .8 * hash(i + 5000, j)) * st, b = base(x, z), h = b[0], sn = b[1]; if (h > 1250) continue;
-      const den = vnoise(x / 190, z / 190) * .75 + vnoise(x / 47, z / 47) * .35 - Math.max(0, (h - 620) / 700) - (h < 95 ? .25 : 0); if (den < .42 + .3 * hash(i, j)) continue;
+      const cl = vnoise(x / 210, z / 210) * .7 + vnoise(x / 60, z / 60) * .42, up = Math.max(0, (h - 520) / 640), den = cl - up * .62 - (h < 78 ? .5 : 0); if (den < .43 + .17 * hash(i, j)) continue; // closed stands low down, islands of trees higher up
       const g = Math.hypot(base(x + 5, z)[0] - base(x - 5, z)[0], base(x, z + 5)[0] - base(x, z - 5)[0]) / 10; if (g > .98 || sn < .7) continue;
       const s = (.75 + .85 * hash(i + 9, j + 9)) * (1 - .45 * Math.max(0, (h - 500) / 750)) * 1.25, a = hash(i, j + 71) * 6.283; far.push([x, h - .2, z, s, a]); put('t', x, h - .25, z, s, a, 0);
     }
@@ -109,9 +109,11 @@ export class Forest {
     for (let j = d0; j <= d1; j++) for (let i = c0; i <= c1; i++) {
       const c = this.cells.get(this.key(i, j)); if (!c) continue; const ox = Math.floor(i / 64) * TILE, oz = Math.floor(j / 64) * TILE;
       for (const t of c.t) { const X = t[0] + ox, Z = t[2] + oz, d = Math.hypot(X - x, Z - z); if (d < R && a < 700) { tp.aP.setXYZW(a, X, t[1], Z, t[3]); tp.aR.setXY(a++, t[4], 0); if (d < 30) this.near.push([X, t[1], Z, .28 * t[3], 9.5 * t[3], 't']); } }
+      for (const t of c.s || []) { const X = t[0] + ox, Z = t[2] + oz; if (Math.hypot(X - x, Z - z) < 40) this.near.push([X, t[1], Z, t[3], t[4], 's']); }
       for (const t of c.r) { const X = t[0] + ox, Z = t[2] + oz, d = Math.hypot(X - x, Z - z); if (d < 250 && b < 400) { rp.aP.setXYZW(b, X, t[1], Z, t[3]); rp.aR.setXY(b++, t[4], t[5]); if (d < 30) this.near.push([X, t[1], Z, .85 * t[3], .7 * t[3], 'r']); } }
     }
     this.tg.instanceCount = a; this.rg.instanceCount = b; for (const p of [tp, rp]) { p.aP.needsUpdate = p.aR.needsUpdate = true; }
   }
+  solid(x, y, z, r, h) { x = ((x % TILE) + TILE) % TILE; z = ((z % TILE) + TILE) % TILE; const k = this.key(Math.floor(x / 128), Math.floor(z / 128)); let c = this.cells.get(k); if (!c) this.cells.set(k, c = { t: [], r: [] }); (c.s ||= []).push([x, y, z, r, h]); }
   hit(p) { for (const o of this.near) if (Math.hypot(p.x - o[0], p.z - o[2]) < o[3] + .25 && p.y < o[1] + o[4] && p.y > o[1] - 2) return o; return null; }
 }

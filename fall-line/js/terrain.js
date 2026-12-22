@@ -85,7 +85,9 @@ void main(){vec3 V=uCam-P;float D=length(V);V/=D;vec4 nt=texture(uN,(X/4.+.5)/20
  vec3 Ng=normalize(vec3(-g.x,1.,-g.y));
  // rock appears where the pack is thin and the face is steep
  float rn=vnoise(X/9.)*.5+vnoise(X/2.7)*.3+vnoise(X/31.)*.35;float steep=N0.y;
- float rk=smoothstep(1.35,.55,snow+(rn-.55)*2.1)*smoothstep(.93,.80,steep);rk=max(rk,smoothstep(.56,.46,steep+(rn-.55)*.3));
+ float alt=smoothstep(700.,2100.,P.y),big=vnoise(X/85.)*.6+vnoise(X/33.)*.4,horz=abs(N0.x)>abs(N0.z)?X.y:X.x;
+ float strat=vnoise(vec2(P.y*.045+rn*1.2,horz*.006));float rk=smoothstep(1.35,.55,snow+(rn-.55)*2.2)*smoothstep(.90,.76,steep);rk=max(rk,(1.-smoothstep(2.2,5.,snow+(rn-.575)*2.)*smoothstep(.52,.60,steep))*smoothstep(.672,.612,steep+(rn-.575)*.16+(big-.5)*.26+(strat-.5)*.16-.03*alt));
+ rk*=1.-smoothstep(300.,120.,D)*.0;
  vec3 L=uSun,H=normalize(L+V);float vis=sunVis(P,Ng),occ=ao;vec3 col;
  // snow
  vec2 m=vec2(0);float f0=exp(-px*90.),f1=exp(-px*30.),f2=exp(-px*5.),f3=exp(-px*.7);
@@ -95,6 +97,8 @@ void main(){vec3 V=uCam-P;float D=length(V);V/=D;vec4 nt=texture(uN,(X/4.+.5)/20
  float wind=smoothstep(.50,.74,vnoise(X/37.)*.65+vnoise(X/11.)*.35)*(1.-carve*4.)*step(D,260.);if(wind>.01){float e=.05+px,c=ridge(X);vec2 gr=vec2(ridge(X+vec2(e,0))-c,ridge(X+vec2(0,e))-c)/e;m-=gr*.12*wind*exp(-px*2.2);cav-=.05*wind*(1.-c)*f2;}
  if(D<32.){float den=.004+.05*smoothstep(.62,.85,vnoise(X/7.))+.50*churn,k=1.-smoothstep(18.,32.,D);vec3 a=crumbs(X,5.3,den*.5)*exp(-px*20.),b=crumbs(r1*X,9.,den)*exp(-px*70.),c=crumbs(r2*X,27.,den*1.3)*exp(-px*300.);m+=k*(a.xy+b.xy*r1+c.xy*r2);cav*=1.-k*min(.4,.6*(a.z+b.z+c.z));}
  m+=churn*f1*(texture(uRock,X*2.3).xy*2.-1.)*1.0;
+ // snow flutes running down the steepest faces
+ {float fs=smoothstep(.80,.66,steep)*exp(-px*.22);if(fs>.01){float ww=abs(N0.x)/(abs(N0.x)+abs(N0.z)+1e-4);vec2 fq=vec2(P.y*.012,0.);float ax=X.x+3.*vnoise(X/17.),az=X.y+3.*vnoise(X/17.+9.);float e=.6+px;float gx=(vnoise(vec2(ax+e,P.y*.10)*vec2(.16,.1))-vnoise(vec2(ax-e,P.y*.10)*vec2(.16,.1)))/e,gz=(vnoise(vec2(az+e,P.y*.10)*vec2(.16,.1))-vnoise(vec2(az-e,P.y*.10)*vec2(.16,.1)))/e;m-=vec2(gx*(1.-ww),gz*ww)*fs*3.4;}}
  vec3 n=normalize(Ng+rnm(m)*.62);
  float nl=dot(n,L),wl=max(0.,(nl+.08)/1.08);
  vec3 alb=vec3(.93,.955,.98)*(1.-.10*carve/(.1+carve));
@@ -116,10 +120,12 @@ void main(){vec3 V=uCam-P;float D=length(V);V/=D;vec4 nt=texture(uN,(X/4.+.5)/20
   vec3 rx=(t1*a.x+t2*a.y+t3*a.z),ry=u1*a.x+u3*(1.-a.x);vec2 b1=(t1.xy*2.-1.)*a.x,b3=(t3.xy*2.-1.)*a.z,b2=(t2.xy*2.-1.)*a.y;vec2 s1=(ry.xy*2.-1.)*lodk;
   vec3 pn=vec3(b3.x+b2.x,b1.y+b3.y,b1.x+b2.y)*1.5+vec3(s1.x,s1.y,s1.x)*.8;pn+=.7*vec3(mic(P.zy*.004).x,mic(P.xy*.006).y,mic(P.xy*.004).x);
   vec3 r=normalize(N+pn);float st=vnoise(vec2(P.y*.22+rn*5.,(P.x+P.z)*.012));float hh=rx.z*.6+ry.z*.4;
-  vec3 ra=mix(vec3(.085,.082,.084),vec3(.21,.185,.165),st*.55+hh*.5)*(.55+.8*hh);ra=mix(ra,vec3(.15,.115,.085),.4*smoothstep(.55,.8,vnoise(P.xz/60.)));
+  vec3 ra=mix(vec3(.050,.053,.061),vec3(.185,.180,.178),st*.5+hh*.55)*(.32+1.15*hh);ra=mix(ra,ra*vec3(1.20,1.0,.82),smoothstep(.52,.78,vnoise(vec2(P.y*.013+rn,horz*.0035)))*.75);ra*=.72+.5*smoothstep(.2,.8,vnoise(vec2(horz*.30,P.y*.035)));ra=mix(ra,vec3(.13,.115,.10),.22*smoothstep(.55,.8,vnoise(P.xz/60.)));
   float rl=max(dot(r,L),0.),rv=max(dot(r,V),.05);vec3 rc=ra*(uSunC*vis*rl/PI*1.15+ambient(r,occ*(.35+.75*hh)))+uSunC*vis*rl*ggx(max(dot(r,H),0.),.5)*.045/(4.*max(rv*max(rl,.1),.05));
-  float dust=smoothstep(.34,.62,r.y*.8+(1.-hh)*.22+N0.y*.12);rk*=1.-dust*.92;rk=smoothstep(.12,.72,rk+(hh-.5)*.35);
+  float dust=smoothstep(.50,.78,r.y*.85+(1.-hh)*.22+(vnoise(vec2(P.y*.09,horz*.02))-.5)*.30);rk*=1.-dust*.88;rk=smoothstep(.12,.72,rk+(hh-.5)*.35);
   col=mix(col,rc,rk);}
+ // frozen lakes on the valley floor
+ float lk=smoothstep(64.,58.,P.y+(rn-.5)*5.)*smoothstep(.985,.996,steep);if(lk>.01){vec3 in0=normalize(vec3(mic(X*.02)*.03,1.).xzy);vec3 R=reflect(-V,in0);float fr0=.03+.97*pow(1.-max(dot(V,in0),0.),5.);float ck=smoothstep(.06,.0,abs(vnoise(X/7.)-.5))*.5+smoothstep(.03,.0,abs(vnoise(X/2.3+4.)-.5))*.3;vec3 ic=mix(vec3(.05,.14,.19),vec3(.45,.60,.66),ck)*(uSunC*sunVis(P,vec3(0,1,0))/PI*max(uSun.y,0.)+uZen)+pano(normalize(vec3(R.x,abs(R.y)+.01,R.z)))*fr0;float cov=smoothstep(.45,.62,vnoise(X/19.)*.6+vnoise(X/5.)*.4);col=mix(col,ic,lk*(1.-cov));}
  O=vec4(atmos(col,P),1);}`;
 export class Terrain {
   constructor(scene, N, tr, tf, levels = 11, cell = .16) {
