@@ -13,6 +13,7 @@
     "build": "tsc --noEmit && vite build",
     "start": "vite build && tsx server/index.ts",
     "start:handy": "vite build && tsx server/index.ts --netz",
+    "artefakt": "node skripte/artefakt.mjs",
     "test": "vitest run",
     "check": "tsc --noEmit"
   },

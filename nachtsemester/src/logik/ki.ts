@@ -1,12 +1,14 @@
 import { FIGUREN, figur, vorname } from '../inhalte/figuren'
 import { FAECHER, HERKUNFT, JOBS, WETTER, WGS } from '../inhalte/welt'
 import { KI_ZEITLIMIT_MS, pruefeAntwort, type KiAnfrage } from '../../shared/ki'
+import { frageClaude, imArtefakt, kiBereit } from './wolke'
 import type { KiEreignis, Spiel } from './typen'
 import { datum, kurzDatum } from './kalender'
 import { alterJetzt, bezug, faecher, passt } from './kern'
 
-export interface KiStatus { bereit: boolean; limit: number; verbraucht: number }
+export interface KiStatus { konto?: boolean; bereit: boolean; limit: number; verbraucht: number }
 export async function holeStatus(): Promise<KiStatus | null> {
+  if (imArtefakt) return { konto: true, bereit: await kiBereit(), limit: Infinity, verbraucht: 0 }
   try { const r = await fetch('/api/status', { signal: AbortSignal.timeout(4000) }); return r.ok ? await r.json() : null } catch { return null }
 }
 
@@ -37,6 +39,7 @@ export function baueAnfrage(s: Spiel, art: KiAnfrage['art'], anlass: string, cha
 
 /** Fragt den eigenen Server. Gibt nach spätestens 10 Sekunden oder bei jedem Fehler null zurück. */
 export async function frageServer(a: KiAnfrage): Promise<KiEreignis | null> {
+  if (imArtefakt) return frageClaude(a)
   try {
     const r = await fetch('/api/ki', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(a), signal: AbortSignal.timeout(KI_ZEITLIMIT_MS) })
     if (!r.ok) return null

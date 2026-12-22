@@ -21,6 +21,10 @@ npm run start:handy
 
 Das Terminal zeigt die Adresse fürs Handy an. In diesem Modus kann jedes Gerät im WLAN das Spiel und dein KI-Tageslimit benutzen. Über „Zum Startbildschirm hinzufügen“ liegt das Spiel wie eine App auf dem Handy. Der Server auf dem Computer muss dabei laufen.
 
+## Als Claude-Artefakt
+
+`npm run artefakt` baut das ganze Spiel als eine Datei (`artefakt/index.html`). Als Artefakt auf claude.ai braucht es weder Server noch API-Schlüssel: Spielstände liegen privat im Konto, KI-Ereignisse laufen über das Claude-Konto der spielenden Person. Nötige Fähigkeiten: `db`, `user`, `sample`.
+
 ## KI einschalten (optional)
 
 Ohne Schlüssel läuft das Spiel vollständig mit den festen Ereignissen.

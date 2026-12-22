@@ -12,8 +12,9 @@ import { Zeichen } from './ansichten/Teile'
 import { beziehungsfrage, chatAntworten, chatEmpfangen, festerChat, freieAktion, fuehreAus, schlussMachen, ueberspringe, wische } from './logik/aktionen'
 import { einreihen } from './logik/kern'
 import { baueAnfrage, frageServer, holeStatus, type KiStatus } from './logik/ki'
-import { kiHeute, kiZaehlen, lade, ladeEinstellungen, sichere, sichereEinstellungen } from './logik/speicher'
+import { abgleichen, kiHeute, kiZaehlen, lade, ladeEinstellungen, sichere, sichereEinstellungen } from './logik/speicher'
 import { mit, naechsterTag, neuesSpiel, oeffnen, waehle, weiter } from './logik/spiel'
+import { imArtefakt } from './logik/wolke'
 import type { Spiel } from './logik/typen'
 
 type Reiter = 'tag' | 'leute' | 'aufwind' | 'studium' | 'mehr'
@@ -27,6 +28,8 @@ export function App() {
   const [e, setE0] = useState(ladeEinstellungen)
   const [status, setStatus] = useState<KiStatus | null>(null)
   const [gespeichert, setGespeichert] = useState(true)
+  const [bereit, setBereit] = useState(!imArtefakt)
+  useEffect(() => { abgleichen().finally(() => setBereit(true)) }, [])
   const [, neuZeichnen] = useState(0)
   const stand = useRef<Spiel | null>(null)
   const platzRef = useRef(0)
@@ -68,7 +71,7 @@ export function App() {
   const himmel = s?.ende ? <Himmel phase={2} wetter={s.ende === 'abschluss' ? 'nordlicht' : 'regen'} laune={s.ende === 'abschluss' ? 90 : 35} /> : s ? <Himmel phase={s.phase} wetter={s.wetter} laune={Math.round(s.werte.laune)} /> : <Himmel phase={2} wetter={stunde % 5 === 0 ? 'nordlicht' : 'klar'} laune={75} />
 
   let inhalt
-  if (seite === 'titel') inhalt = <Titel staende={[0, 1, 2].map(lade)} laden={(n) => beginne(n, lade(n))} neu={(n) => beginne(n, null)} aktualisieren={() => neuZeichnen((x) => x + 1)} />
+  if (seite === 'titel') inhalt = !bereit ? <main className="titel"><h1>Nachtsemester</h1><p className="unterzeile" role="status">Deine Spielstände werden geholt.</p></main> : <Titel staende={[0, 1, 2].map(lade)} laden={(n) => beginne(n, lade(n))} neu={(n) => beginne(n, null)} aktualisieren={() => neuZeichnen((x) => x + 1)} />
   else if (seite === 'erstellen' || !s) inhalt = <Erstellen zurueck={zumTitel} fertig={(a) => beginne(platz, neuesSpiel(a))} />
   else if (s.ende) inhalt = <Ende s={s} zumTitel={zumTitel} neu={() => setSeite('erstellen')} />
   else if (s.aktuell) inhalt = <EreignisAnsicht s={s} waehle={(i) => aendere((n) => waehle(n, i))} weiter={() => { setReiter('tag'); aendere(weiter) }} />
