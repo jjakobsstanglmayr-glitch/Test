@@ -40,24 +40,24 @@ def folds(p,a,b,seed,amp,f=62):
     s=np.sin(t*f+5.5*n+3*noise(p,seed+9,9)); w=np.exp(-((t-L)/.10)**2)+.35*np.exp(-((t)/.12)**2)
     return amp*(np.abs(s)**1.5*np.sign(s))*np.clip(w,0,1)
 def jacket(p):
-    d=su(.07,ell(p,(0,1.33,-.005),(.218,.225,.158)),ell(p,(0,1.10,0),(.205,.25,.160)),ell(p,(0,.99,0),(.195,.14,.15)),ell(p,(0,1.44,-.015),(.225,.095,.125)),ell(p,(0,.885,-.005),(.208,.17,.165)))
+    d=su(.07,ell(p,(0,1.34,-.005),(.205,.215,.142)),ell(p,(0,1.10,0),(.180,.25,.138)),ell(p,(0,.99,0),(.195,.14,.15)),ell(p,(0,1.44,-.015),(.212,.082,.110)),ell(p,(0,.92,-.005),(.190,.16,.150)))
     d=su(.04,d,cap(p,V(0,1.49,-.01),V(0,1.565,.005),.092,.082))
-    d=su(.05,d,ell(p,(0,1.500,-.125),(.145,.110,.085)))      # hood, rolled
+    d=su(.05,d,ell(p,(0,1.492,-.118),(.128,.092,.070)))      # hood, rolled
     w=.006*noise(p,3,26)+.004*noise(p,4,55)
     # waist gather and hem
-    w=w+.007*np.sin(p[...,1]*85+5*noise(p,5,11))*np.exp(-((p[...,1]-.86)/.05)**2)
+    w=w+.007*np.sin(p[...,1]*85+5*noise(p,5,11))*np.exp(-((p[...,1]-.90)/.05)**2)
     for i,k in enumerate('LR'):
         a,b,c=J['sh'+k],J['el'+k],J['wr'+k]
-        arm=su(.03,cap(p,a,b,.096,.086),cap(p,b,c,.088,.066))
+        arm=su(.03,cap(p,a,b,.082,.071),cap(p,b,c,.072,.055))
         d=su(.055,d,arm); w=w+folds(p,a,b,20+i,.0075)*(np.abs(p[...,0])>.2)+folds(p,b,c,30+i,.006)*(arm<.05)
     d=d+w
-    d=np.maximum(d,-(p[...,1]-.835-.014*np.cos(p[...,0]*9)))
+    d=np.maximum(d,-(p[...,1]-.870-.014*np.cos(p[...,0]*9)))
     zip_=np.abs(p[...,0]); return d-.0035*np.exp(-(zip_/.008)**2)*(p[...,2]>0)
 def pants(p):
     d=su(.05,ell(p,(0,.965,0),(.168,.12,.128)),ell(p,(0,.90,-.03),(.15,.10,.12))); w=.005*noise(p,6,24)+.0035*noise(p,7,52)
     for i,k in enumerate('LR'):
         a,b,c=J['hip'+k],J['kn'+k],J['an'+k]+V(0,.10,0)
-        leg=su(.04,cap(p,a,b,.122,.108),cap(p,b,c,.110,.118)); m=(p[...,0]>0) if k=='L' else (p[...,0]<=0)
+        leg=su(.04,cap(p,a,b,.112,.095),cap(p,b,c,.094,.104)); m=(p[...,0]>0) if k=='L' else (p[...,0]<=0)
         d=su(.035,d,leg); w=w+(folds(p,a,b,40+i,.008,55)+folds(p,b,c,50+i,.014,48))*m
     d=np.maximum(d+w,.011-np.abs(p[...,0])-np.maximum(0,p[...,1]-.85)*.8)   # two legs, however baggy
     return np.maximum(d,-(p[...,1]-.175))
@@ -94,8 +94,8 @@ def helmet(p):
     return np.minimum(su(.012,d,ear),np.maximum(strap,p[...,2]-.075))
 def beanie(p):
     a=np.arctan2(p[...,0],p[...,2]+.02); tilt=p[...,1]+.22*np.minimum(p[...,2],.03)
-    d=su(.03,ell(p,(0,1.690,-.018),(.112,.125,.128)),ell(p,(0,1.795,-.060),(.062,.036,.062)))-.0022*np.sin(a*46)
-    d=np.maximum(d,-(tilt-1.688)); cuff=np.maximum(np.abs(ell(p,(0,1.690,-.018),(.118,.150,.134)))-.0075-.002*np.sin(a*46),np.abs(tilt-1.700)-.024)
+    d=su(.03,ell(p,(0,1.685,-.014),(.103,.116,.119)),ell(p,(0,1.782,-.052),(.058,.034,.058)))-.0022*np.sin(a*46)
+    d=np.maximum(d,-(tilt-1.688)); cuff=np.maximum(np.abs(ell(p,(0,1.685,-.014),(.109,.140,.125)))-.0075-.002*np.sin(a*46),np.abs(tilt-1.700)-.024)
     strap=np.maximum(np.abs(ell(p,(0,1.672,-.008),(.124,.155,.150)))-.004,np.abs(p[...,1]-1.652+.1*np.minimum(p[...,2],0)*.3)-.019)
     return np.minimum(su(.006,d,cuff),np.maximum(strap,p[...,2]-.075))
 def goggles(p): 
@@ -105,7 +105,7 @@ def frame(p):
 def face(p):
     return su(.02,ell(p,(0,1.62,.005),(.080,.105,.100)),ell(p,(0,1.575,.075),(.045,.045,.045)),ell(p,(0,1.590,.112),(.016,.024,.020)),cap(p,V(0,1.50,0),V(0,1.57,.0),.072,.072))+.0025*np.sin(p[...,1]*190+3*noise(p,2,18))*(p[...,1]<1.57)
 def pack(p):
-    d=su(.03,box(p,(0,1.27,-.205),(.135,.215,.075),.05),box(p,(0,1.18,-.262),(.105,.10,.035),.03))+.003*noise(p,12,34)
+    d=su(.03,box(p,(0,1.27,-.180),(.118,.190,.055),.045),box(p,(0,1.20,-.222),(.088,.085,.022),.02))+.003*noise(p,12,34)
     for s in(1,-1):
         a=V(s*.095,1.478,-.12); pts=[a,V(s*.105,1.548-.01,-.02),V(s*.108,1.44,.112),V(s*.112,1.30,.150),V(s*.15,1.16,.115),V(s*.19,1.12,-.03),V(s*.12,1.10,-.16)]
         for u,v in zip(pts,pts[1:]): d=np.minimum(d,cap(p,u,v,.017,.017))
@@ -144,6 +144,15 @@ def build(i):
     return i,v,n,np.clip(ao,.12,1),o.astype(np.uint8),wq.astype(np.uint8),t
 if __name__=='__main__':
     with Pool(4) as P: R=P.map(build,range(len(PARTS)),chunksize=1)
+    # everything from the hips up a little smaller: long legs, small head, easy shoulders
+    SC=.925; O=np.array([0,.95,0],np.float32)
+    def shrink(i,v):
+        if PARTS[i][0]=='boots': return v
+        k=np.clip((v[:,1]-.86)/.10,0,1)[:,None] if PARTS[i][0]=='pants' else 1.0
+        return (O+(v-O)*(1+(SC-1)*k)).astype(np.float32)
+    R=[(i,shrink(i,v),n,ao,o,w,t) for i,v,n,ao,o,w,t in R]
+    for k in J:
+        if k[:2] in('pe','sp','ch','ne','to','sh','el','wr','ha') and k not in('toL','toR'): J[k]=O+(J[k]-O)*SC
     base=0; A=[[] for _ in range(7)]
     for i,v,n,ao,o,w,t in R:
         print(PARTS[i][0],len(v),len(t)); 

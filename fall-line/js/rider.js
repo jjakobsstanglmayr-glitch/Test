@@ -7,20 +7,20 @@ function basis(m, up, fwd, pos) { const y = t1.copy(up).normalize(), z = t2.copy
 /* ---- tricks: [name, hand(s), target, tweak] ; targets are gear-local ---- */
 export const GRABS = {
   ski: {
-    L: { n: ['Safety', 'L', { ski: 'L', p: [.07, .02, -.02] }, {}], u: ['Mute', 'L', { ski: 'R', p: [-.05, .02, .22] }, { cross: .5 }], d: ['Japan', 'L', { ski: 'R', p: [.04, .02, -.30] }, { tuck: .5, twist: .5 }], s: ['Nose', 'L', { ski: 'L', p: [0, .05, .62] }, { up: 1 }] },
-    R: { n: ['Stale', 'R', { ski: 'R', p: [-.07, .02, -.02] }, {}], u: ['Lead Mute', 'R', { ski: 'L', p: [.05, .02, .22] }, { cross: -.5 }], d: ['Tail', 'R', { ski: 'R', p: [-.03, .02, -.60] }, { back: 1 }], s: ['Critical', 'R', { ski: 'L', p: [0, .05, .55] }, { up: 1, cross: -.35 }] },
-    B: { n: ['Truck Driver', 'LR', { ski: 'LR', p: [0, .05, .55] }, { up: 1 }], u: ['Spread Eagle', '', null, { eagle: 1 }], d: ['Screamin’ Seaman', 'R', { ski: 'L', p: [0, .02, -.35] }, { scis: 1 }], s: ['Daffy', '', null, { daffy: 1 }] },
+    L: { n: ['Safety', 'L', { ski: 'L', p: [.07, .02, -.02] }, {}], u: ['Mute', 'L', { ski: 'R', p: [-.05, .02, .22] }, { cross: .5 }], d: ['Japan', 'L', { ski: 'R', p: [.04, .02, -.30] }, { tuck: .5, twist: .5 }], s: ['Nose', 'L', { ski: 'L', p: [0, .05, .46] }, { up: 1 }] },
+    R: { n: ['Stale', 'R', { ski: 'R', p: [-.07, .02, -.02] }, {}], u: ['Lead Mute', 'R', { ski: 'L', p: [.05, .02, .22] }, { cross: -.5 }], d: ['Tail', 'R', { ski: 'R', p: [-.03, .02, -.60] }, { back: 1 }], s: ['Critical', 'R', { ski: 'L', p: [0, .05, .42] }, { up: 1, cross: -.35 }] },
+    B: { n: ['Truck Driver', 'LR', { ski: 'LR', p: [0, .05, .42] }, { up: 1 }], u: ['Spread Eagle', '', null, { eagle: 1 }], d: ['Screamin’ Seaman', 'R', { ski: 'L', p: [0, .02, -.35] }, { scis: 1 }], s: ['Daffy', '', null, { daffy: 1 }] },
     X: { n: ['Iron Cross', '', null, { iron: 1 }], u: ['Backscratcher', '', null, { scratch: 1 }], d: ['Superman', '', null, { superman: 1 }], s: ['Scissor Kicks', '', null, { scissor: 1 }] }
   },
   board: {
-    L: { n: ['Melon', 'L', { p: [.13, .02, .02] }, { bone: .5 }], u: ['Nose', 'L', { p: [0, .06, .74] }, { up: .7 }], d: ['Method', 'L', { p: [.13, .02, .16] }, { method: 1 }], s: ['Mute', 'L', { p: [-.13, .02, .08] }, { shift: .4 }] },
-    R: { n: ['Indy', 'R', { p: [-.13, .02, -.02] }, { bone: -.5 }], u: ['Stalefish', 'R', { p: [.13, .02, -.08] }, { shift: -.5 }], d: ['Tail', 'R', { p: [0, .06, -.74] }, { up: -.7 }], s: ['Crail', 'R', { p: [-.04, .06, .66] }, { up: .8 }] },
-    B: { n: ['Rocket Air', 'LR', { p: [0, .06, .70] }, { up: 1 }], u: ['Squirrel', 'LR', { p: [.12, .02, .06], q: [-.12, .02, -.06] }, {}], d: ['Japan', 'L', { p: [-.13, .02, .14] }, { method: 1, shift: .5 }], s: ['Suitcase', 'LR', { p: [-.13, .02, .10], q: [-.13, .02, -.10] }, {}] },
+    L: { n: ['Melon', 'L', { p: [.13, .02, .02] }, { bone: .5 }], u: ['Nose', 'L', { p: [0, .06, .62] }, { up: .7 }], d: ['Method', 'L', { p: [.13, .02, .16] }, { method: 1 }], s: ['Mute', 'L', { p: [-.13, .02, .08] }, { shift: .4 }] },
+    R: { n: ['Indy', 'R', { p: [-.13, .02, -.02] }, { bone: -.5 }], u: ['Stalefish', 'R', { p: [.13, .02, -.08] }, { shift: -.5 }], d: ['Tail', 'R', { p: [0, .06, -.62] }, { up: -.7 }], s: ['Crail', 'R', { p: [-.04, .06, .54] }, { up: .8 }] },
+    B: { n: ['Rocket Air', 'LR', { p: [0, .06, .58] }, { up: 1 }], u: ['Squirrel', 'LR', { p: [.12, .02, .06], q: [-.12, .02, -.06] }, {}], d: ['Japan', 'L', { p: [-.13, .02, .14] }, { method: 1, shift: .5 }], s: ['Suitcase', 'LR', { p: [-.13, .02, .10], q: [-.13, .02, -.10] }, {}] },
     X: { n: ['Shifty', '', null, { shifty: 1 }], u: ['Stiffy', 'R', { p: [-.13, .02, -.02] }, { stiffy: 1 }], d: ['Christ Air', '', null, { christ: 1 }], s: ['Varial 360', '', null, { varial: 1 }] }
   }
 };
 const MATV = /* glsl */`in vec3 position,normal;in vec4 bi,bw;in vec2 am;uniform mat4 uB[16];uniform float uHide,uSpd;out vec3 P,Nn,Q;out vec2 AM;
-void main(){Q=position;AM=am;mat4 m=uB[int(bi.x)]*bw.x+uB[int(bi.y)]*bw.y+uB[int(bi.z)]*bw.z+uB[int(bi.w)]*bw.w;
+void main(){Q=am.y>.5&&am.y<1.5||am.y>2.5&&am.y<3.5?position:vec3(0,.95,0)+(position-vec3(0,.95,0))/.925;AM=am;mat4 m=uB[int(bi.x)]*bw.x+uB[int(bi.y)]*bw.y+uB[int(bi.z)]*bw.z+uB[int(bi.w)]*bw.w;
  vec3 q=position;if(am.y<1.5)q+=normal*uSpd*.0035*sin(position.y*46.+position.x*31.+uT*61.)*sin(position.z*37.-uT*47.);
  vec4 w=m*vec4(q,1);P=w.xyz;Nn=mat3(m)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const FAB = /* glsl */`
@@ -63,7 +63,7 @@ void main(){veil(P);vec3 n=normalize(Nn);float ao=AM.x;int m=int(AM.y+.5);if((m=
  // powder caught by the cloth: grains first, then clumps, settling in folds, on upward faces and up the legs
  float up=smoothstep(-.1,.95,nw.y),low=smoothstep(1.05,.18,Q.y),fold=smoothstep(.95,.45,AM.x),px=w*.5;
  float big=h3(Q*21.),mid=h3(Q*67.+9.),fine=mix(.5,h3(Q*240.+3.),exp(-px*180.)),grit=mix(.5,h3(Q*720.),exp(-px*520.));
- float cov=uSnow*(.05+.26*up+.50*low+.26*fold)*(m==2?1.25:m==4?.55:m==9?.8:m==3?1.35:1.)*(.55+.9*big);
+ float cov=uSnow*(.03+.20*up+.30*low+.20*fold)*(m==2?1.25:m==4?.55:m==9?.8:m==3?.75:1.)*(.55+.9*big);
  float body=big*.34+mid*.34+fine*.22+grit*.10,cake=smoothstep(1.02-cov,1.20-cov,body+.38),frost=clamp(cov*1.1,0.,1.)*smoothstep(.42,.72,fine*.5+grit*.5)*.55;
  float sn=max(cake,frost);if(sn>.01){vec3 e=vec3(.004,0,0);float c0=h3(Q*67.+9.);vec3 gb=vec3(h3((Q+e.xyy)*67.+9.)-c0,h3((Q+e.yxy)*67.+9.)-c0,h3((Q+e.yyx)*67.+9.)-c0);n=normalize(n-gb*1.5*cake+(vec3(grit,fine,mid)-.5)*.55*sn);a=mix(a,vec3(.90,.93,.96)*(.86+.14*mid),sn);r=mix(r,.62,sn);sh=mix(sh,.15,sn);ao=mix(ao,min(1.,ao*1.25),cake);}
  O=vec4(atmos(surf(a,n,P,r,f,ao,sh),P),uMe);}`;
@@ -73,7 +73,7 @@ void main(){veil(P);vec3 n=normalize(Nn);vec3 a=vec3(.03);float r=.35,f=.05;
  if(uKind<2){float z=Q.z/uL,w=fwidth(Q.x)+fwidth(Q.z);bool top=Q.y>.004&&uKind<2;
   if(top){float s=sin(z*7.+Q.x*(uKind==1?9.:16.)+1.3*sin(z*5.));a=mix(vec3(.80,.79,.75),cJ,smoothstep(-w*6.,w*6.,s-.15));a=mix(a,vec3(.03),smoothstep(-w*6.,w*6.,s-.72));a=mix(a,cJ2,smoothstep(w*6.,-w*6.,s+.80));}
   else{a=mix(vec3(.04),cJ,smoothstep(.0,.02,sin(z*11.)*.5));r=.25;}
-  float k=vnoise(Q.xz*vec2(30.,9.))*.45+vnoise(Q.xz*110.)*.3+vnoise(Q.xz*420.)*.25,edge=smoothstep(.55,1.,abs(Q.x)/(uKind==1?.13:.055));float sn=smoothstep(.56,.80,k+.14*abs(z)+.12*edge)*step(.0,n.y);a=mix(a,vec3(.9,.93,.96),sn*.92);n=normalize(n+vec3(vnoise(Q.xz*110.)-.5,0,vnoise(Q.zx*110.)-.5)*.5*sn);r=mix(r,.65,sn);}
+  float k=vnoise(Q.xz*vec2(30.,9.))*.45+vnoise(Q.xz*110.)*.3+vnoise(Q.xz*420.)*.25,edge=smoothstep(.55,1.,abs(Q.x)/(uKind==1?.13:.055));float sn=smoothstep(.72,.90,k+.12*abs(z)+.10*edge)*step(.0,n.y);a=mix(a,vec3(.9,.93,.96),sn*.92);n=normalize(n+vec3(vnoise(Q.xz*110.)-.5,0,vnoise(Q.zx*110.)-.5)*.5*sn);r=mix(r,.65,sn);}
  else if(uKind==2){a=vec3(.05);r=.4;if(Q.y>.055)a=mix(a,cJ,.0);}
  else{a=Q.y<-.0?vec3(.55,.56,.57):vec3(.03);r=.28;f=.3;}
  O=vec4(atmos(surf(a,n,P,r,f,1.,0.),P),uMe);}`;
@@ -100,7 +100,7 @@ export class Rider {
     const n = data.count, ps = dec(data.pos, Int16Array), P = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) P[i] = ps[i] * data.scale;
     const ns = dec(data.nrm, Int8Array), N = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) N[i] = ns[i] / 127; const ao = dec(data.ao, Uint8Array), ma = dec(data.mat, Uint8Array), am = new Float32Array(n * 2); for (let i = 0; i < n; i++) { am[i * 2] = ao[i] / 255; am[i * 2 + 1] = ma[i]; }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('am', new T.BufferAttribute(am, 2)); g.setAttribute('bi', new T.BufferAttribute(dec(data.bi, Uint8Array), 4)); g.setAttribute('bw', new T.BufferAttribute(dec(data.bw, Uint8Array), 4, true)); g.setIndex(new T.BufferAttribute(dec(data.idx, n > 65535 ? Uint32Array : Uint16Array), 1));
-    this.J = data.bones.map(b => [V(...b[0]), V(...b[1])]); this.B = Array.from({ length: 16 }, () => new T.Matrix4());
+    this.J = data.bones.map(b => [V(...b[0]), V(...b[1])]); { const l = i => this.J[i][0].distanceTo(this.J[i][1]); this.arm = [l(4), l(5)]; this.leg = [l(10), l(11)]; } this.B = Array.from({ length: 16 }, () => new T.Matrix4());
     this.inv = this.J.map(([a, b], i) => { const m = new T.Matrix4(); return [0, 1, 2, 3, 12, 15].includes(i) ? m.makeTranslation(a.x, a.y, a.z).invert() : basis(m, t4.subVectors(b, a), V(0, 0, 1), a).invert(); });
     const c = this.col = { cJ: { value: new T.Color(.62, .055, .02) }, cJ2: { value: new T.Color(.80, .74, .62) }, uMe: { value: 0 }, cP: { value: new T.Color(.055, .075, .085) } };
     this.u = { uB: { value: this.B }, uHide: { value: 0 }, uSpd: { value: 0 }, uSnow: { value: .4 }, uHat: { value: 1 }, uPat: { value: 1 }, cA: { value: new T.Color(.85, .8, .7) }, ...c };
@@ -125,63 +125,62 @@ export class Rider {
   pose(s, t) {
     const g = this.g, set = (k, x, y, z) => g[k].set(x, y, z), c = s.c, sp = clamp(s.speed / 30, 0, 1), jit = (a, f) => a * sp * Math.sin(t * f) * (s.air ? .35 : 1);
     if (s.mode === 'ski') {
-      const e = s.e, tk = s.tuck, a = s.air ? 1 : 0, lead = e * .10, y = lerp(.90, .56, c) + jit(.012, 17);
-      set('P', e * .05, y - tk * .20, -.06 - .22 * c - tk * .10); set('U', -e * .10, 1, .22 + .35 * c + tk * .55); set('F', -e * .15, 0, 1);
-      set('CU', -e * .42, 1, .42 + .45 * c + tk * 1.5); set('CF', -e * .30 + s.spin * .5, 0, 1); set('HF', s.spin * .9 + e * .35 + s.look * .4, a ? -.28 : -.10, 1);
-      const w = .13 + .03 * a; set('fL', w, .145 + Math.max(0, e) * .035 + a * .16 * c, .02 + lead + .05 * a); set('fR', -w, .145 + Math.max(0, -e) * .035 + a * .16 * c, .02 - lead + .05 * a); set('fdL', .02, a * .10, 1); set('fdR', -.02, a * .10, 1); set('fuL', 0, 1, 0); set('fuR', 0, 1, 0);
-      set('hL', .43 + .10 * a - Math.max(0, e) * .03, 1.02 - .30 * c + Math.max(0, -e) * .14 - e * .10 + jit(.02, 13) - tk * .10, .40 - .1 * a + .05 * Math.sin(t * 1.7) + tk * .2); set('hR', -.43 - .10 * a - Math.min(0, e) * .03, 1.02 - .30 * c + Math.max(0, e) * .14 + e * .10 + jit(.02, 14.3) - tk * .10, .40 - .1 * a - .05 * Math.sin(t * 1.7) + tk * .2);
-      if (tk > .05) { g.hL.x -= .24 * tk; g.hR.x += .24 * tk; }
-      if (a) { g.hL.y += .10 * Math.sin(t * 3); g.hL.x += .10; g.hR.x -= .10; g.hR.y -= .10 * Math.sin(t * 3); if (s.spin) { g.hL.x -= .3 * Math.abs(s.spin); g.hR.x += .3 * Math.abs(s.spin); g.hL.y -= .08; } }
-      set('kL', .12, .05, 1); set('kR', -.12, .05, 1); set('eL', .55, -.35, -.75); set('eR', -.55, -.35, -.75);
-      if (s.brake > .05) { const k = s.brake; g.fdL.x += .0; g.CF.x -= .3 * k * (s.bs || 1); g.P.y -= .10 * k; }
+      const e = s.e, ae = Math.abs(e), tk = s.tuck, a = s.air ? 1 : 0, lead = e * .09, w = .150 + .012 * a - .02 * ae, br = Math.sin(t * 1.3) * .010;
+      // hips over the boots, back long, knees doing the work
+      set('P', e * .06, lerp(.965, .585, c) + jit(.005, 11) - tk * .14 + br * (1 - c), -.035 - .17 * c - tk * .10); set('U', -e * .12, 1, .08 + .30 * c + tk * .50); set('F', -e * .14, 0, 1);
+      set('CU', -e * .46, 1, .20 + .40 * c + tk * 1.35); set('CF', -e * .26, 0, 1); set('HF', e * .42 + s.look * .4, -.10 - .10 * a, 1);
+      set('fL', w, .145 + Math.max(0, e) * .055 + a * .15 * c, .015 + lead + .04 * a); set('fR', -w, .145 + Math.max(0, -e) * .055 + a * .15 * c, .015 - lead + .04 * a); set('fdL', .035, .015 + a * .05, 1); set('fdR', -.035, .015 + a * .05, 1); set('fuL', 0, 1, 0); set('fuR', 0, 1, 0);
+      // hands low and quiet; the outside one floats forward in a turn, the inside one brushes the snow
+      const sway = .035 * Math.sin(t * 1.05), hy = .86 - .16 * c; set('hL', .40 + .05 * Math.max(0, -e), hy + sway - .16 * Math.max(0, e) + .05 * Math.max(0, -e), .25 - .10 * Math.max(0, e) + .10 * Math.max(0, -e)); set('hR', -.40 - .05 * Math.max(0, e), hy - sway - .16 * Math.max(0, -e) + .05 * Math.max(0, e), .25 - .10 * Math.max(0, -e) + .10 * Math.max(0, e));
+      if (tk > .05) { g.hL.lerp(V(.13, .74, .52), tk); g.hR.lerp(V(-.13, .74, .52), tk); }
+      set('kL', .16, .05, 1); set('kR', -.16, .05, 1); set('eL', .62, -.55, -.50); set('eR', -.62, -.55, -.50);
+      if (s.brake > .05) { const k = s.brake; g.CF.x -= .3 * k * (s.bs || 1); g.P.y -= .08 * k; g.hL.y += .10 * k; g.hR.y += .10 * k; }
     } else if (s.mode === 'board') {
-      const e = s.e, a = s.air ? 1 : 0, y = lerp(.88, .52, c) + jit(.012, 15);                    // chest faces -x, left foot leads
-      set('P', .03 + .05 * c + .10 * e, y, -.01); set('U', -.16 - .30 * c - e * .08, 1, .05); set('F', -1, 0, .28);
-      set('CU', -.30 - .38 * c - e * .24, 1, .08 - .10 * a); set('CF', -.86, 0, .62 + s.spin * .5); set('HF', -.28 - 0, a ? -.30 : -.12, 1); if (s.spin) set('HF', s.spin > 0 ? .5 : -.95, -.2, .7);
-      set('fL', .045, .145 + a * .20 * c, .26); set('fR', .045, .145 + a * .20 * c, -.26); set('fdL', -1, 0, .22); set('fdR', -1, 0, -.22); set('fuL', 0, 1, 0); set('fuR', 0, 1, 0);
-      set('hL', -.24 + e * .22, 1.06 - .26 * c + jit(.03, 11) - Math.max(0, e) * .22, .60); set('hR', -.30 - e * .10, 1.06 - .20 * c + jit(.03, 12.1) + Math.max(0, -e) * .10, -.52);
-      if (a) { g.hL.y += .10 + .06 * Math.sin(t * 3.1); g.hR.y += .12 - .06 * Math.sin(t * 2.7); if (s.spin) { g.hL.z -= .25 * Math.abs(s.spin); g.hR.z += .22 * Math.abs(s.spin); g.hL.x -= .15; } }
-      set('kL', -1, .05, .45); set('kR', -1, .05, -.35); set('eL', .5, -.6, .35); set('eR', .5, -.6, -.35);
+      const e = s.e, a = s.air ? 1 : 0, heel = Math.max(0, e), toe = Math.max(0, -e), sway = .035 * Math.sin(t * 1.05), br = Math.sin(t * 1.3) * .010;                    // chest faces -x, left foot leads
+      set('P', .035 + .09 * c + .10 * heel - .07 * toe, lerp(.945, .585, c) + jit(.005, 11) + br * (1 - c), -.005); set('U', -.10 - .26 * c - .10 * heel + .06 * toe, 1, .02); set('F', -1, 0, .30);
+      set('CU', -.16 - .34 * c - .20 * heel + .10 * toe, 1, .03); set('CF', -.78, 0, .62); set('HF', -.22, -.12 - .10 * a, 1);
+      set('fL', .045, .145 + a * .15 * c, .245); set('fR', .045, .145 + a * .15 * c, -.245); set('fdL', -1, 0, .26); set('fdR', -1, 0, -.16); set('fuL', 0, 1, 0); set('fuR', 0, 1, 0);
+      set('hL', -.16 + .10 * heel - .16 * toe, .86 - .14 * c + sway - .14 * toe, .46); set('hR', .02 - .14 * heel, .88 - .14 * c - sway - .10 * heel, -.46);
+      set('kL', -1, .05, .42); set('kR', -1, .05, -.30); set('eL', .55, -.60, .30); set('eR', .55, -.60, -.40);
     } else {
       const f = s.flare || 0, r = s.roll || 0, k = s.tuckW || 0, w = Math.sin(t * 9) * .008 * sp;         // prone, belly down, arms and legs spread
       set('P', 0, .90, -.05); set('U', 0, .06 + f * .12, 1); set('F', 0, -1, .06); set('CU', 0, .10 - f * .10, 1); set('CF', 0, -1, .10); set('HF', r * .25, -.25 + f * .3, 1);
       const sx = lerp(.70, .24, k); set('hL', sx, .92 + w + f * .06 - r * .05, lerp(.13, -.28, k)); set('hR', -sx, .92 - w + f * .06 + r * .05, lerp(.13, -.28, k));
       const lx = lerp(.36, .11, k); set('fL', lx, .95 - f * .10 + w, -.93); set('fR', -lx, .95 - f * .10 - w, -.93); set('fdL', .25, -.35, -1); set('fdR', -.25, -.35, -1); set('fuL', 0, 1, -.35); set('fuR', 0, 1, -.35); set('kL', .1, -1, .1); set('kR', -.1, -1, .1); set('eL', .1, .5, -.6); set('eR', -.1, .5, -.6);
     }
-    if (s.mode !== 'wing' && !s.air) { const k = (s.steep || 0) * (1 - .6 * s.tuck), b = s.mode === 'board' ? .6 : 1; g.CU.z -= .85 * k * b; g.U.z -= .38 * k * b; g.HF.y += .30 * k; g.P.z -= .05 * k; g.hL.z -= .10 * k; g.hR.z -= .10 * k; g.hL.y += .06 * k; g.hR.y += .06 * k; } // stay stacked over the feet on steep ground
-    if (s.fp && s.mode !== 'wing') { if (s.mode === 'ski') { if (!s.air) for (const [h, d] of [[g.hL, 1], [g.hR, -1]]) { h.y = Math.min(h.y + .13, 1.04); h.z += .15; h.x -= d * .05; } } else { g.hL.y = Math.min(g.hL.y, .92); g.hL.x -= .22; g.hL.z += .06; } } // keep the arms at the edge of the goggles
+    if (s.mode !== 'wing' && !s.air) { const k = (s.steep || 0) * (1 - .6 * s.tuck), b = s.mode === 'board' ? .6 : 1; g.CU.z -= 1.02 * k * b; g.U.z -= .52 * k * b; g.HF.y += .34 * k; g.P.z -= .13 * k * b; g.hL.z -= .20 * k * b; g.hR.z -= .20 * k * b; } // stay stacked over the feet on steep ground
+    if (s.fp && s.mode !== 'wing') { if (s.mode === 'ski') { if (!s.air) for (const [h, d] of [[g.hL, 1], [g.hR, -1]]) { h.y = Math.min(h.y + .24, 1.10); h.z += .30 + .20 * (s.steep || 0); h.x -= d * .05; } } else { g.hL.y = Math.min(g.hL.y, .92); g.hL.x -= .22; g.hL.z += .06; } } // keep the arms at the edge of the goggles
     const G0 = s.grab; this.reach = null;
     if (G0 && s.mode !== 'wing') {
       const q = G0[3], k = s.tweak, B = s.mode === 'board'; g.fL.y += .13; g.fR.y += .13; const nose = (q.up || 0) - (q.back || 0);
       const tilt = (d, a) => { d.y += Math.sin(a); };
       if (!B) {
-        if (q.up) { tilt(g.fdL, .55 * k * q.up + .25); tilt(g.fdR, .55 * k * q.up + .25); g.fL.z += .16; g.fR.z += .16; g.fL.y += .10; g.fR.y += .10; }
+        if (q.up) { tilt(g.fdL, .62 * k * q.up + .42); tilt(g.fdR, .62 * k * q.up + .42); g.fL.z += .10; g.fR.z += .10; g.fL.y += .06; g.fR.y += .06; }
         if (q.back) { tilt(g.fdR, -.5 - .3 * k); g.fR.y += .16; g.fR.z -= .22; tilt(g.fdL, -.2); }
         if (q.cross) { const m = q.cross * (.6 + .5 * k); g.fdL.x -= Math.abs(m); g.fdR.x += Math.abs(m); g.fL.y += .035; }
         if (q.tuck) { g.fL.z -= .24; g.fR.z -= .24; g.fL.y += .10; g.fR.y += .10; tilt(g.fdL, -.5); tilt(g.fdR, -.5); g.U.z -= .2; }
         if (q.twist) { g.fdL.x += .35 * k; g.fdR.x += .35 * k; }
-        if (q.eagle) { g.fL.x += .42 * k; g.fR.x -= .42 * k; g.fL.y -= .25; g.fR.y -= .25; g.fdL.x += .15; g.fdR.x -= .15; set('hL', .85, 1.35, .1); set('hR', -.85, 1.35, .1); g.CU.set(0, 1, .05); g.P.y += .12; }
-        if (q.daffy) { g.fL.z += .52 * k; g.fR.z -= .48 * k; g.fL.y -= .10; g.fR.y -= .08; tilt(g.fdL, 1.2 * k); tilt(g.fdR, -1.3 * k); set('hR', -.45, 1.2, .55); set('hL', .55, 1.2, -.3); g.CU.set(0, 1, .05); g.P.y += .12; }
-        if (q.iron) { g.fdL.set(-.85 * k, .10, 1); g.fdR.set(.85 * k, .10, 1); g.fL.x = .08; g.fR.x = -.08; g.fL.y += .075 * k; g.fL.z -= .06; g.fR.z -= .06; g.kL.set(.7, .1, 1); g.kR.set(-.7, .1, 1); set('hL', .80, 1.42, .10); set('hR', -.80, 1.42, .10); g.CU.set(0, 1, .12); g.P.y += .10; }
-        if (q.scratch) { for (const f of [g.fL, g.fR]) { f.z -= .34 * k; f.y += .10 * k; } tilt(g.fdL, -1.75 * k); tilt(g.fdR, -1.75 * k); g.fdL.x -= .10; g.fdR.x += .10; g.U.z -= .30 * k; g.CU.set(0, 1, -.18 * k); g.P.z += .12; g.P.y += .12; set('hL', .55, 1.62, .30); set('hR', -.55, 1.62, .30); }
-        if (q.superman) { for (const f of [g.fL, g.fR]) { f.z -= .74 * k; f.y += .36 * k; } g.fdL.set(-.42 * k, -.75 * k, 1); g.fdR.set(.42 * k, -.75 * k, 1); g.fL.y += .07 * k; g.U.z += .95 * k; g.CU.set(0, 1, 1.25 * k); g.HF.y += .5; g.P.y += .10; set('hL', .24, 1.30, .92); set('hR', -.24, 1.30, .92); }
-        if (q.scissor) { const o = Math.sin(t * 7.5), c = Math.cos(t * 7.5); g.fdL.set(-.72 * o * k, .05, 1); g.fdR.set(.72 * o * k, .05, 1); g.fL.x = .13; g.fR.x = -.13; g.fL.y += .09 * Math.max(0, o) * (c > 0 ? 1 : .8); g.fR.y += .05 * Math.max(0, -o); g.fL.z += .16 * c * k; g.fR.z -= .16 * c * k; set('hL', .66, 1.28 + .12 * c, .20 - .2 * c); set('hR', -.66, 1.28 - .12 * c, .20 + .2 * c); g.CU.set(0, 1, .12); g.P.y += .10; }
+        if (q.eagle) { g.fL.x += .42 * k; g.fR.x -= .42 * k; g.fL.y -= .25; g.fR.y -= .25; g.fdL.x += .15; g.fdR.x -= .15; set('hL', .62, 1.16, -.04); set('hR', -.62, 1.08, .06); g.CU.set(.06, 1, .04); g.P.y += .14; }
+        if (q.daffy) { g.fL.z += .52 * k; g.fR.z -= .48 * k; g.fL.y -= .10; g.fR.y -= .08; tilt(g.fdL, 1.2 * k); tilt(g.fdR, -1.3 * k); set('hR', -.36, 1.02, .42); set('hL', .50, 1.00, -.24); g.CU.set(0, 1, .05); g.P.y += .12; }
+        if (q.iron) { g.fdL.set(-.85 * k, .10, 1); g.fdR.set(.85 * k, .10, 1); g.fL.x = .08; g.fR.x = -.08; g.fL.y += .075 * k; g.fL.z -= .06; g.fR.z -= .06; g.kL.set(.7, .1, 1); g.kR.set(-.7, .1, 1); set('hL', .60, 1.12, -.10); set('hR', -.60, 1.02, -.02); g.CU.set(.08, 1, .06); g.P.y += .10; }
+        if (q.scratch) { for (const f of [g.fL, g.fR]) { f.z -= .34 * k; f.y += .10 * k; } tilt(g.fdL, -1.75 * k); tilt(g.fdR, -1.75 * k); g.fdL.x -= .10; g.fdR.x += .10; g.U.z -= .30 * k; g.CU.set(0, 1, -.18 * k); g.P.z += .12; g.P.y += .12; set('hL', .50, 1.34, .22); set('hR', -.50, 1.24, .26); }
+        if (q.superman) { for (const f of [g.fL, g.fR]) { f.z -= .74 * k; f.y += .36 * k; } g.fdL.set(-.42 * k, -.75 * k, 1); g.fdR.set(.42 * k, -.75 * k, 1); g.fL.y += .07 * k; g.U.z += .95 * k; g.CU.set(0, 1, 1.25 * k); g.HF.y += .5; g.P.y += .10; set('hL', .30, 1.20, .66); set('hR', -.42, 1.02, .44); }
+        if (q.scissor) { const o = Math.sin(t * 7.5), c = Math.cos(t * 7.5); g.fdL.set(-.72 * o * k, .05, 1); g.fdR.set(.72 * o * k, .05, 1); g.fL.x = .13; g.fR.x = -.13; g.fL.y += .09 * Math.max(0, o) * (c > 0 ? 1 : .8); g.fR.y += .05 * Math.max(0, -o); g.fL.z += .16 * c * k; g.fR.z -= .16 * c * k; set('hL', .52, 1.00 + .08 * c, .12 - .22 * c); set('hR', -.52, 1.00 - .08 * c, .12 + .22 * c); g.CU.set(0, 1, .08); g.P.y += .10; }
         if (q.scis) { g.fdL.x -= .55 * k; tilt(g.fdL, -.35); g.fL.z -= .2; g.fL.y += .12; tilt(g.fdR, .35 * k); g.fR.z += .1; }
       } else {
-        const yaw = (q.shift || 0) * (.4 + .6 * k), ti = (q.up || 0) * (.35 + .35 * k), L = g.fL, R = g.fR; if (q.up) { L.y += Math.sin(ti) * .26; R.y -= Math.sin(ti) * .26; L.z -= .03; R.z += .0; }
+        const yaw = (q.shift || 0) * (.4 + .6 * k), ti = (q.up || 0) * (.50 + .42 * k), L = g.fL, R = g.fR; if (q.up) { L.y += Math.sin(ti) * .26; R.y -= Math.sin(ti) * .26; L.z -= .03; R.z += .0; }
         if (q.bone) { const b = q.bone * k; L.z += .10 * Math.max(0, b); L.y -= .12 * Math.max(0, b); R.z -= .10 * Math.max(0, -b); R.y -= .12 * Math.max(0, -b); }
-        if (q.method) { const m = .35 + .65 * k; for (const f of [L, R]) { f.x += .34 * m; f.y += .16 * m; } g.U.x += .55 * m; g.CU.x += .75 * m; g.fuL.set(-.75 * m, 1, 0); g.fuR.set(-.75 * m, 1, 0); g.kL.y -= .9 * m; g.kR.y -= .9 * m; set('hR', -.35, 1.45, -.55); }
+        if (q.method) { const m = .35 + .65 * k; for (const f of [L, R]) { f.x += .36 * m; f.y += .22 * m; } g.U.x += .50 * m; g.CU.x += .62 * m; g.CF.z += .35 * m; g.HF.y += .22 * m; L.z -= .05 * m; R.z -= .10 * m; g.fuL.set(-.75 * m, 1, 0); g.fuR.set(-.75 * m, 1, 0); g.kL.y -= .9 * m; g.kR.y -= .9 * m; }
         L.x += yaw * .25; R.x -= yaw * .25;
-        if (q.shifty) { const o = k * (.8 + .2 * Math.sin(t * 5)); L.x += .24 * o; R.x -= .24 * o; L.z -= .11 * o; R.z += .11 * o; g.fdL.z += .9 * o; g.fdR.z += .9 * o; g.kL.z += .8 * o; g.kR.z += .8 * o; g.CF.z -= .5 * o; set('hL', -.62, 1.22, .42); set('hR', .25, 1.28, -.62); g.P.y += .06; }
+        if (q.shifty) { const o = k * (.8 + .2 * Math.sin(t * 5)); L.x += .24 * o; R.x -= .24 * o; L.z -= .11 * o; R.z += .11 * o; g.fdL.z += .9 * o; g.fdR.z += .9 * o; g.kL.z += .8 * o; g.kR.z += .8 * o; g.CF.z -= .5 * o; set('hL', -.40, .98, .34); set('hR', .20, 1.02, -.44); g.P.y += .06; }
         if (q.stiffy) { for (const f of [L, R]) { f.x -= .42 * k; f.y += .24 * k; } g.fuL.set(.75 * k, 1, 0); g.fuR.set(.75 * k, 1, 0); g.U.x += .10; g.CU.x -= .35 * k; g.P.x += .12; }
-        if (q.christ) { for (const f of [L, R]) { f.x += .30 * k; f.y += .08 * k; } g.fuL.set(-.55 * k, 1, 0); g.fuR.set(-.55 * k, 1, 0); g.kL.y -= .7 * k; g.kR.y -= .7 * k; g.U.x += .35 * k; g.CU.set(.22 * k, 1, 0); set('hL', -.10, 1.46, .86); set('hR', -.10, 1.46, -.86); g.HF.y += .4; g.P.y += .08; }
-        if (q.varial) { L.y += .10; R.y += .10; L.z -= .08; R.z += .08; set('hL', -.35, 1.36, .66); set('hR', -.35, 1.36, -.66); if (this.vT === undefined) this.vT = 0; }
+        if (q.christ) { for (const f of [L, R]) { f.x += .30 * k; f.y += .08 * k; } g.fuL.set(-.55 * k, 1, 0); g.fuR.set(-.55 * k, 1, 0); g.kL.y -= .7 * k; g.kR.y -= .7 * k; g.U.x += .35 * k; g.CU.set(.22 * k, 1, 0); set('hL', -.02, 1.22, .66); set('hR', .06, 1.12, -.66); g.HF.y += .4; g.P.y += .08; }
+        if (q.varial) { L.y += .10; R.y += .10; L.z -= .08; R.z += .08; set('hL', -.22, 1.12, .56); set('hR', -.10, 1.08, -.56); if (this.vT === undefined) this.vT = 0; }
       }
-      g.CU.x *= .8; if (G0[1] && !q.method) { const B2 = G0[1] === 'L' ? 1 : G0[1] === 'R' ? -1 : 0; g.CU.z += B ? -.25 * B2 * -1 : .30; g.CU.x += B ? -.28 : B2 * .25; if (B2) { const o = B2 > 0 ? 'hR' : 'hL'; if (B) g[o].set(-.35, 1.30, -B2 * .72); else g[o].set(-B2 * .72, 1.30, -.05); } }
       if (G0[2]) this.reach = G0;
     }
     if (s.fp && s.mode === 'board') { g.hL.y = Math.min(g.hL.y, 1.02); }
-    this.steez(s, t, g, set);
+    this.steez(s, t, g, set); if (this.reach) { this.fold(g); if (!s.grab[3].method) { const K = s.mode === 'ski'; g.kL.y += K ? .40 : .35; g.kR.y += K ? .40 : .35; if (K) { g.kL.x += .38; g.kR.x -= .38; } } } /* knees to the chest, never through the gear */
     if (s.crash) { const n = (a, b) => Math.sin(t * a + b) * s.crash; for (const [k, m] of [['hL', .45], ['hR', .45], ['fL', .22], ['fR', .22], ['CU', .5], ['HF', .4]]) { g[k].x += m * n(7.1, k.charCodeAt(1)); g[k].y += m * n(5.7, k.charCodeAt(1) * 2) + (k[0] === 'f' ? .15 : 0); g[k].z += m * n(6.3, k.charCodeAt(1) * 3); } }
   }
   // body language: loose, low hands, late looks, held poses
@@ -192,36 +191,47 @@ export class Rider {
       const a = -s.railA, c = Math.cos(a), q = Math.sin(a), rot = (v, m) => { const cc = Math.cos(a * m), ss = Math.sin(a * m), x = v.x * cc + v.z * ss, z = v.z * cc - v.x * ss; v.x = x; v.z = z; }; rot(g.CF, .55); rot(g.HF, .92); g.HF.y -= .25; const bal = .10 * Math.sin(t * 5.5);
       if (B) { lerpTo(g.hL, -.22, 1.04 + bal, .74, .85); lerpTo(g.hR, -.02, 1.10 - bal, -.74, .85); } else { lerpTo(g.hL, .72, 1.02 + bal, .10, .85); lerpTo(g.hR, -.72, 1.12 - bal, -.02, .85); g.fL.x += .03; g.fR.x -= .03; } g.P.y -= .05; g.P.z += .16 * s.press; g.CU.z -= .30 * s.press; return;
     }
-    // winding up against the coming spin while loading, then throwing it
-    this.wind = (this.wind || 0) + (((!s.air && s.charge > .08 ? -s.aim * s.charge : 0) - (this.wind || 0)) * .16); if (Math.abs(this.wind) > .02) { const q = this.wind; g.CF.x += q * .75; g.HF.x -= q * .25; g.CU.x += q * .10; if (B) { g.hL.x += q * .30; g.hR.x += q * .30; } else { g.hL.z -= q * .34; g.hR.z += q * .34; g.hL.x += q * .16; g.hR.x += q * .16; } }
+    // winding up against the coming spin while loading, then letting it go
+    this.wind = (this.wind || 0) + (((!s.air && s.charge > .08 ? -s.aim * s.charge : 0) - (this.wind || 0)) * .14); if (Math.abs(this.wind) > .02) { const q = this.wind; g.CF.x += q * .62; g.HF.x -= q * .20; if (B) { g.hL.x += q * .22; g.hR.x += q * .22; } else { g.hL.z -= q * .26; g.hR.z += q * .26; } }
     if (!s.air) {
-      const f = s.fp ? .25 : 1, cr = (1 - Math.min(1, s.tuck * 2)) * f; g.CU.x += .05 * sw; g.HF.x += .10 * Math.sin(t * .6);
-      if (B) { lerpTo(g.hL, -.10, .86, .46, .55 * cr); lerpTo(g.hR, -.02, .84, -.52, .6 * cr); g.P.y -= .03; g.CU.z -= .06; } else { lerpTo(g.hL, .47, .84 - .1 * s.c, .16, .55 * cr); lerpTo(g.hR, -.47, .84 - .1 * s.c, .16, .55 * cr); g.P.z -= .04; }
-      const a = s.after * Math.min(1, (1 - s.after) * 5) * f; if (a > 0) { // ride-out: one hand drags, shoulders drop, head nods
-        const L = sd > 0; if (B) { lerpTo(g.hL, -.45, .50, .50, a * .9); lerpTo(g.hR, .22, .92, -.62, a * .9); g.CU.x -= .22 * a; } else { lerpTo(L ? g.hL : g.hR, sd * .66, .46, -.30, a * .9); lerpTo(L ? g.hR : g.hL, -sd * .56, .98, .16, a * .8); g.CU.x += .16 * a * sd; } g.HF.y -= .16 * a * Math.max(0, Math.sin(t * 9)); g.HF.x += .35 * a * sd; g.P.y -= .05 * a; }
-      const ch = Math.min(1, s.cheer * 3) * Math.min(1, (1 - s.cheer) * 6) * f; if (ch > 0) { const p = .07 * Math.sin(t * 11); if (B) { lerpTo(g.hL, -.16, 1.78 + p, .30, ch); } else lerpTo(sd > 0 ? g.hR : g.hL, -sd * .30, 1.86 + p, .12, ch); g.CU.z -= .12 * ch; g.HF.y += .2 * ch; }
+      const f = s.fp ? .25 : 1, a = s.after * Math.min(1, (1 - s.after) * 4) * f, ch = Math.min(1, s.cheer * 3) * Math.min(1, (1 - s.cheer) * 6) * f, L = sd > 0; g.CU.x += .045 * sw; g.HF.x += .08 * Math.sin(t * .6); g.HF.y += .03 * Math.sin(t * .8);
+      if (a > 0) { // ride-out: stand tall, let one hand trail through the snow, look back at it
+        g.P.y += .03 * a; if (B) { lerpTo(g.hL, -.24, .80, .52, a * .8); lerpTo(g.hR, .26, .70, -.50, a * .9); g.CF.z -= .20 * a; } else { const h = L ? g.hL : g.hR, o = L ? g.hR : g.hL; lerpTo(h, sd * .50, .62, -.22, a * .9); lerpTo(o, -sd * .42, .84, .16, a * .7); g.CF.x += .24 * a * sd; g.CU.x += .10 * a * sd; } g.HF.x += .40 * a * sd; g.HF.y -= .10 * a * Math.max(0, Math.sin(t * 7)); }
+      if (ch > 0) { const p = .05 * Math.sin(t * 8); if (B) lerpTo(g.hL, -.12, 1.42 + p, .30, ch); else lerpTo(L ? g.hR : g.hL, -sd * .34, 1.42 + p, .20, ch); g.CU.z -= .08 * ch; }
       return;
     }
-    // take-off stretch: hands drive up; landing: legs reach, arms open, eyes on the snow
-    const up = Math.max(0, 1 - s.airT / .32), land = s.t2g < .5 ? 1 - s.t2g / .5 : 0; if (up > 0) { const a = up * .75; g.hL.y += .34 * a; g.hR.y += .34 * a; g.CU.z -= .20 * a; g.P.y += .06 * a; g.HF.y += .12 * a; }
-    if (land > 0) { const a = land * .85; if (B) { lerpTo(g.hL, -.26, 1.02, .70, a); lerpTo(g.hR, -.10, 1.10, -.72, a); } else { lerpTo(g.hL, .68, 1.00, .22, a); lerpTo(g.hR, -.68, 1.00, .22, a); g.fL.x += .03 * a; g.fR.x -= .03 * a; } g.HF.y -= .30 * a; g.CU.z += .10 * a; return; }
-    const turn = Math.max(-1, Math.min(1, s.spin)), as = Math.abs(turn), fl = Math.min(1, Math.abs(s.flip) / 3);
-    if (!G0) {
-      if (B) { lerpTo(g.hL, -.30, .92 + .06 * sw, .50, .8); lerpTo(g.hR, .10, 1.02, -.62, .8); g.CU.x += .12; const o = .10 * sd * (1 - as); g.fL.x += o; g.fR.x -= o; } // small shifty hang
-      else { lerpTo(g.hL, .52, sd > 0 ? .86 : 1.10, sd > 0 ? -.18 : .14, .85); lerpTo(g.hR, -.52, sd > 0 ? 1.10 : .86, sd > 0 ? .14 : -.18, .85); const o = .26 * sd * (1 - as); g.fdL.x += o; g.fdR.x += o; g.CF.x -= o * 1.1; g.HF.x -= o * .8; g.CU.x += .06 * sd; g.fL.z += .07 * sd; g.fR.z -= .07 * sd; }
-      if (as > .15) { const L = turn > 0; // wrap the lead arm, let the other trail, look over the shoulder
-        if (B) { lerpTo(L ? g.hL : g.hR, -.30, 1.02, L ? .12 : -.12, as * .8); lerpTo(L ? g.hR : g.hL, .16, .96, L ? -.56 : .56, as * .8); } else { lerpTo(L ? g.hR : g.hL, (L ? -1 : 1) * .02, 1.08, .34, as * .8); lerpTo(L ? g.hL : g.hR, (L ? 1 : -1) * .46, .84, -.30, as * .8); } g.HF.x += turn * .8; g.CU.x += turn * .14; }
-      if (fl > .3) { const a = fl * .7; if (B) { lerpTo(g.hL, -.34, .82, .40, a); lerpTo(g.hR, -.34, .82, -.40, a); } else { lerpTo(g.hL, .40, .74, .16, a); lerpTo(g.hR, -.40, .74, .16, a); } }
+    const up = Math.max(0, 1 - s.airT / .34), land = s.t2g < .5 ? 1 - s.t2g / .5 : 0, turn = Math.max(-1, Math.min(1, s.spin)), as = Math.abs(turn), fl = Math.min(1, Math.abs(s.flip) / 3), drift = Math.sin(t * 1.6);
+    if (!G0) { // floating: shoulders heavy, hands at the hips, skis a touch off axis
+      if (B) { lerpTo(g.hL, -.20, .86 + .03 * drift, .46, .9); lerpTo(g.hR, .12, .90 - .03 * drift, -.46, .9); const o = .11 * sd * (1 - as); g.fL.x += o; g.fR.x -= o; g.CF.z -= .10 * sd; }
+      else { lerpTo(g.hL, .46, .84 + .04 * drift, sd > 0 ? -.10 : .12, .9); lerpTo(g.hR, -.46, .84 - .04 * drift, sd > 0 ? .12 : -.10, .9); const o = .20 * sd * (1 - as); g.fdL.x += o; g.fdR.x += o; g.CF.x -= o * .9; g.HF.x -= o * .6; g.fL.z += .06 * sd; g.fR.z -= .06 * sd; }
+      if (as > .12) { const l = turn > 0, lead = l ? (B ? g.hL : g.hR) : (B ? g.hR : g.hL), tr = l ? (B ? g.hR : g.hL) : (B ? g.hL : g.hR); // leading arm falls across the hip, the other trails; the head goes first
+        if (B) { lerpTo(lead, -.26, .80, l ? .16 : -.16, as * .85); lerpTo(tr, .20, .84, l ? -.44 : .44, as * .85); g.CF.x += .22 * turn; g.CF.z += .20 * turn; } else { lerpTo(lead, (l ? -1 : 1) * .12, .78, .26, as * .85); lerpTo(tr, (l ? 1 : -1) * .42, .80, -.24, as * .85); g.CF.x += .42 * turn; } g.HF.x += turn * (B ? .9 : 1.15); g.CU.x += turn * .10; g.HF.y -= .08 * as; }
+      if (fl > .3) { const a = fl * (1 - land); if (B) { lerpTo(g.hL, -.26, .62, .30, a); lerpTo(g.hR, -.26, .62, -.30, a); g.CU.x -= .16 * a; } else { lerpTo(g.hL, .24, .60, .26, a); lerpTo(g.hR, -.24, .60, .26, a); g.CU.z += .22 * a; } g.HF.y += (s.flip < 0 ? .75 : -.35) * a; } // tucked, hands on the shins, eyes hunting for the horizon
     } else {
-      const q = G0[3], hs = G0[1]; if (hs === 'L' || hs === 'R') { const z = hs === 'L' ? 1 : -1; if (B) { const o = z > 0 ? g.hR : g.hL; if (!q.method) lerpTo(o, .06, 1.34 + .10 * k, -z * .78, .8); g.CF.z -= .30 * k * z * .5; } else { const o = z > 0 ? g.hR : g.hL; lerpTo(o, -z * .74, 1.26 + .14 * k, -.30, .85); // free hand floats high behind
-          const tw = .34 * k * z; g.fdL.x += tw; g.fdR.x += tw; g.CF.x -= .40 * k * z; g.HF.x -= .55 * k * z; g.CU.x += .12 * k * z; g.P.x -= .03 * z; } }
-      g.HF.y -= .12 * k; if (as > .15) g.HF.x += turn * .4;
-      // a held grab keeps breathing: poke, ease, poke again
-      const br = Math.max(0, s.gT - .45), po = .5 + .5 * Math.sin(br * 4.2 - 1.2), z = hs === 'R' ? -1 : 1; if (br > 0) { if (B) { g.fL.z += .05 * po; g.fR.z -= .05 * po; g.CF.z -= .12 * po * z; } else { g.fdL.y += .10 * po; g.fdR.y -= .06 * po; g.CU.x += .06 * po * z; } g.HF.x += .10 * Math.sin(br * 2.1); }
+      const q = G0[3], hs = G0[1], one = hs === 'L' ? 1 : hs === 'R' ? -1 : 0, br = Math.max(0, s.gT - .45), po = .5 + .5 * Math.sin(br * 3.2 - 1.2); g.HF.y -= .10 * k; if (as > .12) { g.HF.x += turn * .7; g.CF.x += turn * .15; }
+      if (one) { const o = one > 0 ? g.hR : g.hL; // the free arm just hangs out: soft elbow, a little behind
+        if (B) { lerpTo(o, one > 0 ? .16 : -.12, .98 + .05 * drift, -one * .50, .95); g.CU.z += .20 * one * k; } else { lerpTo(o, -one * .62, .80 + .05 * drift, -.10, .95); const tw = .30 * k * one; g.fdL.x += tw; g.fdR.x += tw; g.CF.x -= .26 * k * one; g.HF.x -= .34 * k * one; g.CU.x += .16 * k * one; } }
+      if (br > 0) { if (B) { g.fL.z += .04 * po; g.fR.z -= .04 * po; g.CF.z -= .10 * po * (one || 1); } else { g.fdL.y += .08 * po; g.fdR.y -= .05 * po; } }
+    }
+    if (up > 0) { const a = up * .8; g.hL.y += .16 * a; g.hR.y += .16 * a; g.CU.z -= .12 * a; g.P.y += .03 * a; } // stretch off the lip
+    if (land > 0 && !G0) { const a = land * .8; if (B) { lerpTo(g.hL, -.20, .90, .54, a); lerpTo(g.hR, .02, .94, -.54, a); } else { lerpTo(g.hL, .54, .90, .20, a); lerpTo(g.hR, -.54, .90, .20, a); } g.HF.y -= .26 * a; }
+  }
+  /** knees and gear come up to the hand; the back only gives what is left */
+  fold(g) {
+    const J = this.J, len = this.arm[0] + this.arm[1], [, hs, tg] = this.reach, mk = () => new T.Matrix4(), at = (m, a, o) => V().subVectors(a, o).applyMatrix4(m); if (!tg) return;
+    for (let n = 0; n < 7; n++) {
+      const pel = basis(mk(), g.U, g.F, g.P), sU = g.U.clone().normalize().add(g.CU.clone().normalize()), sF = g.F.clone().normalize().add(g.CF.clone().normalize()), spi = basis(mk(), sU, sF, at(pel, J[1][0], J[0][0])), che = basis(mk(), g.CU, g.CF, at(spi, J[2][0], J[1][0])); let need = 0, dir = V();
+      for (const k of hs) { const sh = at(che, J[k === 'L' ? 4 : 7][0], J[2][0]), q = this.grip(g, k, tg), d = V().subVectors(q, sh), o = d.length() - len * .95; if (o > need) { need = o; dir.copy(d).normalize(); } }
+      if (need < .005) break; const up = Math.min(need * .62, Math.max(0, g.P.y - (this.mode === 'ski' ? .24 : .16) - Math.max(g.fL.y, g.fR.y))); g.fL.y += up; g.fR.y += up; if (this.mode === 'ski') { g.fL.z += up * .35; g.fR.z += up * .35; } const r = need - up * .8; g.CU.x += dir.x * r * 1.5; g.CU.z += dir.z * r * 1.5; if (up < .004) { g.CU.x += dir.x * r * 1.2; g.CU.z += dir.z * r * 1.2; g.P.y -= r * .25; } const l = Math.hypot(g.CU.x, g.CU.z); if (l > .85) { g.CU.x *= .85 / l; g.CU.z *= .85 / l; }
     }
   }
+  /** where the palm closes on the gear, in rider space */
+  grip(p, k, tg) {
+    const q = V(...(k === 'R' && tg.q ? tg.q : tg.p)); if (tg.ski) { const f = (tg.ski === 'LR' ? k : tg.ski), z = p['fd' + f].clone().normalize(), y = p['fu' + f].clone(); y.addScaledVector(z, -y.dot(z)).normalize(); const x = V().crossVectors(y, z); return p['f' + f].clone().addScaledVector(y, q.y - .145 + .055).addScaledVector(x, q.x).addScaledVector(z, q.z); }
+    const z = V().subVectors(p.fL, p.fR).normalize(), y = V().addVectors(p.fuL, p.fuR); y.addScaledVector(z, -y.dot(z)).normalize(); const x = V().crossVectors(y, z); return V().addVectors(p.fL, p.fR).multiplyScalar(.5).addScaledVector(y, q.y - .145 + .05).addScaledVector(x, q.x - .045).addScaledVector(z, q.z);
+  }
   update(s, root, dt, t) {
-    this.pose(s, t); const p = this.p, stiff = s.air ? 125 : s.after > 0 ? 95 : 190, d = 2 * Math.sqrt(stiff) * .80, n = Math.max(1, Math.ceil(dt / .008)), h = dt / n;
+    this.mode = s.mode; this.pose(s, t); const p = this.p, stiff = s.air ? 92 : s.after > 0 ? 70 : 150, d = 2 * Math.sqrt(stiff) * .80, n = Math.max(1, Math.ceil(dt / .008)), h = dt / n;
     for (const k of this.keys) { const a = p[k], b = this.g[k], v = this.v[k], lag = k[0] === 'h' ? .62 : k === 'HF' ? 1.35 : k[0] === 'C' ? 1.1 : k[0] === 'e' ? .6 : .92, st = stiff * lag, da = d * Math.sqrt(lag) * (k[0] === 'h' ? .86 : 1); if (this.first || !isFinite(a.x)) { a.copy(b); v.set(0, 0, 0); continue; } for (let i = 0; i < n; i++) { v.x += ((b.x - a.x) * st - v.x * da) * h; v.y += ((b.y - a.y) * st - v.y * da) * h; v.z += ((b.z - a.z) * st - v.z * da) * h; a.addScaledVector(v, h); } } this.first = false;
     for (const k of ['ski', 'board', 'wing']) this.w[k] = clamp(this.w[k] + (s.mode === k ? dt * 5 : -dt * 6), 0, 1);
     this.hold = clamp(this.hold + (this.reach ? dt * 4.5 : -dt * 6), 0, 1); if (this.reach) this.lastReach = this.reach;
@@ -230,7 +240,7 @@ export class Rider {
     const at = (m, rest, o) => V().subVectors(rest, o).applyMatrix4(m), spi = basis(mk(), sU, sF, at(pel, J[1][0], J[0][0])), che = basis(mk(), p.CU, p.CF, at(spi, J[2][0], J[1][0]));
     const nk = at(che, J[3][0], J[2][0]), hu = p.CU.clone().normalize().lerp(V(0, 1, 0), s.mode === 'wing' ? 0 : .7); if (s.mode === 'wing') hu.set(0, 1, .25); const hd = basis(mk(), hu, p.HF, nk);
     [pel, spi, che, hd].forEach((m, i) => { loc[i] = m; });
-    for (const [k, i] of [['L', 10], ['R', 13]]) { const h = at(pel, J[i][0], J[0][0]), d = V().subVectors(p['f' + k], h), l = d.length(); if (l > .838) p['f' + k].copy(h).addScaledVector(d, .838 / l); } // gear never leaves the boots
+    for (const [k, i] of [['L', 10], ['R', 13]]) { const h = at(pel, J[i][0], J[0][0]), d = V().subVectors(p['f' + k], h), l = d.length(); const mx = (this.leg[0] + this.leg[1]) * .985; if (l > mx) p['f' + k].copy(h).addScaledVector(d, mx / l); } // gear never leaves the boots
     // gear frames in rider space
     const foot = (k) => { const m = basis(mk(), p['fu' + k], p['fd' + k]); m.setPosition(p['f' + k]); return m; }; const fL = foot('L'), fR = foot('R'); const o = V(0, -.145, 0);
     // basis() keeps up exact; a pitched ski needs forward exact instead
@@ -239,17 +249,17 @@ export class Rider {
     const bz = V().subVectors(p.fL, p.fR).normalize(), by = V().addVectors(p.fuL, p.fuR); const BD = mk(); by.addScaledVector(bz, -by.dot(bz)).normalize(); BD.makeBasis(V().crossVectors(by, bz), by, bz).setPosition(V().addVectors(p.fL, p.fR).multiplyScalar(.5).addScaledVector(by, -.145).addScaledVector(V().crossVectors(by, bz), -.045));
     if (this.vT !== undefined) { this.vT += dt; const u = clamp(this.vT / .8, 0, 1), e = u * u * (3 - 2 * u); BD.multiply(mk().makeTranslation(0, -.17 * Math.sin(Math.PI * u), 0)).multiply(mk().makeRotationY(e * 2 * Math.PI)); if (u >= 1 && !(s.grab && s.grab[3].varial)) this.vT = undefined; }
     const hand = { L: p.hL.clone(), R: p.hR.clone() };
-    if (this.lastReach && this.hold > 0) { const [, hs, tg] = this.lastReach, e = this.hold * this.hold * (3 - 2 * this.hold); if (tg) for (const k of hs) { const q = V(...(k === 'R' && tg.q ? tg.q : tg.p)), m = tg.ski ? ((tg.ski === 'LR' ? k : tg.ski) === 'L' ? SL : SR) : BD; hand[k].lerp(q.applyMatrix4(m), e); } }
+    if (this.lastReach && this.hold > 0) { const [, hs, tg] = this.lastReach, e = this.hold * this.hold * (3 - 2 * this.hold); if (tg) for (const k of hs) hand[k].lerp(this.grip(p, k, tg), e); }
     const limb = (i, a, b, pole, l1, l2, ref) => { // two-bone IK
       const D = V().subVectors(b, a), L = clamp(D.length(), .12, (l1 + l2) * .995); D.normalize(); const q = pole.clone().addScaledVector(D, -pole.dot(D)).normalize(), x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), y = Math.sqrt(Math.max(0, l1 * l1 - x * x));
       const m = a.clone().addScaledVector(D, x).addScaledVector(q, y), e = a.clone().addScaledVector(D, L), r = q.clone().multiplyScalar(ref); loc[i] = basis(mk(), V().subVectors(m, a), r, a); loc[i + 1] = basis(mk(), V().subVectors(e, m), r, m); return e;
     };
-    for (const [k, i] of [['L', 4], ['R', 7]]) { const e = limb(i, at(che, J[i][0], J[2][0]), hand[k], p['e' + k], .285, .26, -1); const d = V().setFromMatrixColumn(loc[i + 1], 1), z = V().setFromMatrixColumn(loc[i + 1], 2); loc[i + 2] = basis(mk(), d, z, e); }
-    for (const [k, i, f] of [['L', 10, fL], ['R', 13, fR]]) { const e = limb(i, at(pel, J[i][0], J[0][0]), p['f' + k], p['k' + k], .421, .431, 1); loc[i + 2] = f.clone().setPosition(e); }
+    for (const [k, i] of [['L', 4], ['R', 7]]) { const e = limb(i, at(che, J[i][0], J[2][0]), hand[k], p['e' + k], this.arm[0], this.arm[1], -1); const d = V().setFromMatrixColumn(loc[i + 1], 1), z = V().setFromMatrixColumn(loc[i + 1], 2); loc[i + 2] = basis(mk(), d, z, e); }
+    for (const [k, i, f] of [['L', 10, fL], ['R', 13, fR]]) { const e = limb(i, at(pel, J[i][0], J[0][0]), p['f' + k], p['k' + k], this.leg[0], this.leg[1], 1); loc[i + 2] = f.clone().setPosition(e); }
     for (let i = 0; i < 16; i++) B[i].copy(R).multiply(loc[i]).multiply(this.inv[i]);
     this.head.copy(R).multiply(hd); this.handL = hand.L.clone().applyMatrix4(R); this.handR = hand.R.clone().applyMatrix4(R);
     const pack = (gr, m, w, bend = 0) => { gr.u.uM.value.copy(R).multiply(m).multiply(mk().makeScale(Math.max(.001, w), Math.max(.001, w), Math.max(.001, w))); gr.u.uBend.value = bend; gr.k.forEach(x => x.visible = w > .01); };
-    const g = this.gear, W = this.w, bd = s.air ? -.015 : .03 + .05 * Math.abs(s.e) + .04 * s.c; pack(g.sL, SL, W.ski, bd); pack(g.sR, SR, W.ski, bd); pack(g.bL, SL, W.ski); pack(g.bR, SR, W.ski); pack(g.bd, BD, W.board, s.air ? 0 : .04 + .08 * Math.abs(s.e)); pack(g.bbd, BD, W.board);
+    const g = this.gear, W = this.w, bd = s.air ? -.012 + .02 * Math.max(0, .3 - (s.airT || 0)) : .006 + .035 * Math.abs(s.e) + .02 * s.c; pack(g.sL, SL, W.ski, bd); pack(g.sR, SR, W.ski, bd); pack(g.bL, SL, W.ski); pack(g.bR, SR, W.ski); pack(g.bd, BD, W.board, s.air ? 0 : .012 + .05 * Math.abs(s.e)); pack(g.bbd, BD, W.board);
     for (const [k, i] of [['L', 6], ['R', 9]]) { const pos = V(0, .075, .0).applyMatrix4(loc[i]), sw = s.air ? .9 : .75, dn = V(k === 'L' ? .18 : -.18, -1, -sw - s.tuck * 2.5 - s.speed * .008); const m = basis(mk(), dn.negate(), V(0, 0, 1), pos); pack(g['p' + k], m, W.ski); }
     this.membrane(loc, R, W.wing, t, s); this.u.uSpd.value = clamp(s.speed / 40, 0, 1.4); this.SL = SL; this.SR = SR; this.BD = BD;
   }
