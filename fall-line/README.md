@@ -19,6 +19,7 @@ It needs WebGL 2 and a real GPU. Use Low graphics on phones and laptops with int
 | `js/fx.js` | Powder, avalanches, sky, temporal smoothing, post-processing |
 | `js/scenery.js` | Trapper cabins, summit cairns, birds, rock towers |
 | `js/duel.js` | Head to head: key maps, gamepads, computer rival and its `LEVELS`, contact between riders |
+| `js/director.js` | Cinematic camera: framing for riding, jumps, rails, wingsuit, landings |
 | `js/map.js` | Course map with relief, route, gates and riders |
 | `js/pace.js` | Adapts the drawing resolution to the frame rate |
 | `js/main.js` | Camera, input, menus, race lines, frame loop |

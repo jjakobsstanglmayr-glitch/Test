@@ -30,6 +30,7 @@ vec3 atmos(vec3 c,vec3 p){vec3 d=p-uCam;float L=length(d);vec3 v=d/max(L,1e-3);
  vec3 b=(vec3(5.8,13.5,33.1)*1.5e-6+1.3e-5)*uHaze*my;vec3 Tr=exp(-b*L);
  vec3 sk=pano(normalize(vec3(v.x,max(v.y,.03)+.04,v.z)));
  sk=mix(vec3(dot(sk,vec3(.3,.5,.2))),sk,.72);c=c*Tr+sk*(1.-Tr)*.9;
+ {float mu=max(dot(v,uSun),0.);c+=uSunC*(1.-uOver)*(.040*pow(mu,5.)+.055*pow(mu,28.))*(1.-exp(-L*.00055))*my;}  
  float h=150.,k=d.y/h,y0=uCam.y/h,f=abs(k)>1e-3?(exp(-y0)-exp(-y0-k))/k:exp(-y0);
  float fg=1.-exp(-max(f,0.)*L*.0011*uFog);
  c=mix(c,mix(uHor,uZen,.4)*.75+uSunC*.09+sk*.25,fg);
@@ -107,7 +108,7 @@ export function setSun(r, az, el, over = 0, cover = .5) {
   // sun through the air column
   const am = 1 / (Math.sin(el) + .15 * Math.pow(el * 57.3 + 3.885, -1.253)), sun = [5.8, 13.5, 33.1].map((b, k) => 5.2 * Math.exp(-(b * .0063 + .008 + [.0065, .0188, .0008][k] * 1.1) * am) * (1 - .93 * over));
   G.uSunC.value.set(...sun); const soft = (a, w, m, q) => { const c = a.map(v => v / w), l = c[0] * .3 + c[1] * .5 + c[2] * .2; return c.map((v, k) => (v + (l * [1.02, .98, 1.12][k] - v) * q) * m); }; // snow scatters skylight between slopes, which greys it
-  G.uZen.value.set(...soft(z, zw, 1.04, .17)); G.uHor.value.set(...soft(h, hw, .80, .13));
+  G.uZen.value.set(...soft(z, zw, .90, .24)); G.uHor.value.set(...soft(h, hw, .72, .18));
   const gn = k => .62 * (sun[k] / Math.PI * Math.min(1, Math.sin(el) * 1.3 + .12) + z[k] / zw); G.uGnd.value.set(gn(0), gn(1), gn(2));
   const wl = sun[0] * .3 + sun[1] * .55 + sun[2] * .15, wk = el < .25 ? .10 : .48; wb.set(...sun.map(v => Math.pow(wl / v, over ? 0 : wk))); // the eye adapts to warm light, less so at golden hour
   const lum = a => a[0] * .25 + a[1] * .6 + a[2] * .15; exposure = .90 / (lum(sun) / Math.PI * Math.min(.85, Math.sin(el) + .3) + lum(z) / zw * .75);
