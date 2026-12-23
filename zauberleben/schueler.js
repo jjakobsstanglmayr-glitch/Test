@@ -62,7 +62,7 @@ let SCH=[],schSaat=null;
 /** Baut die ganze Schule aus einer Saatzahl. Gespeichert werden nur Beziehungen und Zustände (s.sm). */
 function schule_bauen(){
   if(schSaat===s.saat&&SCH.length)return;schSaat=s.saat;let a=s.saat>>>0;const z=()=>{a=(a+0x6d2b79f5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296},w=l=>l[Math.floor(z()*l.length)];
-  SCH=BEKANNT.map((b,i)=>{const[name,g,h,j,wesen,haar,frisur,brille,gruss]=b.split('|');return{id:'b'+i,name,g,haus:HK[h],start:+j,wesen,gruss,kanon:1,k:{haut:/Patil/.test(name)?HAUT[3]:/Thomas|Jordan|Johnson|Zabini/.test(name)?HAUT[5]:HAUT[0],haar,frisur,brille:!!brille,fett:/Crabbe|Goyle|Millicent/.test(name)?72:/Neville/.test(name)?52:34,mus:/Flint|Wood|Cedric|Goyle/.test(name)?60:25}}});
+  SCH=(s.gen?BEKANNT2:BEKANNT).map((b,i)=>{const[name,g,h,j,wesen,haar,frisur,brille,gruss]=b.split('|');return{id:'b'+i,name,g,haus:HK[h],start:+j,wesen,gruss,kanon:1,k:{haut:/Patil/.test(name)?HAUT[3]:/Thomas|Jordan|Johnson|Zabini/.test(name)?HAUT[5]:HAUT[0],haar,frisur,brille:!!brille,fett:/Crabbe|Goyle|Millicent/.test(name)?72:/Neville/.test(name)?52:34,mus:/Flint|Wood|Cedric|Goyle/.test(name)?60:25}}});
   const namen=new Set(SCH.map(x=>x.name));let nr=0;
   for(const haus of Object.values(HK))for(let start=-5;start<=7;start++){const da=SCH.filter(x=>x.kanon&&x.haus===haus&&x.start===start).length;for(let i=da;i<11;i++){const g=w(['w','m','w','m','w','m','n']);let name,v=0;do name=w(NAMEN[g])+' '+w(NACH_MEHR);while(namen.has(name)&&v++<30);namen.add(name);
     SCH.push({id:'s'+nr++,name,g,haus,start,wesen:w(Object.keys(WESEN)),mag:w(['w','m','a','a','a','w','m']),k:{haut:w(HAUT),haar:w(HAAR.slice(0,6)),frisur:g==='m'?w(['kurz','kurz','locken','wirbel','lang']):w(FRIS),brille:z()<.2,fett:15+z()*70,mus:10+z()*60}})}}
@@ -82,7 +82,7 @@ const THEMEN=[['Ein Kompliment machen',8,.8],['Einen Witz erzählen',9,.62],['Ü
 
 // ---------- Schülerverzeichnis ----------
 let filt={haus:null,jahr:0,such:''};
-function mSchueler(){schule_bauen();const da=SCH.filter(istDa);wahl('Mitschüler',`${da.length} Leute sind gerade in Hogwarts. Welches Haus?`,[...Object.values(HK).map(h=>[h,`${da.filter(x=>x.haus===h).length} Leute${h===s.haus?', dein Haus':''}`,()=>{filt={haus:h,jahr:0,such:''};mListe()}]),['Lehrkräfte','Dumbledore, McGonagall, Snape und die anderen',mLehrer],['Dating','Nur mit erfundenen Leuten, alle volljährig',mDating],['Meine Kontakte','Freunde und Feinde',()=>{filt={haus:'k',jahr:0,such:''};mListe()}],['Alle durchsuchen','nach Namen',()=>{filt={haus:'',jahr:0,such:''};mListe()}]])}
+function mSchueler(){schule_bauen();const da=SCH.filter(istDa);wahl('Mitschüler',`${da.length} Leute sind gerade in Hogwarts. Welches Haus?`,[...Object.values(HK).map(h=>[h,`${da.filter(x=>x.haus===h).length} Leute${h===s.haus?', dein Haus':''}`,()=>{filt={haus:h,jahr:0,such:''};mListe()}]),['Lehrkräfte','Dumbledore, McGonagall, Snape und die anderen',mLehrer],['Dating','Leute kennenlernen und ausgehen',mDating],['Meine Kontakte','Freunde und Feinde',()=>{filt={haus:'k',jahr:0,such:''};mListe()}],['Alle durchsuchen','nach Namen',()=>{filt={haus:'',jahr:0,such:''};mListe()}]])}
 function mListe(){
   const zeig=()=>{const l=SCH.filter(x=>(filt.haus==='k'?s.sm[x.id]&&!sm(x).tot&&(sm(x).n>=55||sm(x).n<20):istDa(x)&&(!filt.haus||x.haus===filt.haus))&&(!filt.jahr||sj1(x)===filt.jahr)&&(!filt.such||x.name.toLowerCase().includes(filt.such.toLowerCase()))).sort((a,b)=>(b.kanon||0)-(a.kanon||0)||sj1(a)-sj1(b)||a.name.localeCompare(b.name));
     $('#sl').innerHTML=l.slice(0,120).map(x=>`<button class="o mitbild" data-s=${x.id}>${kopf(x.k,x.haus,46)}<span>${esc(x.name)}<small>${istDa(x)?`${sj1(x)}. Jahr`:'nicht mehr an der Schule'}, ${esc(zustand(x)||nWort(sm(x).n))}</small><span class=m><i style="width:${sm(x).n}%;background:${farbe(sm(x).n)}"></i></span></span></button>`).join('')||'<p>Niemand gefunden.</p>';
@@ -113,14 +113,15 @@ function mStu(x){
    mach('ger','Ein Gerücht verbreiten','',()=>pr('a',45)>Math.random()?an('ger',-3,`Bis zum Abend glaubt ganz Hogwarts, ${N} schlafe mit offener Brotdose im Bett.`,{g:5,d:2}):an('ger',-18,`${N} weiß sofort, von wem das kam.`,{ruf:-4})),
    mach('bel','Beleidigen','',()=>an('bel',-rnd(12,22),`Du sagst es laut. ${TON[x.wesen][1]}`,{g:1,ruf:-1})),
    mach('ent','Dich entschuldigen','',()=>ch(.45+s.w.a/200)?an('ent',rnd(8,18),`${N} überlegt lange. „Na gut.“`,{g:3}):an('ent',1,`„Spar dir das“, sagt ${N}.`),m.n>55),
+   ...(x.kanon&&s.alter<25&&s.orient!=='niemand'?[['Dating','Mit den Figuren aus den Büchern erst nach Hogwarts, wenn sie erwachsen sind',()=>{},true]]:[]),
    ...(!pa&&!paarVon(s)&&datbar(x)?[['Flirten',m.fl?'Es knistert':'Zum Dating',()=>{const w=smw(x);if(!w.fl)w.fl=8;mFlirt(x)},nichtHier]]:[]),
    ...(pa?[['Beziehung öffnen','Antrag, Trennung und mehr',()=>mPerson(pa)]]:[]),
    ['Zurück zur Liste','',()=>filt.haus===null?mSchueler():mListe()]]);
   D().querySelector('.di').insertAdjacentHTML('afterbegin',`<div class=portrait>${figur(x.k,x.haus,150)}</div>`)}
-function mHex(x){const N=vn(x),l=ZAUBER.filter(z=>z.h&&s.zauber.includes(z.n)).sort((a,b)=>a.h[2]-b.h[2]);wahl(`${N} verhexen`,'Je schwerer der Zauber, desto schlimmer die Folgen, für euch beide.',[...l.map(z=>[z.n,`${z.t}. ${['','harmlos','fies','gefährlich','sehr gefährlich','Askaban droht'][z.h[2]]}, ${wie(pr('m',z.x-14))}`,()=>z.n==='Imperio'?wahl('Imperio',`Was soll ${N} tun?`,BEFEHLE.map(b=>[b[0],'',()=>verhexe(x,z,b)])):verhexe(x,z)]),['Doch nicht','',()=>mStu(x)]])}
-function verhexe(x,z,befehl){
+function mHex(x){const N=vn(x),l=ZAUBER.filter(z=>z.h&&s.zauber.includes(z.n)).sort((a,b)=>a.h[2]-b.h[2]);wahl(`${N} verhexen`,'Je schwerer der Zauber, desto schlimmer die Folgen, für euch beide.',[...l.map(z=>[z.n,`${z.t}. ${['','harmlos','fies','gefährlich','sehr gefährlich','Askaban droht'][z.h[2]]}, Minispiel`,()=>z.n==='Imperio'?wahl('Imperio',`Was soll ${N} tun?`,BEFEHLE.map(b=>[b[0],'',()=>verhexe(x,z,b)])):verhexe(x,z)]),['Doch nicht','',()=>mStu(x)]])}
+async function verhexe(x,z,befehl){
   tat('hex'+x.id);const N=vn(x),[tx,tage,schwer,zust]=z.h,m=smw(x);
-  if(!probe('m',z.x-14)){stN(x,-8);if(z.h[4])fluche(z.h[4],zust,tage);return meld('Danebengegangen',z.h[4]?`Der Zauber prallt an einem Spiegel ab und trifft dich. Jetzt hast du es: ${zust}.`:`${N} ruft „Protego!“, und du landest auf dem Hosenboden.`,wirke({g:-4,h:-3}))}
+  if(!await mini(aus(['spur','schwung','duell']),{schwer:kl(.28+(z.x-s.w.m)/110+(schwer-2)*.06,.05,.98),gegner:N})){stN(x,-8);if(z.h[4])fluche(z.h[4],zust,tage);return meld('Danebengegangen',z.h[4]?`Der Zauber prallt an einem Spiegel ab und trifft dich. Jetzt hast du es: ${zust}.`:`${N} ruft „Protego!“, und du landest auf dem Hosenboden.`,wirke({g:-4,h:-3}))}
   let t=(befehl?befehl[1]:tx).replaceAll('{F}',N).replaceAll('{X}',aus(['eine Ritterrüstung im dritten Stock','den Riesenkraken','das eigene Spiegelbild','die Peitschende Weide','eine Schüssel Pudding']));
   stN(x,-(6+schwer*7));m.z=[zust,s.tag+tage];const e={g:schwer<3?6:schwer<5?1:-12,m:1,d:[0,0,1,4,9,20][schwer],...(befehl?.[2]||{})};
   if(z.n==='Avada Kedavra'){m.tot=m.weg=1;e.g=-30;e.d=40;const p=s.leute.find(p=>p.sid===x.id);if(p)p.lebt=false}

@@ -4,7 +4,7 @@
 const BUCH=['','Der Stein der Weisen','Die Kammer des Schreckens','Der Gefangene von Askaban','Der Feuerkelch','Der Orden des Phönix','Der Halbblutprinz','Die Heiligtümer des Todes'];
 const MIT=58,TRIO=['b0','b1','b2'];
 const st=id=>SCH.find(x=>x.id===id),nB=id=>s.sm[id]?.tot?0:sm(st(id)).n;
-const harryDa=()=>SCH.length&&!s.sm.b0?.tot;
+const harryDa=()=>SCH.length&&!s.gen&&!s.sm.b0?.tot;
 const dabei=()=>harryDa()&&(nB('b0')>=MIT||nB('b1')>=MIT+7||nB('b2')>=MIT+7);
 const trio=d=>TRIO.forEach(i=>{if(!s.sm[i]?.tot)stN(st(i),d)});
 const nameId=n=>SCH.find(x=>x.name===n);
@@ -88,7 +88,7 @@ async function finale(c,drin,folge){
   if(drin){s.buchDabei=(s.buchDabei||0)+1;trio(14)}
   meld(kopf,`${gut===F.length?'Alles gelingt dir, als hättest du nie etwas anderes getan.':gut>=F.length/2?'Nicht alles klappt, aber ihr haltet zusammen.':'Du steckst viel ein, doch deine Freunde ziehen dich mit.'} ${c.o.ende}${zus}`,wirke({ruf:8+gut*3,m:4+gut,g:c.j===6||c.j===5?0:10,hp:20+gut*10}))}
 
-function mGeschichte(){if(!s.haus)return wahl('Geschichte','Sie beginnt, sobald du in Hogwarts bist.',[]);
+function mGeschichte(){if(!s.haus)return wahl('Geschichte','Sie beginnt, sobald du in Hogwarts bist.',[]);if(s.gen)return wahl('Geschichte','Voldemort ist besiegt, die sieben Bücher sind Vergangenheit. Deine Generation schreibt ihre eigene Geschichte: Achte jedes Jahr auf den Vollmond im März. Unter Leute, Familie kannst du später auch Harrys Zeit noch einmal erleben.',[]);
   const d=dabei(),n=c=>s.buch.includes(c.id),j=Math.min(7,Math.max(1,sj()));
   fenster('Geschichte',`<p>${harryDa()?d?'Du bist mit Harry, Ron oder Hermine gut befreundet. Sie nehmen dich mit!':`Bisher erlebst du alles von außen. Ab Verhältnis ${MIT} mit Harry (oder ${MIT+7} mit Ron oder Hermine) bist du bei den Abenteuern dabei.`:'Ohne Harry Potter ist diese Geschichte nie passiert.'}</p>${[...TRIO].map(i=>st(i)).filter(x=>x&&!sm(x).tot).map(x=>`<button class="o mitbild" data-x=${x.id}>${kopf(x.k,x.haus,46)}<span>${esc(x.name)}<small>${nWort(sm(x).n)}</small><span class=m><i style="width:${sm(x).n}%;background:${farbe(sm(x).n)}"></i></span></span></button>`).join('')}${BUCH.slice(1).map((b,i)=>{const q=K.filter(c=>c.j===i+1&&c.a);return`<h3>${i+1}. Jahr: ${b}</h3>${i+1>j||!schule()&&!q.some(n)?`<p class=hin>${i+1>j?'Kommt noch.':'Nicht erlebt.'}</p>`:q.map(c=>`<p>${n(c)?'✓ '+esc(c.t):i+1===j?`${c.d}. ${MON[c.m]}: ???`:'– '+esc(c.t)+' (verpasst)'}</p>`).join('')}`}).join('')}`);
   document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const x=st(b.dataset.x);filt={haus:x.haus,jahr:0,such:''};mStu(x)})}
@@ -150,4 +150,4 @@ const TAG=[
 ['h','Askaban','Das Meer schlägt gegen die Mauer. Ein Dementor gleitet vorbei.','An etwas Schönes denken',W('Ein warmer Tag am See. Er reicht für heute.',{g:3}),'Durchatmen',W('Ein Tag weniger.',{h:1})],
 ['h','Der Nachbar in der Zelle','Jemand klopft im Takt an die Wand.','Zurückklopfen',W('Es wird ein Lied daraus.',{g:4}),'Schlafen',W('Traumlos. Das ist hier ein Geschenk.',{h:2})]].map((e,i)=>{const[z,t,x,...r]=e,o=[];while(r.length){const n=r.shift();o.push(typeof r[0]==='string'?[n,r.shift(),r.shift(),r.shift(),r.shift()]:[n,r.shift()])}return['tag'+i,18,199,z,t,x,o]});
 function tagesEreignis(){const z=s.haft?'h':schule()?(ferien()?'f':'s'):'l',l=TAG.filter(e=>e[3]===z).sort((a,b)=>(s.gesehen[a[0]]??-1e4)-(s.gesehen[b[0]]??-1e4));const e=aus(l.slice(0,Math.max(2,Math.ceil(l.length*.45)))),L=aus(lehrer().slice(1));const er=x=>typeof x==='string'?x.replaceAll('{L}',L):x?.t?{...x,t:x.t.replaceAll('{L}',L)}:x;return[...e.slice(0,5),er(e[5]),e[6].map(o=>o.map(er))]}
-const lehrer=()=>LEHRER.filter(l=>!(s.dtot&&/Dumbledore/.test(l))&&!(sj()>3&&/Lupin/.test(l))&&!(s.schlacht&&/Snape|Lupin/.test(l)));
+const lehrer=()=>s.gen?['Dumbledores Porträt','Direktorin McGonagall','Prof. Flitwick','Prof. Longbottom','Hagrid','Madam Hooch']:LEHRER.filter(l=>!(s.dtot&&/Dumbledore/.test(l))&&!(sj()>3&&/Lupin/.test(l))&&!(s.schlacht&&/Snape|Lupin/.test(l)));
