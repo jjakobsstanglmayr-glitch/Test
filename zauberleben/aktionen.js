@@ -26,7 +26,7 @@ function partnerAktionen(pa,x,k,mach){const N=pa.name.split(' ')[0],g=d=>x?stN(x
   ...ratschlaege(pa),
   L('pdate','Auf ein Date gehen',`Etwas Schönes mit ${N} unternehmen`,()=>rendezvous(x,pa)),
   mach('kuss','Küssen','Einfach so',()=>{const ok=pa.n>35;g(ok?7:-3);m(ok?aus(['Zwei Sekunden, die sich wie eine ganze Doppelstunde anfühlen.','Irgendwo pfeift Peeves. Ihr hört ihn nicht.']):`${N} hält dir die Wange hin.`,wirke({g:ok?7:-2}))}),
-  ...(liebeGeht(pa,x)?[L(k('nacht'),'Liebe machen',s.schwanger?'Ihr erwartet ein Kind':`Zeit nur für dich und ${N}`,()=>liebe(pa,g,k('nacht')),s.haft>0)]:[]),
+  liebeGeht(pa,x)?L(k('nacht'),'Liebe machen',s.schwanger?'Ihr erwartet ein Kind':kannKind(pa.g)?'Mit oder ohne Verhütung. So bekommt ihr Kinder':`Zeit nur für dich und ${N}`,()=>liebe(pa,g,k('nacht')),s.haft>0):['Liebe machen und Kinder',liebeGrund(pa,x),()=>{},true],
   L(k('kino'),'Kino',`Mit ${N} ins Muggelkino, 4 G`,()=>kinoAbend(pa,g,k('kino')),s.haft>0||s.geld<4),
   mach('berat','Paarberatung','15 Galleonen, wenn es knirscht',()=>{const ok=ch(.75);g(ok?18:-6);m(ok?`Die Beraterin lässt euch die Zauberstäbe tauschen. Danach versteht ihr einander viel besser.`:`Ihr streitet darüber, wer angefangen hat. Die Beraterin auch.`,wirke({geld:-15,g:ok?6:-5}))},s.geld<15),
   ...(ehe?[]:[mach('antrag','Heiratsantrag',pa.n>70?'Die Aussichten sind gut':'Noch riskant',()=>ch(pa.n/105)?heirate(`${N} sagt Ja! Es regnet Goldfunken, und eine Tante tanzt mit einem Geist.`,Math.min(150,Math.max(0,s.geld))):(g(-15),m(`„Das geht mir zu schnell“, sagt ${N}.`,wirke({g:-14})))),

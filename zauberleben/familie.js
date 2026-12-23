@@ -12,6 +12,7 @@ function neuesKind(name){const g=aus(['w','m']),pa=paarVon(s),px=pa?.sid&&st(pa.
 function mFamilie(){const pa=paarVon(s),l=s.kinder;wahl('Familie',`${l.length?`Du hast ${l.length} ${l.length===1?'Kind':'Kinder'}.`:'Noch hast du keine Kinder.'} Ab 18 kommt der Brief aus Hogwarts, dann kannst du als dein Kind weiterspielen. Eigene Kinder bekommst du nach Hogwarts mit deinem Partner, unter „Liebe machen“.`,[
   ...l.map(k=>[k.name,`${kAlter(k)} Jahre`,()=>mKind(k),false,k.n]),
   ...(s.schwanger?.weiss?[['Baby unterwegs',`Noch etwa ${Math.max(1,TRAGZEIT-s.tag+s.schwanger.tag)} Tage`,()=>{},true]]:[]),
+  kindWeg(),
   ['Ein Kind adoptieren',s.alter<25?'Erst nach Hogwarts':l.length>=6?'Ihr seid schon genug':s.kindT&&s.tag-s.kindT<100?'Einmal im Jahr':'Allein oder zu zweit',adoption,s.alter<25||s.haft>0||l.length>=6||!!s.kindT&&s.tag-s.kindT<100],
   ...(1?[['Testament',s.testament?`Vererbt: ${s.testament.map(d=>DINGE[d]?.n).filter(Boolean).join(', ')||'nur Geld und Besitz'}`:'Wähle, was dein Kind einmal bekommt',mTestament]]:[]),[`Als ${verwandter().name} weiterspielen`,s.alter<25?'Erst nach Hogwarts':`${verwandter().art}. Vererbe alles und beginne Hogwarts neu, auch ohne eigene Kinder`,()=>erbeStart(verwandter()),s.alter<25],['Zurück','',mLeute]])}
 function mKind(k){const N=k.name.split(' ')[0],q=x=>x+k.name;wahl(k.name,`${kAlter(k)} Jahre. Talente: Klugheit +${k.tal.k}, Magie +${k.tal.m}, Gesundheit +${k.tal.h}.`,[['Verhältnis','',()=>{},true,k.n],

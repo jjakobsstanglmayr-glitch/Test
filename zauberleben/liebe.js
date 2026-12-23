@@ -1,6 +1,9 @@
 // ---------- Familie gründen: Liebe machen, Verhütung, Schwangerschaft, Geburt. Alles nur angedeutet, nur nach Hogwarts ----------
 const TRAGZEIT=75,kannKind=g=>g==='n'||s.g==='n'||g!==s.g;
 const liebeGeht=(pa,x)=>s.alter>=25&&pa.alter>=18&&!(x&&istDa(x));
+const liebeGrund=(pa,x)=>s.alter<25?'Erst nach Hogwarts, mit 25':x&&istDa(x)?`${pa.name.split(' ')[0]} ist noch in Hogwarts. Warte bis zum Abschluss`:'Geht gerade nicht';
+/** Eintrag unter Familie: führt zum Partner oder erklärt, was fehlt */
+function kindWeg(){const pa=paarVon(s),x=pa?.sid&&st(pa.sid),t='Eigenes Kind bekommen';if(s.schwanger)return[t,'Ihr erwartet schon ein Kind',()=>{},true];if(s.alter<25)return[t,'Erst nach Hogwarts, mit 25',()=>{},true];if(!pa)return[t,'Dafür brauchst du einen Partner. Tippe hier, um jemanden zu daten',mDating,s.haft>0];if(!liebeGeht(pa,x))return[t,liebeGrund(pa,x),()=>{},true];if(!kannKind(pa.g))return[t,`Mit ${pa.name.split(' ')[0]} könnt ihr ein Kind adoptieren`,()=>{},true];return[t,`Tippe hier, dann „Liebe machen“ und „Nicht verhüten“`,()=>mPerson(pa),s.kinder.length>=6]}
 function liebe(pa,naeherF,key){const N=pa.name.split(' ')[0],zu=(schutz)=>{tat(key);if(pa.n<=40){naeherF(-5);return meld(pa.name,`${N} hat Kopfschmerzen. Du schläfst auf dem Sofa.`,wirke({g:-4}))}naeherF(9);
     const moeglich=kannKind(pa.g)&&!s.schwanger&&s.kinder.length<6,treffer=moeglich&&ch(schutz?.02:.3);if(treffer)s.schwanger={tag:s.tag,name:pa.name,g:pa.g,alter:pa.alter,sid:pa.sid||null,wer:pa.g==='w'||s.g!=='w'?'p':'i'};
     meld(pa.name,aus(['Die Kerzen gehen von selbst aus. Der Rest geht niemanden etwas an.','Ihr zieht die Vorhänge zu. Am Morgen sind zwei Tassen Tee kalt geworden.','Die Tür fällt ins Schloss, und draußen beginnt es zu schneien.']),wirke({g:12,h:1}))};
