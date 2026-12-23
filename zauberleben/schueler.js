@@ -70,9 +70,9 @@ function schule_bauen(){
 const NACH_MEHR=(NACH.join(' ')+' Abercrombie Applewhite Ashby Bagshaw Beckett Birch Bellweather Brightwell Burke Carrow Chambers Clearbrook Cooper Crickett Dalton Davenport Dobbs Dorset Eastwick Ellwood Everard Fairbourne Farley Finch Frobisher Gamble Goodwin Greenaway Hartley Hobday Holloway Ibbott Jorkins Kipling Lockley Marchbank Merriweather Midgen Nightingale Ogden Orpington Peasegood Pickering Prewitt Quigley Ridgewell Rookwood Runcorn Sedgewick Selwyn Spinks Stebbins Summerby Tolliver Tremlett Tugwood Vaisey Wainscott Whitby Wimple Winterbourne Woodcroft Yaxley Zeller Singh Okafor Nakamura Rahman Haddad Novak Moreau Lindholm').split(' ');
 const sj1=x=>x.start+s.alter-18,istDa=x=>!(schule()&&sj()===7&&!s.jagd&&!s.bfertig&&TRIO.includes(x.id)&&s.buch.includes('7-0-2'))&&sj1(x)>=1&&sj1(x)<=7&&!sm(x).weg;
 const sm=x=>s.sm[x.id]||{n:grund(x)};
-function grund(x){let n=x.haus===s.haus?42:32;if(x.wesen==='gemein')n-=14;if(x.wesen==='freundlich')n+=8;if((x.haus==='Slytherin')!==(s.haus==='Slytherin')&&(x.haus==='Gryffindor'||s.haus==='Gryffindor'||x.haus==='Slytherin'))n-=6;return n}
+function grund(x){let n=(x.haus===s.haus?42:32)+ruhm()*.16;if(x.wesen==='gemein')n-=14;if(x.wesen==='freundlich')n+=8;if((x.haus==='Slytherin')!==(s.haus==='Slytherin')&&(x.haus==='Gryffindor'||s.haus==='Gryffindor'||x.haus==='Slytherin'))n-=6;return n}
 const smw=x=>s.sm[x.id]??={n:grund(x)};
-function stN(x,d){const m=smw(x);m.n=kl(m.n+(d>0?d*(1-m.n/130):d));m.t=s.tag;const p=partnerS(x);if(p)naeher(p,d)}
+function stN(x,d){const m=smw(x);m.n=kl(m.n+(d>0?d*(1-m.n/130)*(1+ruhm()/160):d));m.t=s.tag;const p=partnerS(x);if(p)naeher(p,d)}
 const partnerS=x=>s.leute.find(p=>p.sid===x.id&&p.lebt&&['Beziehung','Ehe'].includes(p.rolle));
 const zustand=x=>{const m=sm(x);return m.z&&m.z[1]>=s.tag?m.z[0]:''};
 const nWort=n=>n>=80?'beste Freundschaft':n>=60?'befreundet':n>=45?'mag dich':n>=28?'kennt dich kaum':n>=14?'mag dich nicht':'verfeindet';
@@ -97,7 +97,7 @@ function mStu(x){
   const an=(q,d,text,e={})=>{tat(k(q));stN(x,d);meld(x.name,text,wirke(e))};
   wahl(x.name,`${x.haus}, ${da?`${sj1(x)}. Jahr`:'ehemals Hogwarts'}, ${17+Math.max(1,sj1(x))} Jahre. ${N} ist ${WESEN[x.wesen]}.${z?` Zustand: ${z}.`:''}\n${x.gruss?`„${x.gruss}“`:''}`,[
    [`Verhältnis: ${pa?'Ihr seid zusammen':nWort(m.n)}`,'',()=>{},true,m.n],
-   mach('red','Reden','sieben Themen',()=>wahl(`Mit ${N} reden`,'Worüber?',THEMEN.map(([t,d,p])=>[t,'',()=>{const ok=ch(p+(m.n-40)/220+(s.w.a-40)/400);an('red',ok?d:-7,`${t}. ${TON[x.wesen][ok?0:1]}`,{g:ok?2:-2})}]))),
+   mach('red','Reden','sieben Themen',()=>wahl(`Mit ${N} reden`,'Worüber?',THEMEN.map(([t,d,p])=>[t,'',()=>{const ok=ch(p+(m.n-40)/220+(s.w.a-40)/400+ruhm()/350);an('red',ok?d:-7,`${t}. ${TON[x.wesen][ok?0:1]}`,{g:ok?2:-2})}]))),
    ...(sample?[mach('frei','Frei chatten','Schreib, was du willst, die KI antwortet',()=>stChat(x))]:[]),
    mach('zeit','Zeit verbringen','',()=>an('zeit',rnd(6,11),aus([`Ihr sitzt mit ${N} am See und füttert den Riesenkraken mit Toast.`,`${N} und du spielt Zauberschach, bis eine Dame beleidigt das Brett verlässt.`,`Ihr erkundet einen Gang, der gestern noch nicht da war.`,`Butterbier, zwei Strohhalme, viele Gerüchte.`]),{g:4})),
    mach('lern','Zusammen lernen','Noten steigen',()=>an('lern',5,x.wesen==='klug'?`${N} erklärt es so, dass sogar das Buch zuhört.`:`Ihr versteht beide nichts, aber zu zweit.`,{noten:x.wesen==='klug'?4:2,k:1})),
