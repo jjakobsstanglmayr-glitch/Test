@@ -2,4 +2,4 @@
 
 Inoffizielles, nicht kommerzielles Fan-Spiel: eine Lebenssimulation Tag für Tag in der Welt von Hogwarts. Alle Figuren sind mindestens 18. Harry Potter gehört J. K. Rowling und Warner Bros., es besteht keine Verbindung.
 
-`index.html` im Browser öffnen genügt. `daten.js`: Ereignisse, Berufe, Waren. `zauber.js`: Zauber und Verhexungen. `schueler.js`: Mitschüler und alles, was man mit ihnen tun kann. `figur.js`: Zeichnung und Körper. `minispiele.js`: Geschicklichkeitsspiele. `spiel.js`: Regeln. Als Claude-Artefakt nutzt das Spiel zusätzlich `db`, `user` (Spielstand im Konto) und `sample` (KI-Ereignisse).
+`index.html` im Browser öffnen genügt. `daten.js`: Ereignisse, Berufe, Waren. `zauber.js`: Zauber und Verhexungen. `schueler.js`: Mitschüler und alles, was man mit ihnen tun kann. `figur.js`: Zeichnung und Körper. `minispiele.js`: Geschicklichkeitsspiele. `extras.js`: Gegenstände, Essen, Erkunden, Quidditch. `spiel.js`: Regeln. Als Claude-Artefakt nutzt das Spiel zusätzlich `db`, `user` (Spielstand im Konto) und `sample` (KI-Ereignisse).

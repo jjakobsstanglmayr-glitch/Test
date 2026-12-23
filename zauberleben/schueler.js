@@ -103,6 +103,7 @@ function mStu(x){
    mach('lern','Zusammen lernen','Noten steigen',()=>an('lern',5,x.wesen==='klug'?`${N} erklärt es so, dass sogar das Buch zuhört.`:`Ihr versteht beide nichts, aber zu zweit.`,{noten:x.wesen==='klug'?4:2,k:1})),
    mach('esse','Zusammen essen gehen','',()=>{isst(3);an('esse',6,`In der Küche geben euch die Hauselfen von allem doppelt.`,{g:4})}),
    L(k('gesch'),'Etwas schenken','8 Galleonen',()=>an('gesch',rnd(9,15),`${N} dreht das Päckchen dreimal um, bevor es aufgeht.`,{geld:-8,g:3}),s.geld<8||nichtHier),
+   ...schenktOption(x,N,m,mach),
    mach('hilf','Um Hausaufgaben bitten',m.n>50?'gute Aussicht':'eher nicht',()=>ch(m.n/95)?an('hilf',-3,`${N} schiebt dir die Rolle rüber. „Aber schreib es um!“`,{noten:4}):an('hilf',-6,`„Mach deinen Kram selbst.“`)),
    mach('leih','Geld leihen','',()=>ch((m.n-25)/90)?an('leih',-8,`${N} zählt dir Münzen in die Hand.`,{geld:rnd(5,14)}):an('leih',-5,`${N} zeigt dir eine leere Hosentasche. Die andere klimpert.`)),
    mach('duel','Zum Duell fordern','Minispiel',async()=>{tat(k('duel'));const ok=await mini('duell',{schwer:kl(.25+sj1(x)*.07-s.w.m/250,0,1),gegner:N});stN(x,-4);meld(x.name,ok?`${N} landet im Heuhaufen, den jemand vorsorglich hingelegt hat.`:`${N} verbeugt sich. Du liegst noch.`,wirke(ok?{ruf:5,m:3,g:6}:{h:-6,g:-4,m:1}))}),
