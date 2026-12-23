@@ -6,7 +6,7 @@ let REIHEN=0;
 const wahlAlt=wahl;
 wahl=function(titel,text,l,zu=true){const an=zu&&l.length>4;wahlAlt(titel,text,l,zu);if(!an)return;const d=D().querySelector('.di');d.classList.add('reihen');d.querySelectorAll(':scope>.o[data-i]').forEach(b=>{const[t,,,sp,bal]=l[b.dataset.i];if(bal!=null&&sp){b.classList.add('mess');return}const r=symbol(t),small=b.querySelector('small'),m=b.querySelector('.m');b.innerHTML=`<i class=sy>${r}</i><span class=tx><b>${esc(t)}</b>${small?small.outerHTML:''}${m?m.outerHTML:''}</span><i class=pk>•••</i>`})};
 const seite=()=>D().classList.toggle('blatt',!!D().querySelector('.reihen')||!!$('#sl'));
-const fensterAlt=fenster;fenster=function(t,h,zu=true){D().classList.remove('blatt');fensterAlt(t,h,zu);if(zu)setTimeout(seite)};
+const fensterAlt=fenster;fenster=function(t,h,zu=true){D().classList.remove('blatt','edi');fensterAlt(t,h,zu);if(zu)setTimeout(seite)};
 
 // ---------- Handlungen mit Menschen ----------
 const VERKAUF=[['Schokofrosch-Karte, fast echt',6,.75],['Halbes Butterbier',3,.8],['Fertige Hausaufgaben',12,.6],['Garantiert wirksamer Glücksbringer',20,.42],['Einhornhaar (vom Pferd)',35,.25]];

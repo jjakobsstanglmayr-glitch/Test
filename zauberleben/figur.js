@@ -1,6 +1,6 @@
 // Zeichnet Körper und Köpfe. k: haut, haar, frisur, brille, bart, fett (0-100), mus (0-100)
 const meinArt=()=>s.fluch&&s.fluch.bis>=s.tag?s.fluch.art:undefined;
-const ich=()=>({...s.koerper,...(s.alter>55&&!s.koerper.gefaerbt?{haar:s.alter>68?'#d9dade':'#8f9096'}:{}),alt:s.alter>58,an:Object.fromEntries(Object.entries(s.an).filter(([d,v])=>v&&s.dinge.includes(d)))});
+const ich=()=>({g:s.g,...s.koerper,...(s.alter>55&&!s.koerper.gefaerbt?{haar:s.alter>68?'#d9dade':'#8f9096'}:{}),alt:s.alter>58,an:Object.fromEntries(Object.entries(s.an).filter(([d,v])=>v&&s.dinge.includes(d)))});
 const KOST={wenig:['Wenig essen',14],normal:['Normal essen',38],viel:['Viel essen',72],sehrviel:['Festmahl, jeden Tag',96]};
 const isst=n=>{s.koerper.fett=kl(s.koerper.fett+n*.5,6,100)};
 /** Körper verändert sich jeden Tag ein kleines Stück in Richtung Essgewohnheit, Muskeln schwinden ohne Training. */
@@ -14,9 +14,7 @@ function mKoerper(){const k=s.koerper;
   ['Ernährung ändern',KOST[k.kost][0],()=>wahl('Wie willst du essen?','Dein Körper verändert sich über Wochen.',Object.keys(KOST).map(x=>[KOST[x][0],{wenig:'Du wirst dünner. Zu dünn schadet der Gesundheit.',normal:'Ausgewogen',viel:'Du wirst runder',sehrviel:'Drei Nachtische, jeden Tag'}[x],()=>{k.kost=x;mKoerper()}]))],
   [s.plan?'Tägliches Training beenden':'Täglich trainieren',s.plan?'Muskeln schwinden langsam':'Muskeln wachsen über Wochen',()=>{s.plan=!s.plan;mKoerper()}],
   L('kraft','Heute hart trainieren','Minispiel, Muskeln und Gesundheit',()=>{k.mus=kl(k.mus+3*(1.1-k.mus/100));k.fett=kl(k.fett-.5,6,100);tu('kraft','Training',W(aus(['Du stemmst Kessel. Volle.','Zwanzig Runden um den See, der Krake klatscht mit.','Klimmzüge an der Peitschenden Weide. Sie macht mit, also zählt es doppelt.']),{h:4,g:2}))}),
-  ['Kleidung wählen',`${OUTFIT[k.outfit||0].n}. 20 Outfits`,()=>mAussehen('Kleidung')],['Schmuck und Gegenstände','Schal, Hut, Tarnumhang und mehr',mDinge],
-  ['Aussehen ändern','Haare, Gesicht, Brille, Bart',()=>mAussehen()]]);
+  ['Kleidung wählen',`${OUTFIT[k.outfit||0].n}. ${OUTFIT.length} Outfits, Farben wählbar`,()=>mAussehen('Kleidung')],['Schmuck und Gegenstände','Schal, Hut, Tarnumhang und mehr',mDinge],
+  ['Aussehen ändern','Körper, Gesicht, Haare',()=>mAussehen()],...(s.haus?[['Meine zwei Mitschüler',s.fr?.length?`${s.fr.map(f=>f.name).join(', ')} bearbeiten`:'Zwei eigene Freunde in deinem Haus erstellen',mFreunde]]:[])]);
   D().querySelector('.di').classList.add('fig');D().querySelector('.di').insertAdjacentHTML('afterbegin',`<div class="portrait doppel"><div>${kopf(ich(),s.haus,150,meinArt())}</div>${figur(ich(),s.haus,290,meinArt())}</div>`)}
-function mAussehen(){const k=s.koerper,alle=(t,feld,l)=>`<b>${t}</b><div class=chips>${l.map(([v,n,c])=>`<button class=o data-f=${feld} data-v="${v}" aria-pressed=${String(k[feld])===String(v)}>${c?`<i class=pkt style="background:${c}"></i>`:''}${n}</button>`).join('')}</div>`;
-  fenster('Aussehen',`<div class=portrait id=vor></div>${alle('Frisur','frisur',[['kurz','Kurz'],['lang','Lang'],['locken','Locken'],['bob','Bob'],['zopf','Zopf'],['wirbel','Zerzaust'],['kahl','Kahl']])}${alle('Haarfarbe','haar',[['#1b1614','Schwarz','#1b1614'],['#3a281c','Dunkelbraun','#3a281c'],['#6b4528','Braun','#6b4528'],['#a8703a','Hellbraun','#a8703a'],['#d8b566','Blond','#d8b566'],['#b5472a','Rot','#b5472a'],['#3d7fd1','Blau','#3d7fd1'],['#d1599b','Pink','#d1599b'],['#8a5fd0','Lila','#8a5fd0']])}${alle('Hautton','haut',HAUT.map((h,i)=>[h,'Ton '+(i+1),h]))}${alle('Brille','brille',[[true,'Ja'],[false,'Nein']])}${alle('Bart','bart',[[true,'Ja'],[false,'Nein']])}<button class="o h" id=fertig>Fertig</button>`);
-  const z=()=>$('#vor').innerHTML=figur(ich(),s.haus,190,meinArt());z();document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const f=b.dataset.f;let v=b.dataset.v;if(v==='true'||v==='false')v=v==='true';k[f]=v;if(f==='haar')k.gefaerbt=1;document.querySelectorAll(`[data-f=${f}]`).forEach(c=>c.setAttribute('aria-pressed',c===b));z();speicher()});$('#fertig').onclick=mKoerper}
+
