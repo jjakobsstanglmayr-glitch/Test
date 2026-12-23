@@ -23,21 +23,25 @@ function toGeo(o) {
 }
 
 // ---------------------------------------------------------------- shader helpers
+// 64^3 tiling value noise: rgb = gradient, a = value. One mip-mapped fetch replaces dozens of hash calls and does not shimmer.
+const noiseTex = (() => {
+  const L = 32, S = 64, r = new Float32Array(L ** 3), d = new Uint8Array(S ** 3 * 4); let s = 7; for (let i = 0; i < r.length; i++) { s = (s * 16807) % 2147483647; r[i] = s / 2147483647; } const at = (x, y, z) => r[(x & 31) + (y & 31) * L + (z & 31) * L * L];
+  const v = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = t => t * t * (3 - 2 * t), u = f(x - i), w = f(y - j), q = f(z - k), m = (a, b, t) => a + (b - a) * t; return m(m(m(at(i, j, k), at(i + 1, j, k), u), m(at(i, j + 1, k), at(i + 1, j + 1, k), u), w), m(m(at(i, j, k + 1), at(i + 1, j, k + 1), u), m(at(i, j + 1, k + 1), at(i + 1, j + 1, k + 1), u), w), q); };
+  let o = 0; for (let z = 0; z < S; z++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const X = (x + .5) / 2, Y = (y + .5) / 2, Z = (z + .5) / 2, c = v(X, Y, Z), e = .12, g = t => Math.max(0, Math.min(255, ((t - c) / e * .25 + .5) * 255)); d[o++] = g(v(X + e, Y, Z)); d[o++] = g(v(X, Y + e, Z)); d[o++] = g(v(X, Y, Z + e)); d[o++] = c * 255; }
+  const t = new THREE.Data3DTexture(d, S, S, S); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.generateMipmaps = true; t.needsUpdate = true; return t;
+})();
 const NOISE = /* glsl */`
-float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
-float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
- return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
-  mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+uniform highp sampler3D tN;
+float vn(vec3 p){return texture(tN,p*.03125).a;}
 float fbm(vec3 p){return vn(p)*.5+vn(p*2.03+7.)*.25+vn(p*4.1+3.)*.125+vn(p*8.3)*.0625;}
-// gradient noise bump: g is a rest-space height gradient, vM carries rest -> view through the skinning
-vec4 vnd(vec3 p){const float e=.12;float a=vn(p);return vec4(vn(p+vec3(e,0,0))-a,vn(p+vec3(0,e,0))-a,vn(p+vec3(0,0,e))-a,a)*vec4(vec3(1./e),1.);}
+vec4 vnd(vec3 p){vec4 t=texture(tN,p*.03125);return vec4((t.rgb-.5)*4.,t.a);}
 vec3 tilt(vec3 N,vec3 g){vec3 v=vM*g;float f=gl_FrontFacing?1.:1.;return normalize(N-f*(v-N*dot(v,N)));}
-float fade(float freq){return clamp(1.2-freq*length(fwidth(vRest))*.9,0.,1.);}
+float fade(float freq){return clamp(1.35-freq*length(fwidth(vRest))*.6,0.,1.);}
 `;
 /** patch a standard material: adds rest-position varying, baked AO, custom colour/normal/roughness code */
 function patch(mat, { uniforms = {}, vert = '', vertPars = '', pars = '', color = '', normal = '', rough = '', wrap = null }) {
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, uniforms);
+    Object.assign(s.uniforms, uniforms, { tN: { value: noiseTex } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float ao;varying float vAO;varying vec3 vRest;varying mat3 vM;${vertPars}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRest=position;vAO=ao;${vert}`)
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n#ifdef USE_SKINNING\nvM=normalMatrix*mat3(bindMatrixInverse*skinMatrix*bindMatrix);\n#else\nvM=normalMatrix;\n#endif`);
@@ -117,7 +121,7 @@ export class Avatar {
     CH.bones.forEach(([n, p], i) => { if (p >= 0) this.bones[p].add(this.bones[i]); });
     const inv = B.bind.map(r => new THREE.Matrix4().set(r[0], r[1], r[2], r[9], r[3], r[4], r[5], r[10], r[6], r[7], r[8], r[11], 0, 0, 0, 1).invert());
     this.skel = new THREE.Skeleton(this.bones, inv); this.group.add(this.bones[0]); this.group.scale.setScalar(look.scale);
-    this.uni = { uLag: { value: new THREE.Vector3() }, uLagL: { value: new THREE.Vector3() }, uLagR: { value: new THREE.Vector3() }, uSweat: { value: .35 }, uFlap: { value: 0 } };
+    this.uni = { uLag: { value: new THREE.Vector3() }, uLagL: { value: new THREE.Vector3() }, uLagR: { value: new THREE.Vector3() }, uSweat: { value: .5 }, uFlap: { value: 0 } };
     this.meshes = []; const add = (geo, mat, cast = true) => { const m = new THREE.SkinnedMesh(geo, mat); m.bind(this.skel, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; this.group.add(m); this.meshes.push(m); return m; };
     this.skinMat = this.makeSkin(look, lm); add(B.skin.geo, this.skinMat);
     const [jm, sm] = this.makeKit(look, lm); add(B.jersey.geo, jm); add(B.shorts.geo, sm);
@@ -139,7 +143,7 @@ export class Avatar {
   makeSkin(L, lm) {
     const acc = L.kit?.trim || '#ffffff', U = { ...this.uni, uSkin: { value: col(L.skin) }, uHair: { value: col(L.hairColor) }, uBeard: { value: L.beard }, uMask: { value: maskTex }, uAcc: { value: col(L.acc || '#f4f4f4') },
       uSock: { value: lm.knee * .56 }, uKnee: { value: lm.knee }, uSleeve: { value: new THREE.Vector2(L.sleeve & 1 ? 1 : 0, L.sleeve & 2 ? 1 : 0) }, uLeg: { value: new THREE.Vector2(L.legSleeve & 1 ? 1 : 0, L.legSleeve & 2 ? 1 : 0) }, uArm: { value: new THREE.Vector3(...lm.arm) } };
-    return patch(new THREE.MeshPhysicalMaterial({ roughness: .5, specularIntensity: .75, sheen: .25, sheenRoughness: .5, sheenColor: col(L.skin).lerp(col('#ff9c70'), .4) }), {
+    return patch(new THREE.MeshPhysicalMaterial({ roughness: .5, specularIntensity: 1, sheen: .18, sheenRoughness: .5, sheenColor: col(L.skin).lerp(col('#ff9c70'), .4) }), {
       uniforms: U, wrap: ['.32', '.13', '.08'], vertPars: 'varying vec2 vMk;', vert: 'vMk=vec2(uv.x,1.-uv.y);',
       pars: `varying vec2 vMk;uniform vec3 uSkin,uHair,uAcc,uArm;uniform float uBeard,uSock,uKnee,uSweat;uniform sampler2D uMask;uniform vec2 uSleeve,uLeg;float cloth,ribs;vec4 mk;`,
       color: `
@@ -156,7 +160,7 @@ export class Avatar {
       float sl=mix(uSleeve.y,uSleeve.x,sd); float al=dot(vRest-vec3(sign(vRest.x)*uArm.x,uArm.yz),normalize(vec3(sign(vRest.x)*.72,-.69,.05)));
       if(sl>.5&&al>.13&&al<.525&&ax>.24){cloth=1.;c=uAcc*.9;if(al<.145||al>.513)c*=.4;}
       diffuseColor.rgb=c*smoothstep(.05,.3,vAO);aoK=1.;`,
-      rough: `float sw=fbm(vRest*vec3(30.))*uSweat;roughnessFactor=mix(mix(.56,.36,clamp(sw*2.,0.,1.)),.92,cloth);roughnessFactor=mix(roughnessFactor,.40,min(lips*2.,1.));roughnessFactor=mix(roughnessFactor,.85,max(stub,brow)*.8);`,
+      rough: `float sw=fbm(vRest*vec3(30.))*uSweat;roughnessFactor=mix(mix(.52,.27,smoothstep(.12,.34,sw)),.92,cloth);roughnessFactor=mix(roughnessFactor,.40,min(lips*2.,1.));roughnessFactor=mix(roughnessFactor,.85,max(stub,brow)*.8);`,
       normal: `if(cloth<.5)normal=tilt(normal,vnd(vRest*430.).xyz*.13*fade(430.)+vnd(vRest*1100.).xyz*.10*fade(1100.)+vnd(vRest*60.).xyz*.03);else normal=tilt(normal,vnd(vRest*800.).xyz*.35*fade(800.)+vnd(vRest*vec3(14.,60.,14.)).xyz*.16);`,
     });
   }

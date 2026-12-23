@@ -26,7 +26,7 @@ Needs WebGL 2. A desktop GPU is recommended for High; "Auto" lowers the resoluti
 - `tools/` rebuilds `assets/` from the sources below (needs numpy, scipy, trimesh, embreex, Pillow)
 
 ## Sources
-- Motion capture: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu (created with funding from NSF EIA-0196217), subjects 06, 102 and 124, BVH conversion by B. Hahne. Free for any use.
+- Motion capture: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu (created with funding from NSF EIA-0196217), subjects 06, 09, 16, 102, 124 and 143, BVH conversion by B. Hahne. Free for any use.
 - Body mesh, morph targets and weights: MakeHuman (CC0).
 - three.js (MIT), see `vendor/THREE-LICENSE`.
 

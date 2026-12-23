@@ -1,4 +1,4 @@
-"""Retargets CMU motion capture (basketball subjects 06, 102, 124) to the game skeleton -> assets/mocap.json
+"""Retargets CMU motion capture (basketball subjects 06, 102, 124; running and turning: 09, 16, 143) to the game skeleton -> assets/mocap.json
 
 usage: python3 build_mocap.py <path to cmu-mocap/data>
 The data used in this project was obtained from mocap.cs.cmu.edu (funded by NSF EIA-0196217).
@@ -49,7 +49,7 @@ def conv(n):
     return Q, hp, c, b
 if __name__ == '__main__':
     clips = {}
-    sel = [f'102_{i:02d}' for i in range(1, 34) if i != 9] + [f'06_{i:02d}' for i in range(1, 16)] + ['124_03', '124_05', '124_06', '124_11']
+    sel = [f'102_{i:02d}' for i in range(1, 34) if i != 9] + [f'06_{i:02d}' for i in range(1, 16)] + ['16_08'] + [f'16_{i}' for i in list(range(33, 47)) + list(range(48, 58))] + ['09_01', '09_05', '09_12', '143_01', '143_02', '143_03', '143_04'] + ['124_03', '124_05', '124_06', '124_11']
     tot = 0
     for n in sel:
         Q, hp, c, b = conv(n); hp = hp - [hp[0, 0], 0, hp[0, 2]]; tot += len(Q)

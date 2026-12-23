@@ -98,7 +98,14 @@ export class Inertia {
   constructor() { this.o = Array.from({ length: MAIN }, () => [0, 0, 0]); this.v = Array.from({ length: MAIN }, () => [0, 0, 0]); this.ho = [0, 0, 0]; this.hv = [0, 0, 0]; this.prev = null; this.pv = null; this.hl = .09; }
   /** src = new pose now, src0 = new source one frame earlier (gives its velocity), so both position and speed match at the seam */
   jump(src, src0, hl, dt) { this.hl = hl; if (!this.prev || !this.pv) return; const a = this.prev, B = src0 || src, get = (P, k) => [P.q[k], P.q[k + 1], P.q[k + 2], P.q[k + 3]]; for (let i = 0; i < MAIN; i++) { const k = i * 4, qb = get(B, k); this.o[i] = qlog(qmul(get(a, k), qinv(qb))); const sv = src0 ? mul(qlog(qmul(get(src, k), qinv(qb))), 1 / dt) : [0, 0, 0]; this.v[i] = sub(this.pv[i], sv); const l = len(this.v[i]); if (l > 9) this.v[i] = mul(this.v[i], 9 / l); } this.ho = sub(a.hip, B.hip); this.hv = sub(this.phv || [0, 0, 0], src0 ? mul(sub(src.hip, B.hip), 1 / dt) : [0, 0, 0]); }
-  apply(P, dt) { const y = Math.LN2 * 2 / Math.max(this.hl, .001), e = Math.exp(-y * dt), dec = (x, v) => { for (let k = 0; k < 3; k++) { const j = v[k] + x[k] * y; x[k] = e * (x[k] + j * dt); v[k] = e * (v[k] - j * y * dt); } };
+  /** ask for a transition. The new source is watched for one frame first, so its real velocity is known at the seam */
+  request(hl) { this.req = hl; this.s1 = null; }
+  carry(P, dt) { // one frame of pure momentum while the new source is being measured
+    this.s1 = newPose(); copyPose(this.s1, P); const c = P.c; for (let i = 0; i < MAIN; i++) { const k = i * 4, r = qmul(qexp(mul(this.pv[i], dt)), [this.prev.q[k], this.prev.q[k + 1], this.prev.q[k + 2], this.prev.q[k + 3]]); for (let j = 0; j < 4; j++) P.q[k + j] = r[j]; } P.hip = add(this.prev.hip, mul(this.phv || [0, 0, 0], dt)); copyPose(this.prev, P); P.c = c; this.cdt = dt; return P;
+  }
+  apply(P, dt) {
+    if (this.req && dt > 0) { if (!this.prev || !this.pv) this.req = null; else if (!this.s1) return this.carry(P, dt); else { this.jump(P, this.s1, this.req, dt); this.req = null; this.s1 = null; } }
+    const y = Math.LN2 * 2 / Math.max(this.hl, .001), e = Math.exp(-y * dt), dec = (x, v) => { for (let k = 0; k < 3; k++) { const j = v[k] + x[k] * y; x[k] = e * (x[k] + j * dt); v[k] = e * (v[k] - j * y * dt); } };
     for (let i = 0; i < MAIN; i++) { dec(this.o[i], this.v[i]); const k = i * 4, r = qmul(qexp(this.o[i]), [P.q[k], P.q[k + 1], P.q[k + 2], P.q[k + 3]]); P.q[k] = r[0]; P.q[k + 1] = r[1]; P.q[k + 2] = r[2]; P.q[k + 3] = r[3]; } dec(this.ho, this.hv); P.hip = add(P.hip, this.ho);
     if (this.prev && dt > 0) { this.pv ||= []; for (let i = 0; i < MAIN; i++) { const k = i * 4; this.pv[i] = mul(qlog(qmul([P.q[k], P.q[k + 1], P.q[k + 2], P.q[k + 3]], qinv([this.prev.q[k], this.prev.q[k + 1], this.prev.q[k + 2], this.prev.q[k + 3]]))), 1 / dt); } this.phv = mul(sub(P.hip, this.prev.hip), 1 / dt); }
     this.prev ||= newPose(); copyPose(this.prev, P); return P; }
@@ -106,9 +113,10 @@ export class Inertia {
 
 // ---------------------------------------------------------------- motion matching
 const HZ = [6, 12, 18], ND = 24; let DB = null;
+const RUNS = ['16_08', ...Array.from({ length: 24 }, (_, i) => '16_' + (i < 14 ? 33 + i : 34 + i)), '09_01', '09_05', '09_12', '143_01', '143_02', '143_03', '143_04']; // running, turning, starting and stopping
 const SETS = { // which captures feed which movement mode
-  ball: ['102_01', '102_02', '102_03', '102_04', '102_05', '102_06', '102_07', '102_08', '102_11', '102_12', '102_13', '102_14', '102_15', '102_16', '102_17', '102_30', '102_31', '102_32', '102_33', '102_18', '102_19', '06_02', '06_03', '06_05', '06_06', '06_07', '06_08', '06_09'],
-  run: ['102_10', '102_01', '102_02', '102_05', '102_06', '102_07', '102_08', '102_22', '102_30', '102_31', '102_33', '06_01', '06_04'],
+  ball: ['102_01', '102_02', '102_03', '102_04', '102_05', '102_06', '102_07', '102_08', '102_11', '102_12', '102_13', '102_14', '102_15', '102_16', '102_17', '102_30', '102_31', '102_32', '102_33', '102_18', '102_19', '102_10', '06_06', '06_07', '06_08', '06_09', '06_13', ...RUNS],
+  run: ['102_10', '102_01', '102_02', '102_05', '102_06', '102_07', '102_08', '102_22', '102_30', '102_31', '102_33', ...RUNS],
   guard: ['102_22', '102_23', '102_24', '102_25', '102_26', '102_27', '102_28'],
 };
 function buildDB() {
@@ -122,7 +130,7 @@ function buildDB() {
       for (const S of 'LR') { const a = ft[S][f - 1], b = ft[S][g]; v.push(((b[0] - a[0]) * 15 + rv[0]) * .12, ((b[1] - a[1]) * 15) * .12, ((b[2] - a[2]) * 15 + rv[1]) * .12); }
       v.push(rv[0] * .22, rv[1] * .22);
       for (const h of HZ) { const e = Math.min(f + h, C.n - 1), ex = (f + h - e) / 30, vx = (C.rx[e] - C.rx[e - 1]) * 30, vz = (C.rz[e] - C.rz[e - 1]) * 30, dx = C.rx[e] + vx * ex - C.rx[f], dz = C.rz[e] + vz * ex - C.rz[f], w = 1.15; v.push((co * dx - s * dz) * w, (s * dx + co * dz) * w); const a = C.ry[e] - y; v.push(Math.sin(a) * .55, Math.cos(a) * .55); }
-      E.push([C, f, tag, C.hip[f * 3 + 1]]); F.push(v); } }
+      E.push([C, f, tag, C.hip[f * 3 + 1], c[0] === '1' && c[1] === '0' ? 0 : 0]); F.push(v); } }
   DB = { E, F: new Float32Array(F.flat()), n: E.length };
 }
 export class Matcher {
@@ -133,7 +141,7 @@ export class Matcher {
     const q = new Float32Array(ND), f = clamp(Math.floor(this.f), 1, C.n - 2), ft = C.feet || CLIPS['102_10'].feet, ff = Math.min(f, ft.L.length - 2); let o = 0; for (const S of 'LR') { q[o++] = ft[S][ff][0]; q[o++] = ft[S][ff][2]; } const rv = rootVel(C, f);
     for (const S of 'LR') { const a = ft[S][Math.max(0, ff - 1)], b = ft[S][ff + 1]; q[o++] = ((b[0] - a[0]) * 15 + rv[0]) * .12; q[o++] = (b[1] - a[1]) * 15 * .12; q[o++] = ((b[2] - a[2]) * 15 + rv[1]) * .12; } q[o++] = rv[0] * .22; q[o++] = rv[1] * .22;
     for (const [x, z, y] of tr) { q[o++] = x * 1.15; q[o++] = z * 1.15; q[o++] = Math.sin(y) * .55; q[o++] = Math.cos(y) * .55; }
-    const { E, F, n } = DB; let best = -1, bc = 1e9; for (let i = 0; i < n; i++) { const e = E[i]; if (!(e[2] & bit)) continue; let c = 0; const k = i * ND; for (let j = 0; j < ND; j++) { const d = F[k + j] - q[j]; c += d * d; if (c > bc) break; } if (e[0] === C && Math.abs(e[1] - this.f) < 4) c -= end ? 0 : this.dwell < .28 ? .22 : .085; if (c < bc) { bc = c; best = i; } }
+    const { E, F, n } = DB; let best = -1, bc = 1e9; for (let i = 0; i < n; i++) { const e = E[i]; if (!(e[2] & bit)) continue; let c = e[4]; const k = i * ND; for (let j = 0; j < ND; j++) { const d = F[k + j] - q[j]; c += d * d; if (c > bc) break; } if (e[0] === C && Math.abs(e[1] - this.f) < 4) c -= end ? 0 : this.dwell < .28 ? .22 : .085; if (c < bc) { bc = c; best = i; } }
     if (best < 0) return false; const e = E[best]; this.cost = bc; if (e[0] === C && Math.abs(e[1] - this.f) < 6) return false; this.C = e[0]; this.f = e[1]; this.dwell = 0; return true;
   }
   rate(speed) { const rv = rootVel(this.C, this.f), a = Math.hypot(rv[0], rv[1]); return a > .7 && speed > .5 ? clamp(speed / a, .8, 1.35) : 1; }
