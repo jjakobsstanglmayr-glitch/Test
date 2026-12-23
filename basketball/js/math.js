@@ -38,6 +38,8 @@ export const qmat = (X, Y, Z) => { // from orthonormal columns
 };
 /** twist angle of q about unit axis index k */
 export const twist = (q, k) => 2 * Math.atan2(q[k], q[3]);
+/** critically damped spring: s = {x, v}; velocity-continuous, never overshoots from rest */
+export const spring = (s, goal, hl, dt) => { const y = 1.38629 / Math.max(hl, 1e-4), j0 = s.x - goal, j1 = s.v + j0 * y, e = Math.exp(-y * dt); s.x = e * (j0 + j1 * dt) + goal; s.v = e * (s.v - j1 * y * dt); return s.x; };
 /** cubic-hermite keyframe track with monotone tangents: keys [[t, value|array], ...] */
 export function track(keys, t) {
   const n = keys.length; if (t <= keys[0][0]) return keys[0][1]; if (t >= keys[n - 1][0]) return keys[n - 1][1];

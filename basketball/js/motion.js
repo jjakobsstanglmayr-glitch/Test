@@ -32,11 +32,11 @@ function mirrorClip(C) {
 }
 export const newPose = () => ({ q: new Float32Array(64 * 4).fill(0).map((_, i) => i % 4 === 3 ? 1 : 0), hip: [0, 1, 0], c: 0 });
 export const copyPose = (a, b) => { a.q.set(b.q); a.hip = b.hip.slice(); a.c = b.c; };
-/** sample a clip at a fractional frame into a pose */
+/** sample a clip at a fractional frame into a pose (Catmull-Rom, so 30 Hz capture stays smooth at any frame rate) */
 export function sample(C, f, P) {
-  f = clamp(f, 0, C.n - 1.001); const i = Math.floor(f), t = f - i, a = i * MAIN * 4, b = a + MAIN * 4, q = C.q;
-  for (let k = 0; k < MAIN * 4; k += 4) { let s = q[a + k] * q[b + k] + q[a + k + 1] * q[b + k + 1] + q[a + k + 2] * q[b + k + 2] + q[a + k + 3] * q[b + k + 3] < 0 ? -1 : 1, x = q[a + k] * (1 - t) + s * q[b + k] * t, y = q[a + k + 1] * (1 - t) + s * q[b + k + 1] * t, z = q[a + k + 2] * (1 - t) + s * q[b + k + 2] * t, w = q[a + k + 3] * (1 - t) + s * q[b + k + 3] * t, l = 1 / Math.hypot(x, y, z, w); P.q[k] = x * l; P.q[k + 1] = y * l; P.q[k + 2] = z * l; P.q[k + 3] = w * l; }
-  for (let k = 0; k < 3; k++) P.hip[k] = C.hip[i * 3 + k] * (1 - t) + C.hip[i * 3 + 3 + k] * t; P.c = C.c[t < .5 ? i : i + 1]; return P;
+  f = clamp(f, 0, C.n - 1.001); const i = Math.floor(f), t = f - i, N = MAIN * 4, a = i * N, z = Math.max(0, i - 1) * N, b = a + N, d = Math.min(C.n - 1, i + 2) * N, q = C.q, t2 = t * t, t3 = t2 * t, w0 = (-t3 + 2 * t2 - t) / 2, w1 = (3 * t3 - 5 * t2 + 2) / 2, w2 = (-3 * t3 + 4 * t2 + t) / 2, w3 = (t3 - t2) / 2, dp = (u, v) => q[u] * q[v] + q[u + 1] * q[v + 1] + q[u + 2] * q[v + 2] + q[u + 3] * q[v + 3] < 0 ? -1 : 1;
+  for (let k = 0; k < N; k += 4) { const A = a + k, s0 = dp(A, z + k) * w0, s2 = dp(A, b + k) * w2, s3 = dp(A, d + k) * w3; let x = q[A] * w1 + q[z + k] * s0 + q[b + k] * s2 + q[d + k] * s3, y = q[A + 1] * w1 + q[z + k + 1] * s0 + q[b + k + 1] * s2 + q[d + k + 1] * s3, e = q[A + 2] * w1 + q[z + k + 2] * s0 + q[b + k + 2] * s2 + q[d + k + 2] * s3, w = q[A + 3] * w1 + q[z + k + 3] * s0 + q[b + k + 3] * s2 + q[d + k + 3] * s3; const l = 1 / Math.hypot(x, y, e, w); P.q[k] = x * l; P.q[k + 1] = y * l; P.q[k + 2] = e * l; P.q[k + 3] = w * l; }
+  const h = C.hip, m = n => n / N * 3; for (let k = 0; k < 3; k++) P.hip[k] = h[m(z) + k] * w0 + h[m(a) + k] * w1 + h[m(b) + k] * w2 + h[m(d) + k] * w3; P.c = C.c[t < .5 ? i : i + 1]; return P;
 }
 /** root velocity in the root frame (m/s) and yaw rate */
 export function rootVel(C, f) { f = clamp(Math.floor(f), 0, C.n - 2); const dx = (C.rx[f + 1] - C.rx[f]) * 30, dz = (C.rz[f + 1] - C.rz[f]) * 30, y = C.ry[f], s = Math.sin(y), c = Math.cos(y); return [c * dx - s * dz, s * dx + c * dz, (C.ry[f + 1] - C.ry[f]) * 30]; }
@@ -96,7 +96,8 @@ export class Body {
 /** keeps the output continuous when the pose source jumps; offsets decay like a critically damped spring */
 export class Inertia {
   constructor() { this.o = Array.from({ length: MAIN }, () => [0, 0, 0]); this.v = Array.from({ length: MAIN }, () => [0, 0, 0]); this.ho = [0, 0, 0]; this.hv = [0, 0, 0]; this.prev = null; this.pv = null; this.hl = .09; }
-  jump(src, srcV, hl) { this.hl = hl; if (!this.prev) return; const a = this.prev, b = src; for (let i = 0; i < MAIN; i++) { const k = i * 4, qa = [a.q[k], a.q[k + 1], a.q[k + 2], a.q[k + 3]], qb = [b.q[k], b.q[k + 1], b.q[k + 2], b.q[k + 3]]; this.o[i] = qlog(qmul(qa, qinv(qb))); const vv = this.pv ? this.pv[i] : [0, 0, 0]; this.v[i] = mul(sub(vv, srcV ? srcV[i] : [0, 0, 0]), .7); const l = len(this.v[i]); if (l > 12) this.v[i] = mul(this.v[i], 12 / l); } this.ho = sub(a.hip, b.hip); this.hv = this.phv ? mul(this.phv, .5) : [0, 0, 0]; }
+  /** src = new pose now, src0 = new source one frame earlier (gives its velocity), so both position and speed match at the seam */
+  jump(src, src0, hl, dt) { this.hl = hl; if (!this.prev || !this.pv) return; const a = this.prev, B = src0 || src, get = (P, k) => [P.q[k], P.q[k + 1], P.q[k + 2], P.q[k + 3]]; for (let i = 0; i < MAIN; i++) { const k = i * 4, qb = get(B, k); this.o[i] = qlog(qmul(get(a, k), qinv(qb))); const sv = src0 ? mul(qlog(qmul(get(src, k), qinv(qb))), 1 / dt) : [0, 0, 0]; this.v[i] = sub(this.pv[i], sv); const l = len(this.v[i]); if (l > 9) this.v[i] = mul(this.v[i], 9 / l); } this.ho = sub(a.hip, B.hip); this.hv = sub(this.phv || [0, 0, 0], src0 ? mul(sub(src.hip, B.hip), 1 / dt) : [0, 0, 0]); }
   apply(P, dt) { const y = Math.LN2 * 2 / Math.max(this.hl, .001), e = Math.exp(-y * dt), dec = (x, v) => { for (let k = 0; k < 3; k++) { const j = v[k] + x[k] * y; x[k] = e * (x[k] + j * dt); v[k] = e * (v[k] - j * y * dt); } };
     for (let i = 0; i < MAIN; i++) { dec(this.o[i], this.v[i]); const k = i * 4, r = qmul(qexp(this.o[i]), [P.q[k], P.q[k + 1], P.q[k + 2], P.q[k + 3]]); P.q[k] = r[0]; P.q[k + 1] = r[1]; P.q[k + 2] = r[2]; P.q[k + 3] = r[3]; } dec(this.ho, this.hv); P.hip = add(P.hip, this.ho);
     if (this.prev && dt > 0) { this.pv ||= []; for (let i = 0; i < MAIN; i++) { const k = i * 4; this.pv[i] = mul(qlog(qmul([P.q[k], P.q[k + 1], P.q[k + 2], P.q[k + 3]], qinv([this.prev.q[k], this.prev.q[k + 1], this.prev.q[k + 2], this.prev.q[k + 3]]))), 1 / dt); } this.phv = mul(sub(P.hip, this.prev.hip), 1 / dt); }
@@ -128,12 +129,12 @@ export class Matcher {
   constructor() { this.C = CLIPS['102_10']; this.f = 5; this.i = 0; this.timer = 0; this.bit = 2; }
   /** tr = desired trajectory [[dx,dz,yaw]*3] in the root frame. returns true when the source jumped */
   step(dt, bit, tr, speed, force) {
-    this.f += dt * 30 * this.rate(speed); this.timer -= dt; const C = this.C, end = this.f > C.n - 4; if (bit !== this.bit) { force = true; this.bit = bit; } if (this.timer > 0 && !end && !force) return false; this.timer = .12;
+    this.rt = M.damp(this.rt || 1, this.rate(speed), .06, dt); this.f += dt * 30 * this.rt; this.timer -= dt; this.dwell = (this.dwell || 0) + dt; const C = this.C, end = this.f > C.n - 4; if (bit !== this.bit) { force = true; this.bit = bit; } if (this.timer > 0 && !end && !force) return false; this.timer = .10;
     const q = new Float32Array(ND), f = clamp(Math.floor(this.f), 1, C.n - 2), ft = C.feet || CLIPS['102_10'].feet, ff = Math.min(f, ft.L.length - 2); let o = 0; for (const S of 'LR') { q[o++] = ft[S][ff][0]; q[o++] = ft[S][ff][2]; } const rv = rootVel(C, f);
     for (const S of 'LR') { const a = ft[S][Math.max(0, ff - 1)], b = ft[S][ff + 1]; q[o++] = ((b[0] - a[0]) * 15 + rv[0]) * .12; q[o++] = (b[1] - a[1]) * 15 * .12; q[o++] = ((b[2] - a[2]) * 15 + rv[1]) * .12; } q[o++] = rv[0] * .22; q[o++] = rv[1] * .22;
     for (const [x, z, y] of tr) { q[o++] = x * 1.15; q[o++] = z * 1.15; q[o++] = Math.sin(y) * .55; q[o++] = Math.cos(y) * .55; }
-    const { E, F, n } = DB; let best = -1, bc = 1e9; for (let i = 0; i < n; i++) { const e = E[i]; if (!(e[2] & bit)) continue; let c = 0; const k = i * ND; for (let j = 0; j < ND; j++) { const d = F[k + j] - q[j]; c += d * d; if (c > bc) break; } if (e[0] === C && Math.abs(e[1] - this.f) < 4) c -= end ? 0 : .055; if (c < bc) { bc = c; best = i; } }
-    if (best < 0) return false; const e = E[best]; this.cost = bc; if (e[0] === C && Math.abs(e[1] - this.f) < 6) return false; this.C = e[0]; this.f = e[1]; return true;
+    const { E, F, n } = DB; let best = -1, bc = 1e9; for (let i = 0; i < n; i++) { const e = E[i]; if (!(e[2] & bit)) continue; let c = 0; const k = i * ND; for (let j = 0; j < ND; j++) { const d = F[k + j] - q[j]; c += d * d; if (c > bc) break; } if (e[0] === C && Math.abs(e[1] - this.f) < 4) c -= end ? 0 : this.dwell < .28 ? .22 : .085; if (c < bc) { bc = c; best = i; } }
+    if (best < 0) return false; const e = E[best]; this.cost = bc; if (e[0] === C && Math.abs(e[1] - this.f) < 6) return false; this.C = e[0]; this.f = e[1]; this.dwell = 0; return true;
   }
   rate(speed) { const rv = rootVel(this.C, this.f), a = Math.hypot(rv[0], rv[1]); return a > .7 && speed > .5 ? clamp(speed / a, .8, 1.35) : 1; }
 }

@@ -13,6 +13,7 @@ export class Game {
     // trail for perfect releases
     this.trail = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(.25, 2.6, .7), transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false }), 22); this.trail.frustumCulled = false; this.trail.visible = false; scene.add(this.trail); this.tp = [];
     this.spot = new THREE.Mesh(new THREE.RingGeometry(.42, .50, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.1, .3), transparent: true, opacity: .9, depthWrite: false })); this.spot.rotation.x = -Math.PI / 2; this.spot.position.y = .006; this.spot.visible = false; scene.add(this.spot);
+    this.trail.visible = this.spot.visible = true; hooks.warm?.(this); this.trail.visible = this.spot.visible = false; // compile shaders up front, not mid-play
     this.possession(opt.mode === 'game' && opt.first === 1 ? 1 : 0, true);
   }
   get foe() { return this.cpu; }
@@ -28,9 +29,15 @@ export class Game {
   shotType(p, sprint) { const d = Math.hypot(p.pos[0], p.pos[2]), toward = p.speed > .9 && (p.vel[0] * -p.pos[0] + p.vel[2] * -p.pos[2]) / (d * p.speed || 1) > .55; if (sprint && toward && d < 6.6 && d > 1.2 && p.attr.dunk >= 45) return 'dunk'; if (d < 1.9 && p.attr.dunk >= 60 && p.pos[2] > -.1) return sprint ? 'dunk' : 'layup'; if (toward && p.speed > 2.2 && d < 5.2) return 'layup'; return 'jumper'; }
   press(sprint) { // shoot button down
     const p = this.me; if (this.state !== 'live') return; if (this.ball.owner !== p) { if (!p.act) p.jumpUp({ block: this.ball.owner === this.cpu || !this.missed, h: .46 + p.attr.vert * .004 }); return; } if (p.act || this.needClear && this.opt.mode === 'game') { if (this.needClear) this.h.toast?.('Take it back past the arc first'); return; }
-    const k = this.shotType(p, sprint); if (k === 'jumper') { this.shoot(p, {}); } else this.finish(p, k);
+    const k = this.shotType(p, sprint); if (k === 'jumper') this.shoot(p, {}); else if (k === 'dunk') this.myDunk(p); else this.finish(p, k);
   }
-  release() { const p = this.me, a = p.act; if (a?.name === 'shot' && !a.rel && !a.fake && this.meter && this.meter.rel == null) { this.meter.rel = a.t; a.release(); } }
+  /** the player's own dunk: the equipped animation, finished by letting go of the button on time */
+  myDunk(p) {
+    const A = find('dunk', p.load.dunk), a = p.drive(A, { dunk: true, hangHold: () => this.held, make: () => { const m = this.meter; if (!m || m.act !== a) return false; if (m.rel == null) this.judgeDunk(a.t + .2); return m.make; } }); a.info = { dunk: true };
+    this.meter = { act: a, dunk: true, A, tRel: 9, w: (.050 + p.attr.dunk * .00055) * clamp(1 - Math.max(0, A.need - p.attr.dunk) * .035, .45, 1), rel: null, p }; this.cine = { t: 0, side: p.pos[0] > 0 ? -1 : 1 };
+  }
+  judgeDunk(t) { const m = this.meter, p = m.p, ct = this.contest(p), w = m.wEff = m.w * (1 - ct * .4), err = t - m.tRel, e = Math.abs(err); m.rel = t; m.ct = ct; m.green = e <= w; m.make = m.green || Math.random() < .55 * Math.exp(-Math.pow((e - w) / .045, 2)); m.done = this.t; m.tag = m.green ? 'Perfect finish' : (e < w + .06 ? 'Slightly ' : 'Too ') + (err < 0 ? 'early' : 'late'); if (m.green) { this.stats.greens++; Sound.perfect(); } }
+  release() { const p = this.me, a = p.act; if (a?.name === 'dunk') { const m = this.meter; if (m?.dunk && m.rel == null && a.ph <= 1) this.judgeDunk(a.ph === 0 ? Math.min(a.t, m.tRel - .3) : a.t); return; } if (a?.name === 'shot' && !a.rel && !a.fake && this.meter && this.meter.rel == null) { this.meter.rel = a.t; a.release(); } }
   shoot(p, { ai = false, fade = 0 } = {}) {
     if (p.act || this.ball.owner !== p) return; const J = find('jumper', p.load.jumper), away = p.speed > 1 && (p.vel[0] * p.pos[0] + p.vel[2] * p.pos[2]) > 1.5 ? .7 : 0; const a = p.jumpShot(J, { fade: Math.max(fade, J.back ? 0 : away) }); const d = Math.hypot(p.pos[0], p.pos[2]), three = isThree(p.pos), rt = d > 6.3 ? p.attr.three : d > 3 ? p.attr.mid : (p.attr.mid + p.attr.layup) / 2;
     const w = (.017 + rt * .00036) * J.win * (1 - clamp((d - 7.3) / 5) * .6) * lerp(.75, 1, p.stamina) * (this.opt.mode === 'game' ? 1 : 1.12); a.info = { three, d, rt, w, ai }; if (!ai) this.meter = { act: a, tRel: a.tRel, w, rel: null, t0: this.t, p }; this.h.shot?.();
@@ -82,7 +89,7 @@ export class Game {
 
   // ------------------------------------------------------------ frame
   update(dt0, inp) {
-    if (this.rp) { this.stepReplay(dt0); return; } if (this.paused) return; const c = this.cine; let ts = 1; if (c) { const a = this.me.act?.name === 'dunk' ? this.me.act : this.cpu?.act; if (a?.name === 'dunk' && a.ph === 1 && this.opt.slowmo) ts = lerp(1, .52, smooth(.25, .6, a.u)); } this.time = damp(this.time, ts, .05, dt0); const dt = dt0 * this.time; this.t += dt; this.held = inp.shoot;
+    if (this.rp) { this.stepReplay(dt0); return; } if (this.paused) return; const c = this.cine; let ts = 1; if (c) { const a = this.me.act?.name === 'dunk' ? this.me.act : this.cpu?.act; if (a?.name === 'dunk' && a.ph === 1 && this.opt.slowmo && (a !== this.me.act || this.meter?.green)) ts = lerp(1, .52, smooth(.25, .6, a.u)); } this.time = damp(this.time, ts, .05, dt0); const dt = dt0 * this.time; this.t += dt; this.held = inp.shoot;
     if (this.q) { const r = this.q.filter(e => e[0] <= this.t); this.q = this.q.filter(e => e[0] > this.t); r.forEach(e => e[1]()); }
     const me = this.me, foe = this.cpu, b = this.ball, over = this.state === 'over';
     // user intent, camera relative
@@ -96,6 +103,7 @@ export class Game {
     if (this.shotLive && b.p[1] < 2.6 && b.v[1] < 0 && b.t > .5) { this.missed = true; this.shotLive = false; if (this.shooter?.user) this.stats.streak = 0; }
     const w = b.spinV, wl = len(w); if (wl > .01) { _q.setFromAxisAngle(_v.set(w[0] / wl, w[1] / wl, w[2] / wl), wl * dt); this.bm.quaternion.premultiply(_q); } this.bm.position.set(...b.p);
     if (!b.owner) this.loose(dt); this.rules(dt); if (this.trail.visible) this.drawTrail(dt);
+    { const m = this.meter; if (m?.dunk && m.act.Tg) m.tRel = m.act.Tg + (m.act.T1 || .56) * .82; }
     if (this.drill) { this.drill.t -= dt; this.spot.scale.setScalar(1 + .06 * Math.sin(this.t * 5)); if (this.drill.t <= 0) this.h.drillEnd?.(this.stopDrill()); }
     this.excite = Math.max(this.opt.mode === 'game' ? .16 : .0, this.excite - dt * .22); Sound.crowd(this.arena.kind === 'gym' ? 0 : .035 + this.excite * .30); this.arena.update(dt, b.p, this.excite); this.camera(dt0); this.record(dt); if (this.meter?.done && this.t - this.meter.done > 1.5) this.meter = null;
   }
@@ -116,8 +124,8 @@ export class Game {
     const me = this.me, b = this.ball, f = b.owner || (this.shotLive && this.shooter) || me, act = f.act, mode = this.opt.cam; let P, T, fov = 38; const fp = f.body.P[0], d = Math.hypot(fp[0], fp[2]); const dn = act?.name === 'dunk' && this.cine && act.ph < 3;
     if (this.cine && !(act?.name === 'dunk')) this.cine = null;
     if (mode === 'broadcast') { P = [12.8, 6.2, 8.2]; T = [lerp(fp[0], 0, .35) * .7, 1.5, lerp(fp[2], 2.5, .3)]; fov = 34; this.cdir = [1, 0, 0]; }
-    else { const w = smooth(1, 4.5, d), dir = nrm(vlerp([0, 0, 1], nrm([fp[0] * .75, 0, Math.max(fp[2], .5) + 1.2]), w)); const k = this.snap ? 0 : .32; this.cdir = nrm([damp(this.cdir[0], dir[0], k, dt), 0, damp(this.cdir[2], dir[2], k, dt)]); const D = mode === 'close' ? 4.6 : 6.3, H = mode === 'close' ? 2.3 : 3.15; const cx = lerp(me.pos[0], fp[0], .7), cz = lerp(me.pos[2], fp[2], .7); P = [cx * .92 + this.cdir[0] * D, H, Math.max(cz, 1.3) + this.cdir[2] * D]; const u = mode === 'close' ? .30 : .42; T = [lerp(cx, 0, u), 1.62 + clamp((4 - d) / 4) * .65, lerp(cz, 0, u)]; fov = mode === 'close' ? 46 : 40;
+    else { const w = smooth(1, 4.5, d), dir = nrm(vlerp([0, 0, 1], nrm([fp[0] * .75, 0, Math.max(fp[2], .5) + 1.2]), w)); const k = this.snap ? 0 : .42; this.cdir = nrm([damp(this.cdir[0], dir[0], k, dt), 0, damp(this.cdir[2], dir[2], k, dt)]); const D = mode === 'close' ? 4.6 : 6.3, H = mode === 'close' ? 2.3 : 3.15; const cx = lerp(me.pos[0], fp[0], .7), cz = lerp(me.pos[2], fp[2], .7); P = [cx * .92 + this.cdir[0] * D, H, Math.max(cz, 1.3) + this.cdir[2] * D]; const u = mode === 'close' ? .30 : .42; T = [lerp(cx, 0, u), 1.62 + clamp((4 - d) / 4) * .65, lerp(cz, 0, u)]; fov = mode === 'close' ? 46 : 40;
       if (dn) { const e = smooth(0, 1, (this.cine.t += dt) / 1.0), s = this.cine.side; P = vlerp(P, [s * 3.4, 1.35, 4.3], e * .85); T = vlerp(T, [0, lerp(fp[1] + .3, 2.5, .4), lerp(fp[2], .1, .5)], e); fov = lerp(fov, 44, e); } }
-    const kp = this.snap ? 0 : dn ? .12 : .20, kt = this.snap ? 0 : .14; this.snap = false; this.cp = this.cp.map((v, i) => damp(v, P[i], kp, dt)); this.ct = this.ct.map((v, i) => damp(v, T[i], kt, dt)); this.fv = damp(this.fv || fov, fov, .2, dt); this.shake *= Math.pow(.5, dt / .13); const n = i => M.noise1(this.t * 17, i) * this.shake * .055, br = i => M.noise1(this.t * .5, i + 9) * .012; this.view([this.cp[0] + n(1) + br(1), this.cp[1] + n(2) + br(2), this.cp[2] + n(3)], [this.ct[0] + n(4), this.ct[1] + n(5), this.ct[2]], this.fv, dn ? .5 : .16); this.focus = Math.hypot(this.cp[0] - fp[0], this.cp[1] - fp[1], this.cp[2] - fp[2]); }
+    const cut = this.snap, kp = dn ? .13 : .19, kt = .14; this.snap = false; const cs = this.cs ||= { p: [0, 1, 2].map(() => ({ x: 0, v: 0 })), t: [0, 1, 2].map(() => ({ x: 0, v: 0 })) }; for (let i = 0; i < 3; i++) { if (cut) { cs.p[i] = { x: P[i], v: 0 }; cs.t[i] = { x: T[i], v: 0 }; } this.cp[i] = M.spring(cs.p[i], P[i], kp * 1.5, dt); this.ct[i] = M.spring(cs.t[i], T[i], kt * 1.5, dt); } this.fv = damp(this.fv || fov, fov, .2, dt); this.shake *= Math.pow(.5, dt / .13); const n = i => M.noise1(this.t * 17, i) * this.shake * .055, br = i => M.noise1(this.t * .5, i + 9) * .012; this.view([this.cp[0] + n(1) + br(1), this.cp[1] + n(2) + br(2), this.cp[2] + n(3)], [this.ct[0] + n(4), this.ct[1] + n(5), this.ct[2]], this.fv, dn ? .5 : 0); this.focus = Math.hypot(this.cp[0] - fp[0], this.cp[1] - fp[1], this.cp[2] - fp[2]); }
 }
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3();

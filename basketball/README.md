@@ -10,7 +10,9 @@ Needs WebGL 2. A desktop GPU is recommended for High; "Auto" lowers the resoluti
 |---|---|---|
 | Move / sprint | WASD / Shift | left stick / RT |
 | Shoot (hold, release in the green) | Space | X |
-| Dunk: sprint at the rim | Shift + Space, hold to hang | RT + X |
+| Choose dunk | 1 to 0, or Q | D-pad left / right |
+| Dunk: sprint at the rim, hold to take off, let go in the green to finish | Shift + Space | RT + X |
+| Hang on the rim | press Space again and hold | X |
 | Cross, legs, back, hesi, step-back, spin | J K L U I O | right stick, B, Y |
 | Pump fake, steal | F, E | LB, A |
 | Replay, camera, pause | R, C, Esc | View, –, Menu |
