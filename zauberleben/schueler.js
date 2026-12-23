@@ -61,8 +61,9 @@ const HAUT=['#f6dcc6','#efc9a6','#e0ae84','#c68b5e','#94603c','#5e3a26'],HAAR=['
 let SCH=[],schSaat=null;
 /** Baut die ganze Schule aus einer Saatzahl. Gespeichert werden nur Beziehungen und Zustände (s.sm). */
 function schule_bauen(){
-  if(schSaat===s.saat&&SCH.length)return;schSaat=s.saat;let a=s.saat>>>0;const z=()=>{a=(a+0x6d2b79f5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296},w=l=>l[Math.floor(z()*l.length)];
+  const key=s.saat+'|'+(s.fr?.length?s.haus:'');if(schSaat===key&&SCH.length)return;schSaat=key;let a=s.saat>>>0;const z=()=>{a=(a+0x6d2b79f5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296},w=l=>l[Math.floor(z()*l.length)];
   SCH=(s.gen?BEKANNT2:BEKANNT).map((b,i)=>{const[name,g,h,j,wesen,haar,frisur,brille,gruss]=b.split('|');return{id:'b'+i,name,g,haus:HK[h],start:+j,wesen,gruss,kanon:1,k:{haut:/Patil/.test(name)?HAUT[3]:/Thomas|Jordan|Johnson|Zabini/.test(name)?HAUT[5]:HAUT[0],haar,frisur,brille:!!brille,fett:/Crabbe|Goyle|Millicent/.test(name)?72:/Neville/.test(name)?52:34,mus:/Flint|Wood|Cedric|Goyle/.test(name)?60:25}}});
+  if(s.haus&&s.fr)s.fr.forEach((f,i)=>SCH.push({id:'f'+i,name:f.name,g:f.g,haus:s.haus,start:1,wesen:f.wesen,mag:'a',eigen:1,gruss:'Zusammen schaffen wir alles. Oder wir fliegen zusammen raus.',k:f.k}));
   const namen=new Set(SCH.map(x=>x.name));let nr=0;
   for(const haus of Object.values(HK))for(let start=-5;start<=7;start++){const da=SCH.filter(x=>x.kanon&&x.haus===haus&&x.start===start).length;for(let i=da;i<11;i++){const g=w(['w','m','w','m','w','m','n']);let name,v=0;do name=w(NAMEN[g])+' '+w(NACH_MEHR);while(namen.has(name)&&v++<30);namen.add(name);
     SCH.push({id:'s'+nr++,name,g,haus,start,wesen:w(Object.keys(WESEN)),mag:w(['w','m','a','a','a','w','m']),k:{haut:w(HAUT),haar:w(HAAR.slice(0,6)),frisur:g==='m'?w(['kurz','kurz','locken','wirbel','lang']):w(FRIS),brille:z()<.2,fett:15+z()*70,mus:10+z()*60}})}}
@@ -84,7 +85,7 @@ const THEMEN=[['Ein Kompliment machen',8,.8],['Einen Witz erzählen',9,.62],['Ü
 let filt={haus:null,jahr:0,such:''};
 function mSchueler(){schule_bauen();const da=SCH.filter(istDa);wahl('Mitschüler',`${da.length} Leute sind gerade in Hogwarts. Welches Haus?`,[...Object.values(HK).map(h=>[h,`${da.filter(x=>x.haus===h).length} Leute${h===s.haus?', dein Haus':''}`,()=>{filt={haus:h,jahr:0,such:''};mListe()}]),['Lehrkräfte','Dumbledore, McGonagall, Snape und die anderen',mLehrer],['Dating','Leute kennenlernen und ausgehen',mDating],['Meine Kontakte','Freunde und Feinde',()=>{filt={haus:'k',jahr:0,such:''};mListe()}],['Alle durchsuchen','nach Namen',()=>{filt={haus:'',jahr:0,such:''};mListe()}]])}
 function mListe(){
-  const zeig=()=>{const l=SCH.filter(x=>(filt.haus==='k'?s.sm[x.id]&&!sm(x).tot&&(sm(x).n>=55||sm(x).n<20):istDa(x)&&(!filt.haus||x.haus===filt.haus))&&(!filt.jahr||sj1(x)===filt.jahr)&&(!filt.such||x.name.toLowerCase().includes(filt.such.toLowerCase()))).sort((a,b)=>(b.kanon||0)-(a.kanon||0)||sj1(a)-sj1(b)||a.name.localeCompare(b.name));
+  const zeig=()=>{const l=SCH.filter(x=>(filt.haus==='k'?s.sm[x.id]&&!sm(x).tot&&(sm(x).n>=55||sm(x).n<20):istDa(x)&&(!filt.haus||x.haus===filt.haus))&&(!filt.jahr||sj1(x)===filt.jahr)&&(!filt.such||x.name.toLowerCase().includes(filt.such.toLowerCase()))).sort((a,b)=>(b.eigen||0)-(a.eigen||0)||(b.kanon||0)-(a.kanon||0)||sj1(a)-sj1(b)||a.name.localeCompare(b.name));
     $('#sl').innerHTML=l.slice(0,120).map(x=>`<button class="o mitbild" data-s=${x.id}>${kopf(x.k,x.haus,46)}<span>${esc(x.name)}<small>${istDa(x)?`${sj1(x)}. Jahr`:'nicht mehr an der Schule'}, ${esc(zustand(x)||nWort(sm(x).n))}</small><span class=m><i style="width:${sm(x).n}%;background:${farbe(sm(x).n)}"></i></span></span></button>`).join('')||'<p>Niemand gefunden.</p>';
     document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>mStu(SCH.find(x=>x.id===b.dataset.s)))};
   fenster(filt.haus==='k'?'Meine Kontakte':filt.haus||'Ganz Hogwarts',`<button class=o id=zr>Zurück zur Häuserwahl</button><label>Name suchen<input id=su autocomplete=off></label><div class=chips>${[0,1,2,3,4,5,6,7].map(j=>`<button class=o data-j=${j} aria-pressed=${filt.jahr===j}>${j?j+'. Jahr':'Alle'}</button>`).join('')}</div><div id=sl></div>`);
@@ -98,6 +99,7 @@ function mStu(x){
   wahl(x.name,`${x.haus}, ${da?`${sj1(x)}. Jahr`:'ehemals Hogwarts'}, ${17+Math.max(1,sj1(x))} Jahre. ${N} ist ${WESEN[x.wesen]}.${z?` Zustand: ${z}.`:''}\n${x.gruss?`„${x.gruss}“`:''}`,[
    [`Verhältnis: ${pa?'Ihr seid zusammen':nWort(m.n)}`,'',()=>{},true,m.n],
    mach('red','Reden','sieben Themen',()=>wahl(`Mit ${N} reden`,'Worüber?',THEMEN.map(([t,d,p])=>[t,'',()=>{const ok=ch(p+(m.n-40)/220+(s.w.a-40)/400+ruhm()/350);an('red',ok?d:-7,`${t}. ${TON[x.wesen][ok?0:1]}`,{g:ok?2:-2})}]))),
+   ...(pa||s.orient==='niemand'?[]:x.kanon&&s.alter<25?[['Auf ein Date fragen','Figuren aus den Büchern erst nach Hogwarts',()=>{},true]]:datbar(x)?[(m.fl||0)>0?['Dating',`Es knistert: ${Math.round(m.fl)} von 100`,()=>mFlirt(x),nichtHier]:mach('date','Auf ein Date fragen',paarVon(s)?`Du bist mit ${paarVon(s).name.split(' ')[0]} zusammen`:'',()=>{tat(k('date'));if(ch(.3+m.n/120+ruhm()/250+(s.w.a-35)/300)){smw(x).fl=24;stN(x,6);wahl(x.name,`${N} wird rot. „Ja! Also, ja. Gern.“`,[['Wohin gehen wir?','',()=>rendezvous(x)]],false)}else{stN(x,-2);meld(x.name,`„Heute nicht“, sagt ${N}. Aber mit einem Lächeln. Vielleicht lernt ihr euch erst besser kennen.`,wirke({g:-3}))}},!!paarVon(s))]:[]),
    ...(sample?[mach('frei','Frei chatten','Schreib, was du willst, die KI antwortet',()=>stChat(x))]:[]),
    mach('zeit','Zeit verbringen','',()=>an('zeit',rnd(6,11),aus([`Ihr sitzt mit ${N} am See und füttert den Riesenkraken mit Toast.`,`${N} und du spielt Zauberschach, bis eine Dame beleidigt das Brett verlässt.`,`Ihr erkundet einen Gang, der gestern noch nicht da war.`,`Butterbier, zwei Strohhalme, viele Gerüchte.`]),{g:4})),
    mach('lern','Zusammen lernen','Noten steigen',()=>an('lern',5,x.wesen==='klug'?`${N} erklärt es so, dass sogar das Buch zuhört.`:`Ihr versteht beide nichts, aber zu zweit.`,{noten:x.wesen==='klug'?4:2,k:1})),
@@ -113,8 +115,6 @@ function mStu(x){
    mach('ger','Ein Gerücht verbreiten','',()=>pr('a',45)>Math.random()?an('ger',-3,`Bis zum Abend glaubt ganz Hogwarts, ${N} schlafe mit offener Brotdose im Bett.`,{g:5,d:2}):an('ger',-18,`${N} weiß sofort, von wem das kam.`,{ruf:-4})),
    mach('bel','Beleidigen','',()=>an('bel',-rnd(12,22),`Du sagst es laut. ${TON[x.wesen][1]}`,{g:1,ruf:-1})),
    mach('ent','Dich entschuldigen','',()=>ch(.45+s.w.a/200)?an('ent',rnd(8,18),`${N} überlegt lange. „Na gut.“`,{g:3}):an('ent',1,`„Spar dir das“, sagt ${N}.`),m.n>55),
-   ...(x.kanon&&s.alter<25&&s.orient!=='niemand'?[['Dating','Mit den Figuren aus den Büchern erst nach Hogwarts, wenn sie erwachsen sind',()=>{},true]]:[]),
-   ...(!pa&&!paarVon(s)&&datbar(x)?[['Flirten',m.fl?'Es knistert':'Zum Dating',()=>{const w=smw(x);if(!w.fl)w.fl=8;mFlirt(x)},nichtHier]]:[]),
    ...(pa?[['Beziehung öffnen','Antrag, Trennung und mehr',()=>mPerson(pa)]]:[]),
    ['Zurück zur Liste','',()=>filt.haus===null?mSchueler():mListe()]]);
   D().querySelector('.di').insertAdjacentHTML('afterbegin',`<div class=portrait>${figur(x.k,x.haus,150)}</div>`)}
