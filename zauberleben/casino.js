@@ -1,6 +1,6 @@
 // ---------- Casino „Zum goldenen Schnatz“: nur Spielgeld, 10 Spiele am Tag ----------
-const CTAG=10;const cUebrig=()=>s.cas?.[0]===s.tag?CTAG-s.cas[1]:CTAG,cSpiel=()=>{if(s.cas?.[0]!==s.tag)s.cas=[s.tag,0];s.cas[1]++};
-let einsatz=10;
+const CTAG=10;const cUebrig=()=>s.cas?.[0]===s.tag?CTAG-s.cas[1]:CTAG,cSpielX=()=>{if(s.cas?.[0]!==s.tag)s.cas=[s.tag,0];s.cas[1]++};
+let einsatz=10,cSpiel=cSpielX;
 function mCasino(){const n=cUebrig(),zu=n<1||s.haft>0;wahl('Zum goldenen Schnatz',`Ein Kobold in Weste nickt dir zu. Du hast ${s.geld} Galleonen und heute noch ${n} von ${CTAG} Spielen.${s.casB?` Bilanz bisher: ${s.casB>0?'+':'−'}${Math.abs(s.casB)} G.`:''}`,[
   ['Einarmiger Kobold','Drei gleiche Symbole bringen bis zum 100-Fachen',mSlot,zu||s.geld<5],['Glücksrad','Rot, Schwarz oder eine Zahl',mRad,zu||s.geld<5],['Siebzehn und Vier','Näher an 21 als der Kobold',mKarten,zu||s.geld<5],
   ['Überraschungskiste','25 G, 100 G oder 500 G. Wer weiß, was drin ist',mKiste,zu||s.geld<25],['Boxkampf im Hinterzimmer','Minispiel um Preisgeld. Kann wehtun',mBox,zu],['Zurück','',mOrte]]);sym(['🎰','🎡','🃏','🎁','🥊'])}
