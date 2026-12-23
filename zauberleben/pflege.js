@@ -3,11 +3,7 @@ const gl=(a,b)=>String(a??'')===String(b??''),rw=(k,f)=>+(k.r?.[f]??0),andersR=(
 const FRISEUR=['haare','farbe','bart','brauen'];
 /** Friseurpreis: nur was sich wirklich geändert hat */
 const friseurPreis=(a,b)=>(!gl(a.frisur,b.frisur)||andersR(a,b,'hlang')||andersR(a,b,'hvol')?15:0)+(!gl(a.haar,b.haar)?20:0)+(!gl(a.haarw,b.haarw)||b.haarw&&!gl(a.haar2,b.haar2)?15:0)+(!gl(a.bart,b.bart)?5:0)+(!gl(a.brauen,b.brauen)||!gl(a.brf,b.brf)||andersR(a,b,'braued')||andersR(a,b,'braueh')?5:0);
-function friseur(){const k=s.koerper;edR='haare';k.g??=s.g;const a=JSON.parse(JSON.stringify(k));editor({titel:'Friseur',k,haus:s.haus,nur:FRISEUR,preis:friseurPreis,geld:s.geld,verwerfen:mKoerper,fertig:()=>{const p=friseurPreis(a,k);if(!p){mKoerper();return}zeige();zeigFigur('Friseur','„Fertig!“ Die Schere verbeugt sich, der Spiegel pfeift anerkennend.',wirke({geld:-p,g:5,a:1}));speicher()}})}
-const CHIR_K=['vorn','taille','huefte','brust','bauch','po','beine','arme'],CHIR_G=['nase','lippen','wangen','kinn','ohren'];
-const chirPreis=(a,b)=>200*(CHIR_K.filter(f=>andersR(a,b,f)).length+((a.ds||0)!==(b.ds||0)?1:0))+150*(CHIR_G.filter(f=>andersR(a,b,f)).length+(gl(a.nase||'gerade',b.nase||'gerade')?0:1));
-function chirurgie(){const k=s.koerper;edR='chirK';k.g??=s.g;const a=JSON.parse(JSON.stringify(k));editor({titel:'Klinik',k,haus:s.haus,nur:['chirK','chirG'],spanne:1,preis:chirPreis,geld:s.geld,verwerfen:mKoerper,fertig:()=>{const p=chirPreis(a,k);if(!p){mKoerper();return}s.chirT=s.tag;zeige();zeigFigur('Schönheitschirurgie','Drei Heiler, ein sehr präziser Zauberstab und viel Verband. „Die Schwellung vergeht in ein paar Tagen. Und bitte vorerst nicht auf Besen.“',wirke({geld:-p,h:-10,g:7,a:3}));speicher()}})}
-
+function friseur(){const k=s.koerper;edR='haare';k.g??=s.g;const a=JSON.parse(JSON.stringify(k));editor({titel:'Friseur',k,haus:s.haus,nur:FRISEUR,preis:friseurPreis,geld:s.geld,verwerfen:mKoerper,fertig:()=>{const p=friseurPreis(a,k);if(!p){mKoerper();return}merkVor('Friseur',a);zeige();zeigFigur('Friseur','„Fertig!“ Die Schere verbeugt sich, der Spiegel pfeift anerkennend.',wirke({geld:-p,g:5,a:1}));speicher()}})}
 // ---------- Partner ----------
 /** Körper des Partners und eine Funktion, die Änderungen dauerhaft speichert */
 function partnerK(pa){const x=pa.sid&&st(pa.sid);if(x)return{k:x.k,x,merk(f){Object.assign(x.k,f);const m=smw(x);m.k={...(m.k||{}),...f}}};pa.k??=neuerKoerper(pa.g);return{k:pa.k,merk(f){Object.assign(pa.k,f)}}}
