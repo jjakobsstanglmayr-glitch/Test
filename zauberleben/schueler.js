@@ -68,7 +68,7 @@ function schule_bauen(){
     SCH.push({id:'s'+nr++,name,g,haus,start,wesen:w(Object.keys(WESEN)),mag:w(['w','m','a','a','a','w','m']),k:{haut:w(HAUT),haar:w(HAAR.slice(0,6)),frisur:g==='m'?w(['kurz','kurz','locken','wirbel','lang']):w(FRIS),brille:z()<.2,fett:15+z()*70,mus:10+z()*60}})}}
 }
 const NACH_MEHR=(NACH.join(' ')+' Abercrombie Applewhite Ashby Bagshaw Beckett Birch Bellweather Brightwell Burke Carrow Chambers Clearbrook Cooper Crickett Dalton Davenport Dobbs Dorset Eastwick Ellwood Everard Fairbourne Farley Finch Frobisher Gamble Goodwin Greenaway Hartley Hobday Holloway Ibbott Jorkins Kipling Lockley Marchbank Merriweather Midgen Nightingale Ogden Orpington Peasegood Pickering Prewitt Quigley Ridgewell Rookwood Runcorn Sedgewick Selwyn Spinks Stebbins Summerby Tolliver Tremlett Tugwood Vaisey Wainscott Whitby Wimple Winterbourne Woodcroft Yaxley Zeller Singh Okafor Nakamura Rahman Haddad Novak Moreau Lindholm').split(' ');
-const sj1=x=>x.start+s.alter-18,istDa=x=>sj1(x)>=1&&sj1(x)<=7&&!sm(x).weg;
+const sj1=x=>x.start+s.alter-18,istDa=x=>!(schule()&&sj()===7&&!s.jagd&&!s.bfertig&&TRIO.includes(x.id)&&s.buch.includes('7-0-2'))&&sj1(x)>=1&&sj1(x)<=7&&!sm(x).weg;
 const sm=x=>s.sm[x.id]||{n:grund(x)};
 function grund(x){let n=x.haus===s.haus?42:32;if(x.wesen==='gemein')n-=14;if(x.wesen==='freundlich')n+=8;if((x.haus==='Slytherin')!==(s.haus==='Slytherin')&&(x.haus==='Gryffindor'||s.haus==='Gryffindor'||x.haus==='Slytherin'))n-=6;return n}
 const smw=x=>s.sm[x.id]??={n:grund(x)};
@@ -128,7 +128,7 @@ function verhexe(x,z,befehl){
   if(schwer<5&&ch(.3))s.rache=[x.id,s.tag+rnd(1,6)];
   if(!erw)return meld(z.n,t,r);
   if(schwer===5){const flucht=()=>{sag(t);wahl('Auroren!','Der Fluch wurde bemerkt. Auroren apparieren am Schultor.',[['Fliehen!','Minispiel',async()=>{if(await mini('flucht',{schwer:.75}))meld('Entkommen','Du tauchst im Verbotenen Wald unter und kehrst erst nachts zurück. Niemand kann es beweisen. Noch nicht.',wirke({g:-6,ruf:-12}));else{haft(s,z.n==='Avada Kedavra'?60:12,z.n);meld('Verhaftet','Drei rote Lichtblitze, dann Dunkelheit.',wirke({g:-15}))}}],['Aufgeben','kürzere Strafe',()=>{haft(s,z.n==='Avada Kedavra'?40:6,z.n);meld('Verhaftet','Du legst den Zauberstab auf den Boden.',wirke({g:-10}))}]],false)};return flucht()}
-  if(schwer===4&&schule()){s.verweise=(s.verweise||0)+1;if(s.verweise>=3)return fliegt(`${t} Es war dein dritter schwerer Fluch gegen Mitschüler. Prof. Dumbledore bittet dich zu gehen.`)}
+  if(schwer===4&&schule()){s.verweise=(s.verweise||0)+1;if(s.verweise>=3)return fliegt(`${t} Es war dein dritter schwerer Fluch gegen Mitschüler. ${s.dtot?'Das Direktorat':'Prof. Dumbledore'} bittet dich zu gehen.`)}
   r=r.concat(wirke({hp:-10*schwer,ruf:schwer>2?-4:0}));meld(z.n,`${t} ${schwer===4?`Prof. McGonagall hat alles gesehen. Schwerer Verweis, Nummer ${s.verweise} von 3.`:aus(['Prof. Snape steht hinter dir. Nachsitzen.','Filch notiert deinen Namen mit Genuss.'])}`,r)}
 
 // ---------- Verhext werden und dagegenhalten ----------
