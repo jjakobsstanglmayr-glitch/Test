@@ -70,7 +70,7 @@ function schule_bauen(){
   const namen=new Set(SCH.map(x=>x.name));let nr=0;
   for(const haus of Object.values(HK))for(let start=-5;start<=7;start++){const da=SCH.filter(x=>x.kanon&&x.haus===haus&&x.start===start).length;for(let i=da;i<11;i++){const g=w(['w','m','w','m','w','m','n']);let name,v=0;do name=w(NAMEN[g])+' '+w(NACH_MEHR);while(namen.has(name)&&v++<30);namen.add(name);
     SCH.push({id:'s'+nr++,name,g,haus,start,wesen:w(Object.keys(WESEN)),mag:w(['w','m','a','a','a','w','m']),k:{haut:w(HAUT),haar:w(HAAR.slice(0,6)),frisur:g==='m'?w(['kurz','kurz','locken','wirbel','lang']):w(FRIS),brille:z()<.2,fett:15+z()*70,mus:10+z()*60}})}}
-  for(const x of SCH)if(!x.eigen)gesichtVon(x);
+  for(const x of SCH){if(!x.eigen)gesichtVon(x);const q=s.sm?.[x.id]?.k;if(q)Object.assign(x.k,q)}
 }
 const NACH_MEHR=(NACH.join(' ')+' Abercrombie Applewhite Ashby Bagshaw Beckett Birch Bellweather Brightwell Burke Carrow Chambers Clearbrook Cooper Crickett Dalton Davenport Dobbs Dorset Eastwick Ellwood Everard Fairbourne Farley Finch Frobisher Gamble Goodwin Greenaway Hartley Hobday Holloway Ibbott Jorkins Kipling Lockley Marchbank Merriweather Midgen Nightingale Ogden Orpington Peasegood Pickering Prewitt Quigley Ridgewell Rookwood Runcorn Sedgewick Selwyn Spinks Stebbins Summerby Tolliver Tremlett Tugwood Vaisey Wainscott Whitby Wimple Winterbourne Woodcroft Yaxley Zeller Singh Okafor Nakamura Rahman Haddad Novak Moreau Lindholm').split(' ');
 const sj1=x=>x.start+s.alter-18,istDa=x=>!(schule()&&sj()===7&&!s.jagd&&!s.bfertig&&TRIO.includes(x.id)&&s.buch.includes('7-0-2'))&&sj1(x)>=1&&sj1(x)<=7&&!sm(x).weg;

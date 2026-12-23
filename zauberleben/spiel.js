@@ -55,7 +55,7 @@ function einTag(still){
   if(!still||s.log.at(-1).z.length>7||neuJ)s.log.push({a:dt(),z:[]});if(s.log.length>90)s.log.splice(0,s.log.length-90);
   s.w.g=kl(s.w.g+(55-s.w.g)*.035);s.w.h=kl(s.w.h+((s.alter<45?78:s.alter<70?66:50)-s.w.h)*.02);
   for(const p of s.leute)if(p.lebt)p.n=kl(p.n-(['Mutter','Vater'].includes(p.rolle)?.1:.28));
-  {const v=bauWort(s.koerper);koerperTag();const w=bauWort(s.koerper);if(v!==w)sag(`Dein Körper hat sich verändert: Du bist jetzt ${w}.`,1)}
+  {const v=bauWort(s.koerper);koerperTag();const w=bauWort(s.koerper);if(v!==w)sag(`Dein Körper hat sich verändert: Du bist jetzt ${w}.`,1);partnerTag()}
   if(s.sicht&&!s.koerper.brille&&schule()&&!ferien())s.noten=kl(s.noten-.6);if(hatD('erinner'))s.noten=kl(s.noten+.3);if(hatD('feder')&&schule())s.noten=kl(s.noten+.35);if(kann('heilkraut'))s.w.h=kl(s.w.h+.6);
   if(s.ruhm>8)s.ruhm=Math.max(8,s.ruhm-(.04+s.ruhm*.0022));
   if(neuJ){jahresWechsel();if(schule()&&s.alter<25&&!s.tot)plan.push(sommer,merkeJahr2)}
