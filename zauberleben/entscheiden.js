@@ -8,7 +8,7 @@ const rund2=(t,l,z)=>wahl(t,l[0],[...l[1],['Zurück','',z]],false);
 function mEnt(){const k=s.koerper;wahl('Entscheidungen',`${cm3(k)} cm, ${kg3(k)} kg, ${bauWort(k)}. ${trend(k)}`,[
   ['Ernährung',`${KOST[k.kost][0]}, ${(ESSART[k.essart]||ESSART.normal)[0]}`,mErn],
   ['Fitness',{fit:'Ausdauer und Fitness',muskel:'Muskelaufbau',true:'Muskelaufbau'}[s.plan]||'Kein Training',mFit],
-  ['Verwandlungszauber','Körperform, Gewicht, Gesicht. Wirkt sofort',mZauberform,s.haft>0],
+  ['Schönheitschirurg','Körperform, Gewicht, Gesicht. Wirkt sofort',mZauberform,s.haft>0],
   ['Friseur','Frisur ab 15 G, Farbe 20 G',friseur,s.haft>0||s.geld<5],['Kleidung und Accessoires','Umziehen oder Neues kaufen',mAussehen],
   ['Rückgängig machen',s.vor?.length?`Zuletzt: ${s.vor.at(-1)[0]}`:'Noch nichts verändert',()=>{const[w,a]=s.vor.pop();setzK(a);zeigFigur('Rückgängig',`„${w}“ ist zurückgenommen. Bezahltes Geld bleibt weg.`,[]);speicher()},!s.vor?.length],
   ['Ursprüngliches Aussehen','So wie am ersten Tag',()=>wahl('Ursprüngliches Aussehen','Körper, Gesicht und Haare werden wie am Anfang. Kleidung bleibt.',[['Ja, zurückverwandeln','Kostenlos',()=>{merkVor('Ursprüngliches Aussehen');const a=kopie(s.urk),n=s.koerper;for(const f of ANZIEH)a[f]=n[f];a.kost=n.kost;a.essart=n.essart;setzK(a);zeigFigur('Wie am ersten Tag','Ein Wirbel aus Licht, und du bist wieder ganz die alte Person.',[]);speicher()}],['Nein','',mEnt]],false)],
@@ -28,11 +28,11 @@ const FORM_R=['brust','taille','huefte','bauch','beine','waden','arme','beinl'],
 const formPreis=(a,b)=>200*(FORM_R.filter(f=>andersR(a,b,f)).length+((a.ds||0)!==(b.ds||0)?1:0)),gesPreis=(a,b)=>150*(GES_R.filter(f=>andersR(a,b,f)).length+(gl(a.nase||'gerade',b.nase||'gerade')?0:1));
 function zauberEd(titel,tab,preis,text){const k=s.koerper,a=kopie(k);edR=tab;k.g??=s.g;editor({titel,k,haus:s.haus,nur:[tab],spanne:1,preis,geld:s.geld,verwerfen:mZauberform,fertig:()=>{const p=preis(a,k);if(!p)return mZauberform();merkVor(titel,a);zeige();zeigFigur(titel,text,wirke({geld:-p,h:-4,g:6,a:2}));speicher()}})}
 function mZauberform(){const k=s.koerper,gew=(d,p)=>[d>0?`${d>12?'Kräftig':'Etwas'} zunehmen`:`${d<-12?'Kräftig':'Etwas'} abnehmen`,`${p} G, wirkt sofort`,()=>{merkVor('Gewichtszauber');const v=kg3(k);k.fett=kl(k.fett+d,12,95);k.basis=k.fett;zeige();zeigFigur('Gewichtszauber',`Ein Schnipsen, ein Plopp: ${v} kg werden zu ${kg3(k)} kg.`,wirke({geld:-p,h:-3}));speicher()},s.geld<p||d<0&&k.fett<20||d>0&&k.fett>92];
-  wahl('Verwandlung',`Magische Alternative zur Operation. Du hast ${s.geld} Galleonen. Jeder Zauber lässt sich unter „Entscheidungen“ zurücknehmen.`,[
+  wahl('Schönheitschirurg',`Hier wird gezaubert statt operiert. Du hast ${s.geld} Galleonen. Jeder Zauber lässt sich unter „Entscheidungen“ zurücknehmen.`,[
    ['Körperform-Zauber','Schultern, Taille, Hüfte, Beine. 200 G je Wert',()=>zauberEd('Körperform-Zauber','chirK',formPreis,'Der Spiegel beschlägt, dann bist du es, nur anders. „Interessante Wahl“, sagt er.'),s.geld<200],
    ['Gewichtszauber','Zu- oder abnehmen, ab 90 G',()=>rund2('Gewichtszauber',[`Jetzt ${kg3(k)} kg. ${k.fett<20?'Weniger wäre gefährlich, das verweigert der Zauber.':''}`,[gew(-9,90),gew(-20,180),gew(9,90),gew(20,180)]],mZauberform),s.geld<90],
    ['Gesichtszauber','Nase, Lippen, Kinn, Ohren. 150 G je Wert',()=>zauberEd('Gesichtszauber','chirG',gesPreis,'Es kitzelt, es knistert, und dein Spiegelbild blinzelt überrascht.'),s.geld<150],
-   ['Aussehen wiederherstellen','Letzte Veränderung oder ganz zurück',mEnt],['Zurück','',mEnt]])}
+   ['Aussehen wiederherstellen','Letzte Veränderung oder ganz zurück',mEnt],['Zurück','',mKoerper]])}
 
 // ---------- Kleiderschrank: Grundausstattung frei, anderes einmal kaufen ----------
 const FREI={outfit:[0,1,2,3,4,5,6,7],ob:[0,3,4,5,7],un:[0,3,4,7,9,10],sch:['leder','sneaker','barfuss'],um:[0,1]},PREIS={outfit:30,ob:12,un:12,sch:10,um:20,ah:8,ak:10,at:14};
