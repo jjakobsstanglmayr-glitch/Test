@@ -82,7 +82,7 @@ const THEMEN=[['Ein Kompliment machen',8,.8],['Einen Witz erzählen',9,.62],['Ü
 
 // ---------- Schülerverzeichnis ----------
 let filt={haus:null,jahr:0,such:''};
-function mSchueler(){schule_bauen();const da=SCH.filter(istDa);wahl('Mitschüler',`${da.length} Leute sind gerade in Hogwarts. Welches Haus?`,[...Object.values(HK).map(h=>[h,`${da.filter(x=>x.haus===h).length} Leute${h===s.haus?', dein Haus':''}`,()=>{filt={haus:h,jahr:0,such:''};mListe()}]),['Meine Kontakte','Freunde und Feinde',()=>{filt={haus:'k',jahr:0,such:''};mListe()}],['Alle durchsuchen','nach Namen',()=>{filt={haus:'',jahr:0,such:''};mListe()}]])}
+function mSchueler(){schule_bauen();const da=SCH.filter(istDa);wahl('Mitschüler',`${da.length} Leute sind gerade in Hogwarts. Welches Haus?`,[...Object.values(HK).map(h=>[h,`${da.filter(x=>x.haus===h).length} Leute${h===s.haus?', dein Haus':''}`,()=>{filt={haus:h,jahr:0,such:''};mListe()}]),['Lehrkräfte','Dumbledore, McGonagall, Snape und die anderen',mLehrer],['Dating','Nur mit erfundenen Leuten, alle volljährig',mDating],['Meine Kontakte','Freunde und Feinde',()=>{filt={haus:'k',jahr:0,such:''};mListe()}],['Alle durchsuchen','nach Namen',()=>{filt={haus:'',jahr:0,such:''};mListe()}]])}
 function mListe(){
   const zeig=()=>{const l=SCH.filter(x=>(filt.haus==='k'?s.sm[x.id]&&!sm(x).tot&&(sm(x).n>=55||sm(x).n<20):istDa(x)&&(!filt.haus||x.haus===filt.haus))&&(!filt.jahr||sj1(x)===filt.jahr)&&(!filt.such||x.name.toLowerCase().includes(filt.such.toLowerCase()))).sort((a,b)=>(b.kanon||0)-(a.kanon||0)||sj1(a)-sj1(b)||a.name.localeCompare(b.name));
     $('#sl').innerHTML=l.slice(0,120).map(x=>`<button class="o mitbild" data-s=${x.id}>${kopf(x.k,x.haus,46)}<span>${esc(x.name)}<small>${istDa(x)?`${sj1(x)}. Jahr`:'nicht mehr an der Schule'}, ${esc(zustand(x)||nWort(sm(x).n))}</small><span class=m><i style="width:${sm(x).n}%;background:${farbe(sm(x).n)}"></i></span></span></button>`).join('')||'<p>Niemand gefunden.</p>';
@@ -113,7 +113,7 @@ function mStu(x){
    mach('ger','Ein Gerücht verbreiten','',()=>pr('a',45)>Math.random()?an('ger',-3,`Bis zum Abend glaubt ganz Hogwarts, ${N} schlafe mit offener Brotdose im Bett.`,{g:5,d:2}):an('ger',-18,`${N} weiß sofort, von wem das kam.`,{ruf:-4})),
    mach('bel','Beleidigen','',()=>an('bel',-rnd(12,22),`Du sagst es laut. ${TON[x.wesen][1]}`,{g:1,ruf:-1})),
    mach('ent','Dich entschuldigen','',()=>ch(.45+s.w.a/200)?an('ent',rnd(8,18),`${N} überlegt lange. „Na gut.“`,{g:3}):an('ent',1,`„Spar dir das“, sagt ${N}.`),m.n>55),
-   ...(!x.kanon&&!pa&&!paarVon(s)&&s.orient!=='niemand'&&(s.orient==='alle'||x.g===(s.orient==='frauen'?'w':'m'))?[mach('date','Um ein Date bitten',m.n>=50?'':'Lernt euch erst besser kennen',()=>{tat(k('date'));if((x.mag==='a'||x.mag===s.g||s.g==='n')&&ch(m.n/105+s.w.a/500)){const p=person('Beziehung',17+sj1(x),x.g);p.name=x.name;p.sid=x.id;p.n=m.n;s.leute.push(p);meld(x.name,`Ein Spaziergang um den See, kalte Hände, warme Hände. ${N} und du seid ein Paar.`,wirke({g:15}))}else{stN(x,-4);meld(x.name,`„Ich mag dich. Aber so nicht“, sagt ${N} freundlich.`,wirke({g:-7}))}},m.n<50)]:[]),
+   ...(!pa&&!paarVon(s)&&datbar(x)?[['Flirten',m.fl?'Es knistert':'Zum Dating',()=>{const w=smw(x);if(!w.fl)w.fl=8;mFlirt(x)},nichtHier]]:[]),
    ...(pa?[['Beziehung öffnen','Antrag, Trennung und mehr',()=>mPerson(pa)]]:[]),
    ['Zurück zur Liste','',()=>filt.haus===null?mSchueler():mListe()]]);
   D().querySelector('.di').insertAdjacentHTML('afterbegin',`<div class=portrait>${figur(x.k,x.haus,150)}</div>`)}

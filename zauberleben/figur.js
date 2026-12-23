@@ -28,7 +28,7 @@ function neuerKoerper(g){return{haut:aus(HAUT),haar:aus(HAAR.slice(0,6)),frisur:
 const KOST={wenig:['Wenig essen',14],normal:['Normal essen',38],viel:['Viel essen',72],sehrviel:['Festmahl, jeden Tag',96]};
 const isst=n=>{s.koerper.fett=kl(s.koerper.fett+n*.5,6,100)};
 /** Körper verändert sich jeden Tag ein kleines Stück in Richtung Essgewohnheit, Muskeln schwinden ohne Training. */
-function koerperTag(){const k=s.koerper;k.fett=kl(k.fett+(KOST[k.kost][1]-k.fett)*.03,6,100);k.mus=kl(k.mus-(k.mus>22?.18:0)+(s.plan?.42*(1.1-k.mus/100):0),4,100);if(k.fett<17){s.w.h=kl(s.w.h-.45);s.w.g=kl(s.w.g-.25)}if(k.fett>88)s.w.h=kl(s.w.h-.25);if(k.mus>50)s.w.h=kl(s.w.h+.08);if(s.fluch&&s.fluch.bis<s.tag)s.fluch=null}
+function koerperTag(){const k=s.koerper;k.fett=kl(k.fett+(KOST[k.kost][1]-k.fett)*.055,6,100);k.mus=kl(k.mus-(k.mus>22?  .3:0)+(s.plan?.95*(1.1-k.mus/100):0),4,100);if(k.fett<17){s.w.h=kl(s.w.h-.45);s.w.g=kl(s.w.g-.25)}if(k.fett>88)s.w.h=kl(s.w.h-.25);if(k.mus>50)s.w.h=kl(s.w.h+.08);if(s.fluch&&s.fluch.bis<s.tag)s.fluch=null}
 const bauWort=k=>k.fett<17?'sehr dünn':k.fett<30?(k.mus>50?'drahtig und stark':'schlank'):k.fett<52?(k.mus>60?'muskulös':k.mus>38?'sportlich':'mittel gebaut'):k.fett<74?(k.mus>55?'breit und kräftig':'rundlich'):(k.mus>55?'ein Schrank von einem Menschen':'sehr rund');
 function mKoerper(){const k=s.koerper;
   wahl('Meine Figur',`${bauWort(k)[0].toUpperCase()+bauWort(k).slice(1)}. ${KOST[k.kost][0]}${s.plan?', mit täglichem Training':''}.${k.fett<17?' Du fühlst dich schwach und frierst. Madam Pomfrey bittet dich, mehr zu essen.':''}${meinArt()?`\nVerhext: ${s.fluch.n}, noch ${s.fluch.bis-s.tag+1} Tage.`:''}`,[
