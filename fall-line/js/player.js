@@ -11,7 +11,7 @@ export class Player {
     this.score = 0; this.best = 0; this.reset(0, 0, V(0, 0, 1));
   }
   reset(x, z, dir) {
-    this.pos.set(x, height(x, z), z); this.vel.copy(dir).multiplyScalar(2); this.h.copy(dir).normalize(); this.air = false; this.edge = 0; this.sw = false; this.swA = 0; this.skid = 0; this.charge = 0; this.brake = 0; this.lean = 0; this.bs = 1; this.comp = 0; this.compV = 0; this.sink = .0; this.slip = 0; this.crashT = 0; this.w.set(0, 0, 0); this.roll = 0; this.wRoll = 0; this.wFlip = 0; this.aoa = .2; this.airT = 0; this.t2g = 9; this.grabs = []; this.rx = this.ry = this.rz = 0; this.prox = 0; this.combo = 0; this.comboT = 0; this.safe = null; this.rail = null; this.railCd = 0; this.hard = false; this.outro = 0; this.cheer = 0;
+    this.pos.set(x, height(x, z), z); this.vel.copy(dir).multiplyScalar(2); this.h.copy(dir).normalize(); this.air = false; this.edge = 0; this.sw = false; this.swA = 0; this.skid = 0; this.charge = 0; this.brake = 0; this.lean = 0; this.bs = 1; this.comp = 0; this.compV = 0; this.sink = .0; this.slip = 0; this.crashT = 0; this.w.set(0, 0, 0); this.roll = 0; this.wRoll = 0; this.wFlip = 0; this.aoa = .2; this.airT = 0; this.t2g = 9; this.grab = null; this.grabs = []; this.rx = this.ry = this.rz = 0; this.prox = 0; this.combo = 0; this.comboT = 0; this.safe = null; this.rail = null; this.railCd = 0; this.hard = false; this.outro = 0; this.cheer = 0;
     normal(x, z, .8, this.n); basis(M1, this.n, this.h); this.q.setFromRotationMatrix(M1); this.s.crash = 0; this.s.c = .2; this.pose(0);
   }
   equip(m) {

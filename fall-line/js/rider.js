@@ -157,15 +157,15 @@ export class Rider {
       if (!B) {
         if (q.up) { tilt(g.fdL, .62 * k * q.up + .42); tilt(g.fdR, .62 * k * q.up + .42); g.fL.z += .10; g.fR.z += .10; g.fL.y += .06; g.fR.y += .06; }
         if (q.back) { tilt(g.fdR, -.5 - .3 * k); g.fR.y += .16; g.fR.z -= .22; tilt(g.fdL, -.2); }
-        if (q.cross) { const m = q.cross * (.6 + .5 * k); g.fdL.x -= Math.abs(m); g.fdR.x += Math.abs(m); g.fL.y += .035; }
+        if (q.cross) this.crossed(g, Math.min(1, s.gT / .35) * (.62 + .22 * k), q.cross > 0 ? 1 : -1);
         if (q.tuck) { g.fL.z -= .24; g.fR.z -= .24; g.fL.y += .10; g.fR.y += .10; tilt(g.fdL, -.5); tilt(g.fdR, -.5); g.U.z -= .2; }
         if (q.twist) { g.fdL.x += .35 * k; g.fdR.x += .35 * k; }
         if (q.eagle) { g.fL.x += .42 * k; g.fR.x -= .42 * k; g.fL.y -= .25; g.fR.y -= .25; g.fdL.x += .15; g.fdR.x -= .15; set('hL', .62, 1.16, -.04); set('hR', -.62, 1.08, .06); g.CU.set(.06, 1, .04); g.P.y += .14; }
         if (q.daffy) { g.fL.z += .52 * k; g.fR.z -= .48 * k; g.fL.y -= .10; g.fR.y -= .08; tilt(g.fdL, 1.2 * k); tilt(g.fdR, -1.3 * k); set('hR', -.36, 1.02, .42); set('hL', .50, 1.00, -.24); g.CU.set(0, 1, .05); g.P.y += .12; }
-        if (q.iron) { g.fdL.set(-.85 * k, .10, 1); g.fdR.set(.85 * k, .10, 1); g.fL.x = .08; g.fR.x = -.08; g.fL.y += .075 * k; g.fL.z -= .06; g.fR.z -= .06; g.kL.set(.7, .1, 1); g.kR.set(-.7, .1, 1); set('hL', .60, 1.12, -.10); set('hR', -.60, 1.02, -.02); g.CU.set(.08, 1, .06); g.P.y += .10; }
+        if (q.iron) { const u = Math.min(1, s.gT / .42), x = (u < 1 ? u * u * (3 - 2 * u) : 1) * (.80 + .20 * k + .07 * Math.sin(s.gT * 2.6)); this.crossed(g, x, 1); g.fL.z -= .14 * x; g.fR.z -= .20 * x; g.fdL.y -= .30 * x; g.fdR.y -= .30 * x; g.P.z += .05 * x; const o = Math.sin(s.gT * 2.1); set('hL', .56, 1.02 + .10 * x + .05 * o, -.06 - .10 * x); set('hR', -.56, .98 + .04 * x - .05 * o, .04 - .04 * x); g.CU.set(.10 * o, 1, .10 - .10 * x); g.CF.x += .16 * o; g.HF.x -= .10 * o; g.P.y += .08; }
         if (q.scratch) { for (const f of [g.fL, g.fR]) { f.z -= .34 * k; f.y += .10 * k; } tilt(g.fdL, -1.75 * k); tilt(g.fdR, -1.75 * k); g.fdL.x -= .10; g.fdR.x += .10; g.U.z -= .30 * k; g.CU.set(0, 1, -.18 * k); g.P.z += .12; g.P.y += .12; set('hL', .50, 1.34, .22); set('hR', -.50, 1.24, .26); }
         if (q.superman) { for (const f of [g.fL, g.fR]) { f.z -= .74 * k; f.y += .36 * k; } g.fdL.set(-.42 * k, -.75 * k, 1); g.fdR.set(.42 * k, -.75 * k, 1); g.fL.y += .07 * k; g.U.z += .95 * k; g.CU.set(0, 1, 1.25 * k); g.HF.y += .5; g.P.y += .10; set('hL', .30, 1.20, .66); set('hR', -.42, 1.02, .44); }
-        if (q.scissor) { const o = Math.sin(t * 7.5), c = Math.cos(t * 7.5); g.fdL.set(-.72 * o * k, .05, 1); g.fdR.set(.72 * o * k, .05, 1); g.fL.x = .13; g.fR.x = -.13; g.fL.y += .09 * Math.max(0, o) * (c > 0 ? 1 : .8); g.fR.y += .05 * Math.max(0, -o); g.fL.z += .16 * c * k; g.fR.z -= .16 * c * k; set('hL', .52, 1.00 + .08 * c, .12 - .22 * c); set('hR', -.52, 1.00 - .08 * c, .12 + .22 * c); g.CU.set(0, 1, .08); g.P.y += .10; }
+        if (q.scissor) { const h = s.gT * 5.6, o = Math.sin(h), x = Math.pow(Math.abs(o), .75) * Math.min(1, k + .3); this.crossed(g, x * .92, o > 0 ? 1 : -1); const w = o * .17; g.fL.z += w - .06; g.fR.z -= w + .06; g.fdL.y -= .10; g.fdR.y -= .10; set('hL', .48, .96 - .08 * o, .06 - .24 * o); set('hR', -.48, .96 + .08 * o, .06 + .24 * o); g.CF.x -= .30 * o; g.HF.x += .22 * o; g.CU.set(.06 * o, 1, .10); g.P.y += .08 + .025 * Math.cos(2 * h); }
         if (q.scis) { g.fdL.x -= .55 * k; tilt(g.fdL, -.35); g.fL.z -= .2; g.fL.y += .12; tilt(g.fdR, .35 * k); g.fR.z += .1; }
       } else {
         const yaw = (q.shift || 0) * (.4 + .6 * k), ti = (q.up || 0) * (.50 + .42 * k), L = g.fL, R = g.fR; if (q.up) { L.y += Math.sin(ti) * .26; R.y -= Math.sin(ti) * .26; L.z -= .03; R.z += .0; }
@@ -180,8 +180,13 @@ export class Rider {
       if (G0[2]) this.reach = G0;
     }
     if (s.fp && s.mode === 'board') { g.hL.y = Math.min(g.hL.y, 1.02); }
-    this.steez(s, t, g, set); if (this.reach) { this.fold(g); if (!s.grab[3].method) { const K = s.mode === 'ski'; g.kL.y += K ? .40 : .35; g.kR.y += K ? .40 : .35; if (K) { g.kL.x += .38; g.kR.x -= .38; } } } /* knees to the chest, never through the gear */
+    this.steez(s, t, g, set); if (this.reach) { this.fold(g); if (!s.grab[3].method) { const K = s.mode === 'ski'; g.kL.y += K ? .40 : .35; g.kR.y += K ? .40 : .35; if (K && !s.grab[3].cross) { g.kL.x += .38; g.kR.x -= .38; } } } /* knees to the chest, never through the gear */
     if (s.crash) { const n = (a, b) => Math.sin(t * a + b) * s.crash; for (const [k, m] of [['hL', .45], ['hR', .45], ['fL', .22], ['fR', .22], ['CU', .5], ['HF', .4]]) { g[k].x += m * n(7.1, k.charCodeAt(1)); g[k].y += m * n(5.7, k.charCodeAt(1) * 2) + (k[0] === 'f' ? .15 : 0); g[k].z += m * n(6.3, k.charCodeAt(1) * 3); } }
+  }
+  /** skis in an X: toes and knees turn in together, boots stay side by side, `top` ski rides over the other */
+  crossed(g, x, top) {
+    g.fdL.x -= .66 * x; g.fdR.x += .66 * x; g.fL.x = .150 - .015 * x; g.fR.x = -.150 + .015 * x; g[top > 0 ? 'fL' : 'fR'].y += .085 * x; g[top > 0 ? 'fL' : 'fR'].z += .05 * x;
+    g.kL.set(.10 - .26 * x, .10, 1); g.kR.set(-.10 + .26 * x, .10, 1);
   }
   // body language: loose, low hands, late looks, held poses
   steez(s, t, g, set) {
@@ -216,6 +221,37 @@ export class Rider {
     if (up > 0) { const a = up * .8; g.hL.y += .16 * a; g.hR.y += .16 * a; g.CU.z -= .12 * a; g.P.y += .03 * a; } // stretch off the lip
     if (land > 0 && !G0) { const a = land * .8; if (B) { lerpTo(g.hL, -.20, .90, .54, a); lerpTo(g.hR, .02, .94, -.54, a); } else { lerpTo(g.hL, .54, .90, .20, a); lerpTo(g.hR, -.54, .90, .20, a); } g.HF.y -= .26 * a; }
   }
+  /** weight and rhythm on top of the pose: legs swallow bumps, arms lag behind, turns breathe */
+  live(s, root, dt, t) {
+    const g = this.g, m = root.elements, L = this.lf ||= { p: V(), v: V(), a: V(), lo: V(), d: 0, e: 0, ed: 0, pp: 9, sd: 1, n: 0 }; if (!(dt > 0)) return;
+    const np = V(m[12], m[13], m[14]), nv = V().subVectors(np, L.p).divideScalar(dt); if (np.distanceTo(L.p) > 4 || !L.n) { L.p.copy(np); L.v.set(0, 0, 0); L.a.set(0, 0, 0); L.lo.set(0, 0, 0); L.n = 1; L.e = s.e; return; } if (L.n < 3) { L.n++; L.p.copy(np); L.v.copy(nv); return; }
+    const ac = V().subVectors(nv, L.v).divideScalar(dt); if (ac.length() > 32) ac.setLength(32); L.p.copy(np); L.v.copy(nv); L.a.lerp(ac, 1 - Math.exp(-16 * dt)); L.lo.lerp(L.a, 1 - Math.exp(-1.6 * dt)); L.d += s.speed * dt;
+    const rate = (s.e - L.e) / dt; L.e = s.e; L.ed += (rate - L.ed) * (1 - Math.exp(-9 * dt)); if (s.crash || s.mode === 'wing') return;
+    const B = s.mode === 'board', f = s.fp ? .3 : 1, h = V().subVectors(L.a, L.lo), ax = (o) => clamp((h.x * m[o] + h.y * m[o + 1] + h.z * m[o + 2]) * f, -22, 22), X = ax(0), Y = ax(4), Z = ax(8);
+    // what the root does, the loose parts do later
+    for (const k of ['hL', 'hR']) { const o = this.reach && this.reach[1].includes(k[1]) ? 0 : 1; g[k].x -= X * .0085 * o; g[k].y -= Y * .0095 * o; g[k].z -= Z * .0085 * o; } g.CU.x -= X * .013; g.CU.z -= Z * .013 - Math.max(0, Y) * .006; g.P.y -= Y * .0045; g.P.x -= X * .0022; g.HF.y -= Y * .010;
+    if (s.rail) return;
+    if (!s.air) {
+      const v = Math.min(1, s.speed / 16) * f * (1 - .45 * s.tuck), d = L.d, w = (l, p) => Math.sin(d * 6.2832 / l + p), bl = .6 * w(11, 0) + .4 * w(6.3, 1.7), br = .6 * w(11, .9) + .4 * w(6.9, 3.1), sw = w(27, .4) + .6 * w(43, 2), ae = Math.abs(s.e), q = 1 - Math.min(1, ae * 1.6);
+      // knees pump under a quiet head
+      if (B) { g.fL.y += .016 * bl * v; g.fR.y += .016 * br * v; } else { g.fL.y += .020 * bl * v; g.fR.y += .020 * br * v; g.fL.z += (.045 * sw * q + .018 * bl) * v; g.fR.z -= (.045 * sw * q + .018 * br) * v; g.fdL.y += .02 * br * v; g.fdR.y += .02 * bl * v; }
+      g.P.y += (-.028 * (w(11, .9) + .5 * w(17, 2.2)) - .018 * w(6.6, .5)) * v; g.CU.z += (.055 * w(11, 1.9) + .04 * w(29, 0)) * v; g.P.z += .018 * w(17, .3) * v;
+      // weight wanders from foot to foot when nothing else is going on
+      if (B) { g.P.z += .055 * sw * q * v; g.CF.z += .13 * sw * q * v; g.CU.z += .07 * sw * q * v; g.hL.y += .05 * w(19, 1) * v; g.hR.y -= .06 * w(23, 0) * v; g.hL.x -= .05 * sw * v; g.hR.x += .06 * sw * v; } else { g.P.x += .030 * sw * q * v; g.CU.x -= .085 * sw * q * v; g.CF.x += .13 * w(27, 1.3) * q * v; g.hL.z += .06 * w(19, 1) * v; g.hR.z -= .06 * w(19, 1.8) * v; g.hL.y += .035 * w(13, .4) * v; g.hR.y += .035 * w(13, 2.6) * v; g.hL.x += .03 * sw * v; g.hR.x += .03 * sw * v; }
+      // turns: come up between them, sink and angulate through them
+      const un = Math.min(1, Math.abs(L.ed) / 3.2) * (1 - Math.min(1, ae)) * f; g.P.y += .085 * un - .035 * ae * f; g.HF.x += clamp(L.ed * .10, -.35, .35) * f; g.P.x += s.e * (B ? 0 : .055) * f; if (B) { g.CF.z += clamp(L.ed * .05, -.2, .2) * f; g.hL.x += clamp(L.ed * .035, -.12, .12) * f; g.hR.x -= clamp(L.ed * .045, -.16, .16) * f; }
+      if (!B) { // pole touch into every new turn
+        const sd = s.e > .16 ? 1 : s.e < -.16 ? -1 : 0; if (sd && sd !== L.sd) { L.sd = sd; if (L.pp > .7) L.pp = 0; } L.pp += dt; const u = L.pp / .55; if (u < 1 && s.tuck < .3) { const a = Math.sin(Math.PI * Math.pow(u, .7)) * f, hd = L.sd > 0 ? g.hL : g.hR, od = L.sd > 0 ? g.hR : g.hL; hd.z += .22 * a; hd.y += .10 * a * Math.cos(Math.PI * u); hd.x += .05 * L.sd * a; od.z -= .08 * a; g.CU.z += .07 * a; }
+      }
+    } else {
+      // air: legs come up, hang, reach; arms ride the balance
+      const T0 = s.airT + Math.max(.05, s.t2g), u = clamp(s.airT / T0, 0, 1), arc = Math.sin(Math.PI * u), G0 = s.grab, a = s.airT, fl = Math.min(1, Math.abs(s.flip) / 3), n = (G0 ? .4 : 1) * (1 - .6 * fl) * f, o1 = 1.7 * Math.sin(a * 3.7 + .4), o2 = 1.7 * Math.sin(a * 2.6 + 1.6), o3 = 1.5 * Math.sin(a * 4.9);
+      if (!G0) { g.fL.y += .17 * arc * f; g.fR.y += .13 * arc * f; g.fL.z += .035 * arc; g.fR.z += .02 * arc; }
+      if (B) { g.fL.y += .035 * o1 * n; g.fR.y -= .035 * o1 * n; g.CF.z += .16 * o2 * n; } else { g.fL.z += .055 * o1 * n; g.fR.z -= .055 * o1 * n; g.fL.y += .022 * o3 * n; g.fR.y -= .022 * o3 * n; g.fdL.y += .07 * o2 * n; g.fdR.y += .07 * o1 * n; g.CF.x += .12 * o2 * n; }
+      g.CU.x += .07 * o2 * n; g.CU.z += .07 * o1 * n + .10 * arc * n; g.HF.x -= .10 * o2 * n; const hs = this.reach ? this.reach[1] : ''; if (!hs.includes('L')) { g.hL.y += (.10 * arc + .055 * o1) * f; g.hL.z += .075 * Math.cos(a * 3.3) * f; } if (!hs.includes('R')) { g.hR.y += (.08 * arc - .055 * o1) * f; g.hR.z -= .075 * Math.cos(a * 3.3) * f; }
+      if (G0) { const p = Math.sin(s.gT * 2.4); g.P.z += .025 * p; g.CU.x += .06 * p; g.fL.y += .025 * p; g.fR.y += .025 * p; }
+    }
+  }
   /** knees and gear come up to the hand; the back only gives what is left */
   fold(g) {
     const J = this.J, len = this.arm[0] + this.arm[1], [, hs, tg] = this.reach, mk = () => new T.Matrix4(), at = (m, a, o) => V().subVectors(a, o).applyMatrix4(m); if (!tg) return;
@@ -231,8 +267,8 @@ export class Rider {
     const z = V().subVectors(p.fL, p.fR).normalize(), y = V().addVectors(p.fuL, p.fuR); y.addScaledVector(z, -y.dot(z)).normalize(); const x = V().crossVectors(y, z); return V().addVectors(p.fL, p.fR).multiplyScalar(.5).addScaledVector(y, q.y - .145 + .05).addScaledVector(x, q.x - .045).addScaledVector(z, q.z);
   }
   update(s, root, dt, t) {
-    this.mode = s.mode; this.pose(s, t); const p = this.p, stiff = s.air ? 92 : s.after > 0 ? 70 : 150, d = 2 * Math.sqrt(stiff) * .80, n = Math.max(1, Math.ceil(dt / .008)), h = dt / n;
-    for (const k of this.keys) { const a = p[k], b = this.g[k], v = this.v[k], lag = k[0] === 'h' ? .62 : k === 'HF' ? 1.35 : k[0] === 'C' ? 1.1 : k[0] === 'e' ? .6 : .92, st = stiff * lag, da = d * Math.sqrt(lag) * (k[0] === 'h' ? .86 : 1); if (this.first || !isFinite(a.x)) { a.copy(b); v.set(0, 0, 0); continue; } for (let i = 0; i < n; i++) { v.x += ((b.x - a.x) * st - v.x * da) * h; v.y += ((b.y - a.y) * st - v.y * da) * h; v.z += ((b.z - a.z) * st - v.z * da) * h; a.addScaledVector(v, h); } } this.first = false;
+    this.mode = s.mode; if (s.grab) { const q = s.grab[3], x = q.iron || q.scissor || q.cross || q.scis || q.daffy || q.eagle || q.superman || q.scratch; if (!s.air || s.t2g < (x ? .40 : .24)) s.grab = null; } /* let go and straighten out before touchdown */ this.pose(s, t); this.live(s, root, dt, t); const p = this.p, stiff = s.air ? 92 : s.after > 0 ? 70 : 150, d = 2 * Math.sqrt(stiff) * .80, n = Math.max(1, Math.ceil(dt / .008)), h = dt / n;
+    for (const k of this.keys) { const a = p[k], b = this.g[k], v = this.v[k], lag = k[0] === 'h' ? .50 : k === 'HF' ? 1.2 : k[0] === 'C' ? .72 : k[0] === 'e' ? .5 : k === 'P' ? 1 : 1.35, st = stiff * lag, da = d * Math.sqrt(lag) * (k[0] === 'h' ? .66 : k[0] === 'C' ? .80 : 1); if (this.first || !isFinite(a.x)) { a.copy(b); v.set(0, 0, 0); continue; } for (let i = 0; i < n; i++) { v.x += ((b.x - a.x) * st - v.x * da) * h; v.y += ((b.y - a.y) * st - v.y * da) * h; v.z += ((b.z - a.z) * st - v.z * da) * h; a.addScaledVector(v, h); } } this.first = false;
     for (const k of ['ski', 'board', 'wing']) this.w[k] = clamp(this.w[k] + (s.mode === k ? dt * 5 : -dt * 6), 0, 1);
     this.hold = clamp(this.hold + (this.reach ? dt * 4.5 : -dt * 6), 0, 1); if (this.reach) this.lastReach = this.reach;
     const R = this.root.copy(root), B = this.B, J = this.J, loc = {}; const mk = () => new T.Matrix4();
@@ -260,7 +296,7 @@ export class Rider {
     this.head.copy(R).multiply(hd); this.handL = hand.L.clone().applyMatrix4(R); this.handR = hand.R.clone().applyMatrix4(R);
     const pack = (gr, m, w, bend = 0) => { gr.u.uM.value.copy(R).multiply(m).multiply(mk().makeScale(Math.max(.001, w), Math.max(.001, w), Math.max(.001, w))); gr.u.uBend.value = bend; gr.k.forEach(x => x.visible = w > .01); };
     const g = this.gear, W = this.w, bd = s.air ? -.012 + .02 * Math.max(0, .3 - (s.airT || 0)) : .006 + .035 * Math.abs(s.e) + .02 * s.c; pack(g.sL, SL, W.ski, bd); pack(g.sR, SR, W.ski, bd); pack(g.bL, SL, W.ski); pack(g.bR, SR, W.ski); pack(g.bd, BD, W.board, s.air ? 0 : .012 + .05 * Math.abs(s.e)); pack(g.bbd, BD, W.board);
-    for (const [k, i] of [['L', 6], ['R', 9]]) { const pos = V(0, .075, .0).applyMatrix4(loc[i]), sw = s.air ? .9 : .75, dn = V(k === 'L' ? .18 : -.18, -1, -sw - s.tuck * 2.5 - s.speed * .008); const m = basis(mk(), dn.negate(), V(0, 0, 1), pos); pack(g['p' + k], m, W.ski); }
+    for (const [k, i] of [['L', 6], ['R', 9]]) { const pos = V(0, .075, .0).applyMatrix4(loc[i]), sw = s.air ? .9 : .75, hv = this.v['h' + k], dn = V((k === 'L' ? .18 : -.18) - clamp(hv.x * .22, -.4, .4), -1 - clamp(hv.y * .12, -.3, .3), -sw - s.tuck * 2.5 - s.speed * .008 - clamp(hv.z * .30, -.6, .6)); const m = basis(mk(), dn.negate(), V(0, 0, 1), pos); pack(g['p' + k], m, W.ski); }
     this.membrane(loc, R, W.wing, t, s); this.u.uSpd.value = clamp(s.speed / 40, 0, 1.4); this.SL = SL; this.SR = SR; this.BD = BD;
   }
   membrane(loc, R, w, t, s) {
