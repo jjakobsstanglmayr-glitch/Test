@@ -1,0 +1,37 @@
+import type { Action } from '../shared/actions.ts';
+import { parseAction } from '../shared/actions.ts';
+import type { Character, ChatMsg } from '../shared/state.ts';
+
+export interface Turn { kind: 'user' | 'event' | 'proactive'; text: string }
+export class AiError extends Error { constructor(readonly code: string, m: string) { super(m); } }
+export const status = async (): Promise<{ ai: boolean; model: string }> => { try { const r = await fetch('/api/status'); return r.ok ? await r.json() : { ai: false, model: '' }; } catch { return { ai: false, model: '' }; } };
+/** So viele Nachrichten gehen wörtlich an die KI, Älteres steckt in der Zusammenfassung */
+const windowed = (c: Character): ChatMsg[] => c.chat.slice(c.summarizedUpTo);
+
+export async function converse(c: Character, turn: Turn, on: { action: (a: Action) => void; text: (full: string) => void }) {
+  // Die aktuelle Nachricht steckt in `turn` und darf nicht doppelt im Verlauf stehen
+  const chat = windowed(c); if (chat.at(-1)?.text === turn.text && chat.at(-1)?.role !== 'char') chat.pop();
+  const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ character: { ...c, chat }, turn }) }).catch(() => null);
+  if (!r?.ok || !r.body) throw new AiError('network', 'Spielserver nicht erreichbar.');
+  const rd = r.body.pipeThrough(new TextDecoderStream()).getReader(); let buf = '', full = '', done = false, stop: string | null = null;
+  for (;;) {
+    const x = await rd.read(); if (x.done) break; buf += x.value; let i;
+    while ((i = buf.indexOf('\n\n')) >= 0) {
+      const line = buf.slice(0, i).replace(/^data: /, ''); buf = buf.slice(i + 2); const e = JSON.parse(line);
+      if (e.type === 'text') { full += e.delta; on.text(full); } else if (e.type === 'reset') { full = ''; on.text(''); }
+      else if (e.type === 'action') { const a = parseAction(e.action.name, e.action.input); if (!('error' in a)) on.action(a); }
+      else if (e.type === 'error') throw new AiError(e.code, e.message); else if (e.type === 'done') { done = true; stop = e.stop; }
+    }
+  }
+  if (!done) throw new AiError('network', 'Verbindung unterbrochen.'); return { full, stop };
+}
+export async function compact(c: Character, keep = 40, limit = 90) {
+  if (c.chat.length - c.summarizedUpTo <= limit) return false; const to = c.chat.length - keep, msgs = c.chat.slice(c.summarizedUpTo, to).map(({ role, text }) => ({ role, text }));
+  const r = await fetch('/api/summarize', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: c.name, summary: c.summary, messages: msgs }) }); if (!r.ok) return false;
+  const { summary } = await r.json(); if (!summary) return false; c.summary = summary; c.summarizedUpTo = to; return true;
+}
+/** Trennt die Stimmungszeile vom gesprochenen Text; verträgt halb gestreamte Zeilen */
+export function splitMood(full: string): { emotion?: string; intensity: number; tag?: string; text: string } {
+  const s = full.trimStart(), m = s.match(/^\[([a-zäöüß]+)\s*(?:\|\s*([\d.,]+))?\]\s*/i); if (m) return { emotion: m[1].toLowerCase(), intensity: Math.min(1, Math.max(0.2, parseFloat((m[2] ?? '0.7').replace(',', '.')) || 0.7)), tag: `${m[1].toLowerCase()}|${m[2] ?? '0.7'}`, text: s.slice(m[0].length) };
+  return { intensity: 0.7, text: s.startsWith('[') && s.length < 40 ? '' : s };
+}
