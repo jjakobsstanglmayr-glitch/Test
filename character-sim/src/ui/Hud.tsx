@@ -4,7 +4,7 @@ import { bmi, bodyFatPct, weightKg } from '../../shared/body.ts';
 import { paramLabel } from '../../shared/prompt.ts';
 import { drunkText } from '../../shared/simulation.ts';
 import { bodyOf, clock } from '../../shared/state.ts';
-import { game, toast, useUI } from '../game.ts';
+import { ask, game, toast, useUI } from '../game.ts';
 import { exportFile, importFile } from '../save.ts';
 
 const de = (x: number, d = 1) => x.toFixed(d).replace('.', ',');
@@ -43,7 +43,7 @@ function Settings({ close }: { close: () => void }) {
     <label className="row">Meldet sich von selbst<input type="checkbox" checked={s.proactive} onChange={(e) => up({ proactive: e.target.checked })} /></label>
     <label className="row">Grafik<select defaultValue={localStorage.getItem('charsim.quality') ?? 'high'} onChange={(e) => { localStorage.setItem('charsim.quality', e.target.value); toast('Gilt nach dem Neuladen der Seite.'); }}><option value="high">hoch</option><option value="low">sparsam</option></select></label>
     <p className="hint">KI: {ai ? model : 'nicht verbunden (Offline-Modus). API-Schlüssel in .env eintragen und Server neu starten.'}</p>
-    <div className="btns"><button onClick={() => exportFile(game.c)}>Spielstand exportieren</button><label className="btn">Importieren<input type="file" accept="application/json" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; const c = await importFile(f); if (c) { game.replace(c); toast('Spielstand geladen.'); close(); } else toast('Diese Datei ist kein gültiger Spielstand.', true); }} /></label><button className="danger" onClick={() => { if (confirm(`${game.c.name} und alle Gespräche endgültig löschen?`)) game.reset(); }}>Neu beginnen</button></div></div>;
+    <div className="btns"><button onClick={() => exportFile(game.c)}>Spielstand exportieren</button><label className="btn">Importieren<input type="file" accept="application/json" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; const c = await importFile(f); if (c) { game.replace(c); toast('Spielstand geladen.'); close(); } else toast('Diese Datei ist kein gültiger Spielstand.', true); }} /></label><button className="danger" onClick={() => ask(`${game.c.name} und alle Gespräche löschen und neu beginnen?`, 'Löschen', () => game.reset())}>Neu beginnen</button></div></div>;
 }
 
 export function Hud() {

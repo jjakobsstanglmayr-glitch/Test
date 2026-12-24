@@ -31,3 +31,5 @@ h1, h2, h3, p { margin: 0; } h2 { font-size: 18px; } h3 { font-size: 14px; color
   .tools { right: 8px; top: 8px; max-width: calc(100% - 172px); } .tools button, .dock button, .pop button, .cams button { font-size: 12px; padding: 5px 7px; } .actions { left: 6px; right: 6px; bottom: 6px; } .cams { right: 8px; bottom: 52px; } .toasts { width: 80%; } .sheet { inset: 8px; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .fade, .dots i { animation: none; } }
+
+.modal { position: fixed; inset: 0; background: #0009; display: grid; place-content: center; padding: 20px; z-index: 20; } .modal > div { background: #211e1b; border: 1px solid var(--line); border-radius: var(--r); padding: 20px; max-width: 420px; } .modal .btns { justify-content: flex-end; margin-top: 16px; }

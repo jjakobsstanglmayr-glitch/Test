@@ -27,6 +27,8 @@ export interface Character {
   /** Spielzeit in Minuten seit Tag 1, 00:00 */
   minutes: number; start: { weightKg: number; minutes: number }; lastWeightLog: number;
   history: { day: number; weight: number; fatPct: number }[];
+  /** Zeitpunkt der letzten Speicherung (ms), entscheidet zwischen Browser- und Kontostand */
+  savedAt?: number;
   settings: { metabolism: number; timeScale: number; voice: boolean; proactive: boolean };
 }
 

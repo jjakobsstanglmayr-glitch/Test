@@ -3,8 +3,9 @@ import { applyAction, type Action, type Outcome } from '../shared/actions.ts';
 import { weightKg } from '../shared/body.ts';
 import { interpret, offlineReply } from '../shared/offline.ts';
 import { advance, drunkenness, log, type SimEvent } from '../shared/simulation.ts';
-import { bodyOf, clock, newCharacter, type Character, type ChatMsg } from '../shared/state.ts';
+import { bodyOf, clock, migrate, newCharacter, type Character, type ChatMsg } from '../shared/state.ts';
 import { AiError, compact, converse, splitMood, status, type Turn } from './ai.ts';
+import { cloudLoad, cloudSave, hosted } from './platform.ts';
 import { load, save, wipe } from './save.ts';
 import { hush, speak } from './speech.ts';
 import { EMOTIONS, type Emotion } from './three/Face.ts';
@@ -12,20 +13,24 @@ import type { Stage, Step } from './three/Stage.ts';
 
 /** Verbindet Zustand, Simulation, KI und 3D-Bühne. Nur hier fließt alles zusammen. */
 export type Screen = 'title' | 'create' | 'play' | 'edit';
-interface UI { screen: Screen; tick: number; ai: boolean; model: string; busy: boolean; draft: string | null; notice: string | null; toasts: { id: number; text: string; bad?: boolean }[]; fade: string | null; chatOpen: boolean; saveOk: boolean }
-export const useUI = create<UI>(() => ({ screen: 'title', tick: 0, ai: false, model: '', busy: false, draft: null, notice: null, toasts: [], fade: null, chatOpen: true, saveOk: true }));
+interface UI { screen: Screen; tick: number; ai: boolean; model: string; busy: boolean; draft: string | null; notice: string | null; toasts: { id: number; text: string; bad?: boolean }[]; fade: string | null; chatOpen: boolean; saveOk: boolean; loaded: boolean; ask: { text: string; yes: string; run: () => void } | null }
+export const useUI = create<UI>(() => ({ screen: 'title', tick: 0, ai: false, model: '', busy: false, draft: null, notice: null, toasts: [], fade: null, chatOpen: true, saveOk: true, loaded: !hosted, ask: null }));
 const set = useUI.setState, bump = () => set((s) => ({ tick: s.tick + 1 }));
+/** Rückfrage in der Seite (Browser-Dialoge sind in eingebetteten Ansichten gesperrt) */
+export const ask = (text: string, yes: string, run: () => void) => set({ ask: { text, yes, run } });
 let toastId = 0;
 export function toast(text: string, bad = false) { const id = ++toastId; set((s) => ({ toasts: [...s.toasts.slice(-3), { id, text, bad }] })); setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 5200); }
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 class Game {
   c: Character = newCharacter(); hasSave = false; stage: Stage | null = null;
-  private lastBody = ''; private lastSave = 0; private lastBump = 0; private lastTalk = performance.now(); private pokes = 0; private idleGoal = 90; private queue: Turn[] = []; private gestureT = 6; private fadeRun = 0; private lastCheck = -1e9; private noAuth = false;
+  private lastBody = ''; private lastSave = 0; private lastBump = 0; private lastTalk = performance.now(); private pokes = 0; private idleGoal = 90; private queue: { t: Turn; auto: boolean }[] = []; private gestureT = 6; private fadeRun = 0; private lastCheck = -1e9; private lastCloud = 0; private noAuth = false;
 
   init() {
-    const s = load(); if (s) { this.c = s; this.hasSave = true; } void status().then((x) => set({ ai: x.ai, model: x.model }));
-    addEventListener('pagehide', () => this.persist()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.persist(); });
+    const s = load(); if (s) { this.c = s; this.hasSave = true; }
+    if (hosted) void cloudLoad().then((t) => { if (t && useUI.getState().screen === 'title') { let x: Character | null = null; try { x = migrate(JSON.parse(t)); } catch { /* unlesbar */ } if (x && (x.savedAt ?? 0) > (this.hasSave ? this.c.savedAt ?? 0 : -1)) { this.c = x; this.hasSave = true; this.sync(true); this.pose(true); } } set({ loaded: true }); bump(); });
+    void status().then((x) => set({ ai: x.ai, model: x.model }));
+    addEventListener('pagehide', () => this.persist()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.persist(true); });
   }
   attach(stage: Stage) {
     this.stage = stage; stage.char.model.setTarget(bodyOf(this.c), true); this.lastBody = ''; this.sync(true); stage.onFrame = (dt) => this.frame(dt); stage.setView('full', true); this.pose(true);
@@ -41,7 +46,7 @@ class Game {
   reset() { wipe(); this.hasSave = false; hush(); this.create(); }
   /** Editor-Änderung sofort zeigen */
   touch(immediate = false) { this.sync(immediate); bump(); this.lastSave = 0; }
-  persist() { const s = useUI.getState().screen; if (this.hasSave && (s === 'play' || s === 'edit')) { const ok = save(this.c); if (ok !== useUI.getState().saveOk) set({ saveOk: ok }); this.lastSave = performance.now(); } }
+  persist(cloud = false) { const s = useUI.getState().screen; if (this.hasSave && (s === 'play' || s === 'edit')) { this.c.savedAt = Date.now(); const ok = save(this.c); const now = performance.now(); if (cloud || now - this.lastCloud > 45000) { this.lastCloud = now; cloudSave(this.c); } if (ok !== useUI.getState().saveOk) set({ saveOk: ok }); this.lastSave = performance.now(); } }
 
   private sync(immediate = false) {
     const st = this.stage; if (!st) return; const b = bodyOf(this.c), key = JSON.stringify([b.ageYears, b.heightCm, b.leanKg.toFixed(1), b.fatKg.toFixed(1), b.heritage, Object.entries(b.shape).map(([k, v]) => k + v.toFixed(2))]);
@@ -64,13 +69,13 @@ class Game {
   private idleLife(dt: number, now: number) {
     const st = this.stage!, v = this.c.vitals, ui = useUI.getState(); if (this.c.condition !== 'awake') return;
     this.gestureT -= dt; if (this.gestureT < 0 && !st.busy && !st.face.speaking) { this.gestureT = 14 + Math.random() * 18; const o = v.energy < 30 ? ['stretch'] : v.bac > 0.8 ? ['laugh', 'dance'] : v.mood < 30 ? ['think'] : ['handOnHip', 'stretch', 'think', 'handOnHip']; st.enqueue({ clip: o[Math.floor(Math.random() * o.length)] }); if (!ui.busy) st.emote(v.mood > 65 ? 'freude' : v.mood < 30 ? 'traurig' : 'neutral', 0.5); }
-    if (this.c.settings.proactive && !ui.busy && this.pokes < 1 && !document.hidden && (now - this.lastTalk) / 1000 > this.idleGoal) { this.pokes++; this.idleGoal = 90 + Math.random() * 90; void this.turn({ kind: 'proactive', text: v.satiety < 30 ? 'Du hast Hunger.' : v.energy < 25 ? 'Du bist müde.' : v.hydration < 30 ? 'Du hast Durst.' : '' }); }
+    if (this.c.settings.proactive && !ui.busy && this.pokes < 1 && !document.hidden && (now - this.lastTalk) / 1000 > this.idleGoal) { this.pokes++; this.idleGoal = 90 + Math.random() * 90; void this.turn({ kind: 'proactive', text: v.satiety < 30 ? 'Du hast Hunger.' : v.energy < 25 ? 'Du bist müde.' : v.hydration < 30 ? 'Du hast Durst.' : '' }, true); }
   }
   private onEvents(ev: SimEvent[]) {
     const say: Partial<Record<SimEvent, string>> = { passedOut: 'Sie ist bewusstlos geworden.', wokeUp: 'Du bist gerade aufgewacht.', hungry: 'Du bekommst Hunger.', thirsty: 'Du bekommst Durst.', exhausted: 'Du bist völlig übermüdet.', sober: 'Du bist wieder nüchtern.' };
     for (const e of ev) {
       if (e === 'passedOut') { toast(`${this.c.name} ist bewusstlos.`, true); this.stage?.perform([]); hush(); } if (e === 'fellAsleep') toast(`${this.c.name} ist vor Müdigkeit eingeschlafen.`); if (e === 'healed') { toast('Eine Heilung ist abgeschlossen.'); this.sync(); } if (e === 'sober') toast(`${this.c.name} ist wieder nüchtern.`);
-      if (this.c.settings.proactive && say[e] && e !== 'passedOut' && this.c.condition === 'awake' && this.pokes < 1) { this.pokes++; void this.turn({ kind: 'event', text: say[e]! }); }
+      if (this.c.settings.proactive && say[e] && e !== 'passedOut' && this.c.condition === 'awake' && this.pokes < 1) { this.pokes++; void this.turn({ kind: 'event', text: say[e]! }, true); }
     }
   }
 
@@ -99,11 +104,11 @@ class Game {
   // ---------------------------------------------------------------- Gespräch
   private push(role: ChatMsg['role'], text: string, emo?: string) { const m: ChatMsg = { id: crypto.randomUUID?.() ?? String(Math.random()), role, text, t: this.c.minutes, real: Date.now(), emo }; this.c.chat.push(m); if (this.c.chat.length > 1500) { this.c.chat.splice(0, 200); this.c.summarizedUpTo = Math.max(0, this.c.summarizedUpTo - 200); } bump(); return m; }
   send(text: string) { text = text.trim().slice(0, 4000); if (!text) return; this.pokes = 0; this.push('user', text); const r = this.c.relationship; r.familiarity = Math.min(100, r.familiarity + 0.6); if (this.c.condition === 'asleep') this.c.condition = 'awake'; this.persist(); void this.turn({ kind: 'user', text }); }
-  private async turn(t: Turn) {
-    this.lastTalk = performance.now(); if (useUI.getState().busy) { this.queue.push(t); return; } set({ busy: true, draft: '', notice: null });
+  private async turn(t: Turn, auto = false) { // eingebettet: nur Antworten auf Eingaben kosten Claude-Kontingent, Selbstmeldungen nicht
+    this.lastTalk = performance.now(); if (useUI.getState().busy) { this.queue.push({ t, auto }); return; } set({ busy: true, draft: '', notice: null });
     if (!useUI.getState().ai && performance.now() - this.lastCheck > 20000) { this.lastCheck = performance.now(); if (!this.noAuth) { const x = await status(); set({ ai: x.ai, model: x.model }); } }
-    try { if (useUI.getState().ai) await this.aiTurn(t); else await this.offlineTurn(t); }
-    finally { this.lastTalk = performance.now(); set({ busy: false, draft: null }); this.persist(); const n = this.queue.shift(); if (n) void this.turn(n); }
+    try { if (useUI.getState().ai && !(hosted && auto)) await this.aiTurn(t); else await this.offlineTurn(t); }
+    finally { this.lastTalk = performance.now(); set({ busy: false, draft: null }); this.persist(true); const n = this.queue.shift(); if (n) void this.turn(n.t, n.auto); }
   }
   private async aiTurn(t: Turn) {
     let acted = false, shown = ''; const mood = (full: string) => { const m = splitMood(full); if (m.emotion && shown !== m.tag) { shown = m.tag!; this.emote(m.emotion, m.intensity); } return m; };

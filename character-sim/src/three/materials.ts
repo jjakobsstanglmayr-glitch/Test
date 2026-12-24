@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 
-const loader = new THREE.TextureLoader();
 const cache = new Map<string, THREE.Texture>();
 export function tex(name: string, srgb = true) {
   let t = cache.get(name);
   if (!t) {
-    t = loader.load(`${import.meta.env.BASE_URL}assets/tex/${name}.webp`);
+    // über fetch + blob:, damit Bilder auch in eingebetteten Ansichten (fremder Ursprung) als WebGL-Textur erlaubt sind
+    const o = (t = new THREE.Texture());
+    void fetch(`${import.meta.env.BASE_URL}assets/tex/${name}.webp`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }).then((b) => new THREE.ImageLoader().loadAsync(URL.createObjectURL(b))).then((im) => { o.image = im; o.needsUpdate = true; URL.revokeObjectURL(im.src); }).catch((e) => console.error('Textur fehlt:', name, e));
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping;
     cache.set(name, t);
   }

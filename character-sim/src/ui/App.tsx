@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { game, useUI } from '../game.ts';
+import { ask, game, useUI } from '../game.ts';
 import { HumanData } from '../three/HumanData.ts';
 import { Stage, type View } from '../three/Stage.ts';
 import { Chat } from './Chat.tsx';
@@ -22,7 +22,7 @@ function Viewport({ onReady }: { onReady: () => void }) {
 }
 
 export function App() {
-  const { screen, fade, toasts, chatOpen, saveOk } = useUI(), [ready, setReady] = useState(false);
+  const { screen, fade, toasts, chatOpen, saveOk, loaded, ask: q } = useUI(), [ready, setReady] = useState(false);
   return (
     <main className={`app ${screen} ${chatOpen && screen === 'play' ? 'with-chat' : ''}`}>
       <section className="stage">
@@ -36,8 +36,10 @@ export function App() {
         {fade && <div className="fade"><p>{fade}</p></div>}
         <div className="toasts" aria-live="polite">{toasts.map((t) => <div key={t.id} className={t.bad ? 'bad' : ''}>{t.text}</div>)}{!saveOk && <div className="bad">Speichern fehlgeschlagen – bitte Spielstand in den Einstellungen exportieren.</div>}</div>
       </section>
-      {screen === 'title' && ready && <div className="title"><h1>Character Simulator</h1><p>Erschaffe eine Figur, die redet, lebt und sich durch alles verändert, was ihr zusammen erlebt.</p>
-        <div>{game.hasSave && <button className="primary" onClick={() => game.resume()}>Weiter mit {game.c.name}</button>}<button className={game.hasSave ? '' : 'primary'} onClick={() => { if (!game.hasSave || confirm(`${game.c.name} wird beim Start des neuen Charakters überschrieben. Trotzdem neu beginnen?`)) game.create(); }}>Neuer Charakter</button></div></div>}
+      {q && <div className="modal" role="alertdialog" aria-modal="true" aria-label="Rückfrage"><div><p>{q.text}</p><div className="btns"><button autoFocus onClick={() => useUI.setState({ ask: null })}>Abbrechen</button><button className="primary" onClick={() => { useUI.setState({ ask: null }); q.run(); }}>{q.yes}</button></div></div></div>}
+      {screen === 'title' && ready && !loaded && <div className="title"><h1>Character Simulator</h1><p>Spielstand wird geladen …</p></div>}
+      {screen === 'title' && ready && loaded && <div className="title"><h1>Character Simulator</h1><p>Erschaffe eine Figur, die redet, lebt und sich durch alles verändert, was ihr zusammen erlebt.</p>
+        <div>{game.hasSave && <button className="primary" onClick={() => game.resume()}>Weiter mit {game.c.name}</button>}<button className={game.hasSave ? '' : 'primary'} onClick={() => (game.hasSave ? ask(`${game.c.name} wird beim Start des neuen Charakters überschrieben. Trotzdem neu beginnen?`, 'Neu beginnen', () => game.create()) : game.create())}>Neuer Charakter</button></div></div>}
       {(screen === 'create' || screen === 'edit') && <Editor />}
       {screen === 'play' && chatOpen && <Chat />}
     </main>

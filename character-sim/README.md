@@ -20,6 +20,10 @@ Produktion: `npm run build && npm start` → http://127.0.0.1:8787. Der Schlüss
 
 Der Server ist für den eigenen Rechner gedacht (bindet an `127.0.0.1`). Vor einem öffentlichen Betrieb fehlen Anmeldung und Nutzungslimits.
 
+### Online-Version (Claude-Artefakt)
+
+Derselbe Build (`npm run build`, Inhalt von `dist/`) läuft auch als Artefakt auf claude.ai, mit den Fähigkeiten `sample`, `db`, `user`, `downloads`. Der Chat nutzt dann das Claude-Konto der spielenden Person, der Spielstand liegt in deren privatem Datenbereich (`src/platform.ts`). Selbstmeldungen der Figur kommen dort aus einfachen Bausteinen, damit sie kein Kontingent verbrauchen.
+
 ## Aufbau
 
 | Schicht | Dateien | Aufgabe |

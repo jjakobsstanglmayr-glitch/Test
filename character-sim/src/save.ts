@@ -1,4 +1,5 @@
 import { migrate, type Character } from '../shared/state.ts';
+import { download, hosted } from './platform.ts';
 
 /** Zwei wechselnde Speicherplätze mit Prüfsumme: bricht ein Schreibvorgang ab, bleibt der vorige Stand gültig. */
 const SLOTS = ['charsim.a', 'charsim.b'];
@@ -19,5 +20,5 @@ export function save(c: Character): boolean {
   }
 }
 export function wipe() { for (const k of SLOTS) localStorage.removeItem(k); seq = 0; }
-export function exportFile(c: Character) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(c)], { type: 'application/json' })); a.download = `${c.name.replace(/[^\p{L}\d-]+/gu, '_') || 'charakter'}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+export function exportFile(c: Character) { if (hosted) { void download(`${c.name.replace(/[^\p{L}\d-]+/gu, '_') || 'charakter'}.json`, JSON.stringify(c)).catch(() => {}); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(c)], { type: 'application/json' })); a.download = `${c.name.replace(/[^\p{L}\d-]+/gu, '_') || 'charakter'}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 export async function importFile(f: File) { try { return migrate(JSON.parse(await f.text())); } catch { return null; } }
