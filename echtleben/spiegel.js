@@ -2,6 +2,13 @@
 // Unter „Mein Körper“ siehst du nur dich, bei der Person an deiner Seite nur sie. Umschalten zwischen ganzer Figur und Gesicht (s.spnah).
 // Zeiten in Sekunden seit Beginn des Ausdrucks (Dauer SPD, mit neu() eigener Ablauf und eigene Dauer). kopf: [nicken, drehen, neigen]
 const SPD = 3.4, glocke = (t, a, b, c, d) => ss(a, b, t) * ss(d, c, t);
+/** „Tiefe Massage“: entspannt, Druck, Aua, Zähne zusammenbeißen, der Knoten löst sich, Erleichterung */
+const MASSAGET = [[2.2, 'Der Druck wird fester. Noch geht es.'], [4.2, 'AUA! Da ist der Knoten!'], [6.2, 'Zähne zusammenbeißen und an etwas Schönes denken.'], [9.4, 'Knack. Der Knoten ist weg!'], [11, 'Puh. Der Rücken fühlt sich an wie neu.']];
+function massageGesicht(t, P) {
+  const k = P.stopp == null ? 1 : ss(P.stopp + WOHL.abbruch, P.stopp, t), ruhe = glocke(t, .2, 1, 2, 2.6), druck = glocke(t, 2.2, 2.9, 3.9, 4.3), aua = glocke(t, 4.2, 4.4, 5.6, 6.3), biss = glocke(t, 6, 6.6, 8.9, 9.4), knack = glocke(t, 9.35, 9.5, 10.5, 11.1), gut = glocke(t, 10.8, 11.8, 13.8, 14.9), W = {
+    zu: .55 * ruhe + .15 * druck + biss + .5 * gut, 'zu:L': .7 * druck, laecheln: .2 * ruhe - .5 * druck - .7 * aua - .7 * biss + .8 * gut, 'laecheln:R': .9 * druck + 1.1 * biss, offen: 1.1 * aua + .6 * knack, 'augen+': 2.6 * aua + 2 * knack, brauehoch: 1.5 * aua + 1.3 * knack + .4 * gut, 'brauehoch:L': .8 * druck, streng: .5 * druck - 1.4 * aua + 1.7 * biss - .8 * gut, 'lippen-': .8 * druck + 2.2 * biss, rot: .3 * druck + .5 * aua + .9 * biss + .2 * gut };
+  for (const n in W) W[n] *= k; return { ...W, schulter: (.22 * aua + .18 * biss - .12 * gut) * k, kopf: [(-.12 * aua + .16 * biss) * k, (.16 * druck + .2 * Math.sin(t * 5) * biss) * k, (.1 * druck - .08 * biss + .1 * gut) * k], schnell: aua > .02 || knack > .02 ? 1 : 0 } }
+function massageText(l, r, S) { const i = MASSAGET.filter(([a]) => S.t >= a).length, e = $('#spt'); if (S.p && S.p.stopp == null && i && i !== S.p.i && e) { S.p.i = i; e.textContent = MASSAGET[i - 1][1] } }
 const SPIEGEL = [
   { n: 'Gähnen', d: 'Du gähnst mit weit offenem Mund', p: N => `${N} gähnt mit weit offenem Mund`, f: t => { const e = glocke(t, .2, 1.2, 2.1, 2.9); return { offen: 1.5 * e, zu: .7 * e, brauehoch: .9 * e, laecheln: -.5 * e, kopf: [0, 0, .14 * e] } } },
   { n: 'Niesen', d: 'Du musst niesen. Ha… ha… tschi!', p: N => `${N} muss niesen. Ha… ha… tschi!`, f: t => { const a = glocke(t, .2, 1, 1.35, 1.5), z = glocke(t, 1.42, 1.55, 1.8, 2.3); return { offen: .55 * a + .7 * z, brauehoch: 1.3 * a, zu: .5 * a + z, laecheln: -.45 * (a + z), 'lippen-': .8 * z, streng: .6 * z, kopf: [-.1 * a + .5 * z, 0, 0], schnell: 1 } } },
@@ -17,7 +24,8 @@ const SPIEGEL = [
   { n: 'Überrascht', d: 'Alle rufen Überraschung!', p: N => `Alle rufen Überraschung! ${N} staunt`, f: t => { const e = glocke(t, .2, .45, 1.4, 2), z = glocke(t, 1.6, 2.1, 2.7, 3.3); return { 'augen+': 2.2 * e, offen: 1 * e, brauehoch: 1.5 * e, laecheln: .8 * z, kopf: [-.05 * e, 0, 0], schnell: 1 } } },
   { n: 'Angeekelt', d: 'Die Milch ist seit März abgelaufen', p: N => `Die Milch ist seit März abgelaufen. ${N} riecht es`, f: t => { const e = glocke(t, .3, .7, 2.3, 3); return { zu: .55 * e, streng: 1.2 * e, 'lippen-': .9 * e, laecheln: -.9 * e, 'brauehoch:L': .8 * e, kopf: [-.08 * e, .3 * e, .06 * e] } } },
   { n: 'Nachdenklich', d: 'Hast du den Herd ausgemacht?', p: N => `${N} überlegt, ob der Herd aus ist`, f: t => { const e = glocke(t, .3, .9, 2.6, 3.2); return { 'brauehoch:L': 1.3 * e, streng: .5 * e, 'mund-': .7 * e, laecheln: -.15 * e, kopf: [-.12 * e, .22 * Math.sin(t * 1.6) * e, .16 * e] } } },
-  { n: 'Wohlgefühl', erw: pa => (pa || s).alter >= 18, d: 'Du fühlst dich rundum wohl, wie nach einem warmen Bad. Noch einmal tippen beendet es', p: N => `${N} fühlt sich rundum wohl, wie nach einem warmen Bad. Noch einmal tippen beendet es`, neu: wohlPlan, stopp: wohlAbbruch, f: wohlSpiegel }];
+  { n: 'Wohlgefühl', erw: pa => (pa || s).alter >= 18, d: 'Du fühlst dich rundum wohl, wie nach einem warmen Bad. Noch einmal tippen beendet es', p: N => `${N} fühlt sich rundum wohl, wie nach einem warmen Bad. Noch einmal tippen beendet es`, neu: wohlPlan, stopp: wohlAbbruch, f: wohlSpiegel },
+  { n: 'Tiefe Massage', erw: pa => (pa || s).alter >= 18, d: 'Die Massage sucht den Knoten im Rücken. Noch einmal tippen beendet es', p: N => `Die Massage sucht bei ${N} den Knoten im Rücken. Noch einmal tippen beendet es`, neu: () => ({ dauer: 15 }), stopp: wohlAbbruch, f: massageGesicht, bild: massageText }];
 const SPSATZ = ['Kein Gesicht ist peinlich. Es macht einfach, was es will.', 'Komisch aussehen darf jeder. Du auch.', 'Niemand sieht immer aus wie auf einem Foto.'];
 
 /** Formen vor dem Spiegel. Eigene Formen aus massage.js kommen dort dazu */
