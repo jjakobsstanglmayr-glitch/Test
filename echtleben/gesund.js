@@ -16,10 +16,6 @@ const gesundText=()=>s.leiden?.length?s.leiden.map(l=>LEIDEN[l[0]][0]).join(', '
 const vorP=pa=>pa.name.split(' ')[0];
 
 // ---------- Party ----------
-function mParty(){const pa=paarVon(s),N=pa&&vorP(pa),ab=(d)=>()=>feiern(d);wahl('Party',`${aus(['Laute Musik, bunte Lampions und jemand im Planschbecken.','Der Raum bebt, die Nachbarn klopfen im Takt.'])}${pa?` ${N} kommt mit.`:''}${s.thera?.alk?' Du machst gerade eine Entziehung. Alkohol würde sie abbrechen.':''}`,[
-  ['Nur Limo','Spaß ohne Kopfschmerzen',ab(0)],['Ein, zwei Drinks','Lustig, mit kleinem Risiko',ab(1)],['Bis nichts mehr geht','Sehr betrunken. Alles kann passieren',ab(2)],['Alleine trinken',s.schwanger?.wer==='i'?'Nicht in der Schwangerschaft':'In einer ruhigen Ecke, Glas für Glas. Kostet nichts',alleinTrinken,s.schwanger?.wer==='i'],['Doch nicht','',schliess]],false)}
-/** Trinken auf der Party zählt in Promille, bei dir und bei deinem Partner. Danach zeigt das Fenster den Stand */
-function feiern(d){const pa=paarVon(s);if(s.schwanger?.wer==='i')d=0;if(d){trinken(s,d===1?rnd(26,38):rnd(72,88));if(pa&&!(s.schwanger?.wer==='p'&&s.schwanger.pid===pa.id))trinken(pa,d===1?rnd(20,34):rnd(55,80))}feiernE(d);if(d&&D().open)pegelRein(s)}
 function feiernE(d){tat('party');const pa=paarVon(s);if(ch(.35))freund(s);s.alkP=kl((s.alkP||0)+[0,8,17][d]);if(pa){naeher(pa,rnd(2,6));if(ch(.8))pa.alkP=kl((pa.alkP||0)+[0,6,13][d])}
   if(d&&s.thera?.alk){delete s.thera.alk;plan.push(()=>meld('Rückfall','Die Entziehung ist abgebrochen. Morgen kannst du neu anfangen. Das zählt auch.',wirke({g:-6})))}
   if(d===2)s.kater=s.tag;const r=wirke({g:[7,10,13][d],h:[-1,-3,-7][d],a:d<2?2:0});
