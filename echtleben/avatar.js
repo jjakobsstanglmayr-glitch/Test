@@ -290,7 +290,8 @@ function feinPunkte(P,g,e){const E=AVA.EL;if(!E)return P;const n=P.length/3,m=E.
 /** werte: ein Morph-Wert (0 bis 1) für alle oder je Bereich {bauch:..,huefte:..} */
 function fuelleForm(P,g,werte){for(const m of AVA.MO?.[g]||[]){const e=Math.min(1,Math.max(0,typeof werte==='number'?werte:werte[m.name]??0));if(e)for(let p=0;p<m.I.length;p++){const v=m.I[p]*3;P[v]+=m.D[p*3]*e;P[v+1]+=m.D[p*3+1]*e;P[v+2]+=m.D[p*3+2]*e}}}
 /** Erst nach der Schulzeit, gleiche Grenze wie die Brustgröße */
-const erwOk=()=>!!s&&s.alter>=18;
+/** Oberweite, Dekolleté und Bademode nur bei Erwachsenen. JUNGBAU: gerade entsteht eine Figur unter 18 */
+let JUNGBAU=0;const erwOk=()=>!JUNGBAU&&(s?s.alter>=18:neu?.modus==='abi');
 /** Brustform: 1 = gemacht (höher, runder, oben voller), -1 = hängend (tiefer, oben flacher), 2 = mit BH (leicht angehoben), 3 = gepusht (höher und enger zusammen).
  * BFW: [heben, oben voller, nach vorn, zur Mitte]. Größere Größen reagieren stärker */
 const BFW={1:[.3,.42,.12,0],2:[.2,.14,.13,.09],3:[.36,.3,.22,.15]};

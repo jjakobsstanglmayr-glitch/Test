@@ -2,7 +2,8 @@
 const RX=[80,170,260],drei=()=>`<div class="r dr"><button class=o>Links</button><button class=o>Mitte</button><button class=o>Rechts</button></div><p id=st role=status></p>`;
 /** Trikotfarbe: dein Verein, sonst dein Pulli */
 const trikotF=()=>s?.fb?.klub?.farbe||s?.shirt?.f||'#2f6fc4';
-const HF={};
+/** Farben für Uniform, Trikot und Pullover */
+const HF={Gryffindor:'#8c1d24',Slytherin:'#17603f',Ravenclaw:'#1f3f86',Hufflepuff:'#d6a21c'};
 const himmelC=(x,b=340,h=360)=>{const n=6;for(let i=0;i<n;i++){x.fillStyle=i%2?'#4f9a45':'#5aa84e';x.fillRect(0,h/n*i,b,h/n+1)}x.strokeStyle='#ffffff90';x.lineWidth=3;x.strokeRect(24,-20,b-48,h*.42);x.beginPath();x.arc(b/2,h*.4,44,.2,Math.PI-.2);x.stroke()};
 /** Das Tor mit drei Feldern */
 const ringe=(x,y,r=30)=>{const o=y-r-16,u=y+r+4,l=30,w=280;x.fillStyle='#0e2a1466';x.fillRect(l,o,w,u-o);x.strokeStyle='#ffffff55';x.lineWidth=1;for(let i=1;i<20;i++){x.beginPath();x.moveTo(l+i*14,o);x.lineTo(l+i*14,u);x.stroke()}for(let i=1;i<6;i++){x.beginPath();x.moveTo(l,o+i*(u-o)/6);x.lineTo(l+w,o+i*(u-o)/6);x.stroke()}x.strokeStyle='#fff';x.lineWidth=7;x.lineJoin='round';x.beginPath();x.moveTo(l,u);x.lineTo(l,o);x.lineTo(l+w,o);x.lineTo(l+w,u);x.stroke()};

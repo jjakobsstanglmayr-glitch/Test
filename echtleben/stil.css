@@ -97,3 +97,4 @@ header h2{font-size:22px;overflow:hidden;text-overflow:ellipsis;display:-webkit-
 .spielplatz{background:linear-gradient(#a8dcf0,#e6f5ee)!important}.studio{position:relative;background:radial-gradient(circle at 50% 30%,#ffe3ec,#ef8fb0 90%)!important}.heft{position:absolute;top:10px;left:14px;font:700 30px Fredoka,sans-serif;color:#fff;text-shadow:0 2px 6px #0006;transform:rotate(-4deg)}
 .farbreihe{display:flex;flex-wrap:wrap;gap:8px}.schnatz svg{width:44px}.reihen>.halt{display:none}
 .di:not(.reihen)>.o>.sy{float:left;font-size:27px;width:40px;text-align:left}
+.edi .halt{display:none}
