@@ -4,7 +4,7 @@ const SOLO = ['Du stellst dich mit deinem Becher in eine ruhige Ecke. Prost, sag
 const SOLOVOLL = 'Mehr geht nicht. Das Glas ist leer, und der Boden schwankt auch ohne Musik.';
 /** Nur der Promillewert steigt: keine €, keine Kraft, kein Zufallsereignis */
 function alleinTrinken() {
-  if (!istErw(s)) return; trinken(s, rnd(20, 28)); if (s.thera?.alk) { delete s.thera.alk; sag('Die Entziehung ist abgebrochen. Morgen kannst du neu anfangen.') }
+  if (!istErw(s)) return; trinken(s, rnd(20, 28)); s.alkP = kl((s.alkP || 0) + 3); if (s.thera?.alk) { delete s.thera.alk; sag('Die Entziehung ist abgebrochen. Morgen kannst du neu anfangen.') }
   speicher(); const p = zsVon(s).prom, voll = p >= 100;
   wahl('Alleine trinken', `${voll ? SOLOVOLL : aus(SOLO)}\nDu bist jetzt ${promWort(p)}.`, [['Noch ein Glas', voll ? 'Du bist schon randvoll' : 'Kostet nichts', alleinTrinken, voll], ['Zurück zur Party-Auswahl', '', mParty], ['Genug für heute', '', () => { schliess(); zeige() }]], false); portraitOben(200); pegelRein(s) }
 
