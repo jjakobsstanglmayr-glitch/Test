@@ -1,0 +1,48 @@
+# Referenz: EA SPORTS FC Mobile
+
+Stand 27.12.2026. Drei Klassen: **gemessen**, **belegt** (Quelle), **geschätzt**.
+
+## Gemessen am Original
+Nichts. Der Ordner `referenz/` existiert im Repo nicht, es gibt also keine Aufnahmen zum Auswerten. Alle Tempo-, Zeit- und Kamerawerte unten sind deshalb geschätzt.
+
+Diese Aufnahmen würden fehlen (Bildschirmaufnahme quer, 60 Bilder/s, Berührungen sichtbar geschaltet):
+1. Ein Spieler aus dem Stand in den Vollsprint und wieder anhalten, entlang einer Mähstreifenkante oder Strafraumlinie. Dreimal.
+2. Im Sprint 90° und 180° wenden, einmal mit und einmal ohne Ball.
+3. Zehn Flachpässe kurz und lang, fünf Steilpässe, fünf hohe Bälle.
+4. Je drei Schüsse mit wenig, halber und voller Kraft, dazu Schlenzer, Heber und Power-Schuss.
+5. Zwei Minuten normales Spiel ohne Schnitt, für Kamera und Abstände der KI.
+6. Verteidigen: Zweikampf, hartes Tackling, Grätsche, Spielerwechsel.
+
+## Belegt
+Die Seiten von ea.com sind in dieser Umgebung gesperrt. Gelesen wurden nur die Auszüge der Websuche, nicht die Seiten selbst.
+
+| Aussage | Quelle |
+|---|---|
+| Sprint & Skill halten = Sprint, antippen oder wischen = Trick; Sprint & Tackle nach links = hartes Tackling; Schuss nach rechts = Power-Schuss; Sprint & Skill nach unten = Ball vorlegen | [EA Controls Guide](https://www.ea.com/playtesting/news/gameplay-guide) |
+| Beim Schuss per Geste bestimmt das Wischtempo die Kraft; Tippen auf Spieler oder Raum = Pass | [EA Gesture Controls](https://www.ea.com/news/gameplay-controls-guide-gesture-controls?isLocalized=true) |
+| Power-Schuss: schnellster Schuss, viel längere Ausholbewegung, angreifbar. Bis etwa 50 % Kraft ist die Trefferquote am höchsten. Hartes Tackling ist das Gegenmittel | [EA Gameplay Deep Dive](https://www.ea.com/games/ea-sports-fc/fc-mobile/news/fc-mobile-gameplay-deep-dive) |
+| Automatische Tacklings abgeschwächt, Bremsen und Tackling hängen stärker an den Werten | [EA FC Mobile 26 Gameplay](https://www.ea.com/en/games/ea-sports-fc/fc-mobile/news/fc-mobile-26-update-gameplay) |
+| Schuss: runter = Schlenzer, hoch = Heber, links = Finte. Pass: hoch = Lob, runter = Doppelpass, rechts = scharf, links = scharfer hoher Ball | [FIFPlay](https://www.fifplay.com/fc-mobile-controls/) und Fan-Anleitungen |
+| Spieldauer in echt je nach Quelle 4 bis 8 Minuten | Fan-Anleitungen, uneinheitlich |
+
+## Abweichungen von deinen Startwerten
+- **Pass nach links wischen:** kam dazu (scharfer hoher Ball), weil es im Original so belegt ist.
+- **Schusskraft:** Der genaueste Bereich endet bei rund 55 %, danach steigt die Streuung. Der Balken zeigt die gute Zone.
+- **Eingabepuffer:** 200 ms wie gewünscht. Ist der Ball schon zu dir unterwegs, gilt der Befehl bis zu 750 ms.
+- **Halbzeit:** 3 Minuten, einstellbar von 1,5 bis 6.
+
+## Geschätzt, gemessen an unserem Spiel (`node test/mess.js`)
+| Wert | Ergebnis |
+|---|---|
+| Reaktion auf den Stick | nächster Takt (16,7 ms) |
+| 95 % Sprinttempo | 0,67 s |
+| Sprintspitze (Tempo 50 / 95) | 8,6 / 9,5 m/s |
+| Bremsweg aus dem Sprint | 1,7 bis 2,1 m |
+| 90°-Wende Trab / Sprint | 0,25 / 0,37 s |
+| 180°-Wende im Sprint | 0,52 s |
+| Ballkontakte im Sprint | alle 0,57 s, Ball bis 1,2 m vor dem Spieler |
+| Befehl bis Ballkontakt: Pass / Schuss / Power | 83 / 133 / 533 ms |
+| Flachpass / Schuss 50 % / Power | 63 / 87 / 121 km/h |
+| Kamera | 17,5 m hoch, 30 m Abstand, Bildwinkel 27° |
+
+Knopflage (Stick links, vier Knöpfe im Bogen rechts unten, Sprint ganz außen) ist aus dem Gedächtnis nachempfunden, nicht belegt.
