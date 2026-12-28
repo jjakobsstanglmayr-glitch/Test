@@ -54,13 +54,13 @@ const ELF_STANDARD = {
     reaktion: .46, reaktionPlus: .33, passReaktion: 1,   // Verzögerung, mit der Verteidiger den Ballführenden sehen
     denken: .62, denkenPlus: .27,       // Pause zwischen zwei Entscheidungen am Ball
     rauschen: .5, rauschenPlus: .4,     // Zufall in den Entscheidungen
-    pressen: 1.6, sichern: 5.2, ketteTiefe: .58, breite: 1, laeufe: 1, laufPause: 6, kurz: 3, kurzAbstand: 9.5, schussLust: 1.65
+    pressen: 1.6, sichern: 5.2, ketteTiefe: .58, breite: 1, laeufe: 1, laufPause: 6, kurz: 3, kurzDu: 5, laeufeDu: 2, laufPauseDu: 1.5, schussLust: 1.65
   },
   eingabe: {
     puffer: .2, pufferAnnahme: .75,     // Befehl vor der Ballannahme; länger, wenn der Ball schon zu dir unterwegs ist
     totzone: .14, voll: .42, stickWeg: 46, wischWeg: 24, halten: .24, doppelt: .3, passLaden: .55
   },
-  kamera: { hoehe: 14.6, abstand: 25.5, blick: 27, vor: 5, folgen: 3.2, tornah: .16, wackeln: 1 },
+  kamera: { hoehe: 15.8, abstand: 27.5, blick: 27, vor: 5, folgen: 3.2, tornah: .16, wackeln: 1 },
   regeln: { halbzeit: 180, warten: 8, foul: 1, gelb: .32, abseits: 1 }
 };
 /** Gespeicherte Änderungen über die Standardwerte legen. Unbekannte Namen werden ignoriert */
