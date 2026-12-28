@@ -28,6 +28,22 @@ Quellen: zwei offizielle Screenshots aus dem Play Store und ein öffentliches St
 
 Abgelesen: Minikarte unten Mitte, durchsichtig, eigene Spieler Kreise, Gegner Dreiecke; Name und Ausdauer unter den Füßen, Dreieck über dem Kopf; Wechsel und Menü oben rechts; Sprint als größter Knopf unten rechts, Pass links daneben, Steilpass und Schuss darüber. Grafiken sind selbst gezeichnet, nichts wurde übernommen.
 
+### Aufstellung der KI, gemessen an 20 Minikarten von FC Mobile (28.12.2026)
+Quelle: öffentliche Standbilder von rund 90 YouTube-Videos. Auf 30 davon war die Minikarte lesbar, bei 20 waren alle Spieler und die ballbesitzende Mannschaft eindeutig. Mittelwerte (Median), Angaben in Metern. Vergleich über `kenn.js` mit denselben Kennzahlen aus unserer Simulation.
+
+| Ball im Mittelfeld (13 Bilder) | FC Mobile | Wir vorher | Wir jetzt |
+|---|---|---|---|
+| Länge der angreifenden Mannschaft | 35 | 51 | 37 |
+| Länge des Abwehrblocks | 34 | 47 | 34 |
+| Letzte Abwehrreihe hinter dem Ball | 16 | 22 | 15 |
+| Eigene letzte zwei hinter dem Ball | 17 | 33 | 24 |
+| Verteidiger zwischen Ball und Tor | 8 | 6 | 6 |
+| Nächster / zweiter Verteidiger am Ball | 6 / 10 | 4 / 8 | 4 / 7 |
+| Erster / zweiter / dritter Mitspieler | 9 / 13 / 15 | 7 / 12 / 16 | 8 / 11 / 15 |
+| Breite Angriff / Abwehr | 46 / 38 | 46 / 38 | 47 / 41 |
+
+Für Ballbesitz ganz hinten (3 Bilder) und vorne (4 Bilder) ist die Datenmenge klein. Unsere Werte schwanken je Lauf um 1 bis 2 m.
+
 Nicht messbar: Tempo und Bewegungen, dafür wären Videos nötig. Die Videoseite lehnte weitere Abrufe ab.
 
 Diese Aufnahmen würden fehlen (Bildschirmaufnahme quer, 60 Bilder/s, Berührungen sichtbar geschaltet):

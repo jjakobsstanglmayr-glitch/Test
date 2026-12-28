@@ -54,9 +54,10 @@ const ELF_STANDARD = {
     reaktion: .46, reaktionPlus: .33, passReaktion: 1,   // Verzögerung, mit der Verteidiger den Ballführenden sehen
     denken: .62, denkenPlus: .27,       // Pause zwischen zwei Entscheidungen am Ball
     rauschen: .5, rauschenPlus: .4,     // Zufall in den Entscheidungen
-    pressen: 1.6, pressLinie: 52, pressLiniePlus: 10, pressTiefe: 16, pressPause: 48, gegenpress: 1.8, abstandWeit: 9, // ab wo, wie oft und wie nah angegriffen wird
+    pressen: 1.6, pressLinie: 52, pressLiniePlus: 10, pressTiefe: 26, pressPause: 48, gegenpress: 1.8, abstandWeit: 9, // ab wo, wie oft und wie nah angegriffen wird
     gemuetlich: .88, // Lauftempo ohne Ball und ohne Not; in FIFA gemessen 3,4 bis 3,9 m/s
-    sichern: 5.2, ketteTiefe: .58, breite: 1, laeufe: 1, laufPause: 6, kurz: 3, kurzDu: 4, laeufeDu: 2, laufPauseDu: 1.5, schussLust: 1.65
+    sichern: 5.2, blockAngriff: [[6, 9, 50], [30, 23, 60], [52, 40, 75], [70, 46, 88], [85, 41, 96], [99, 42, 99]], blockAbwehr: [[8, 5, 38], [21, 11, 48], [53, 31, 64], [75, 42, 78], [99, 55, 98]], // Ball, letzte Reihe, vorderste Reihe
+    breite: 1.02, breiteAbwehr: .82, laeufe: 1, laufPause: 6, kurz: 3, kurzDu: 4, laeufeDu: 2, laufPauseDu: 1.5, schussLust: 1.65
   },
   eingabe: {
     puffer: .2, pufferAnnahme: .75,     // Befehl vor der Ballannahme; länger, wenn der Ball schon zu dir unterwegs ist

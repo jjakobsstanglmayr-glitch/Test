@@ -414,10 +414,13 @@ function elfSim(c) {
 
   // ---------- Stellungsspiel ----------
   /** Platz in der Formation, verschoben mit dem Ball */
+  /** Beide Mannschaften schieben als kompakter Block mit dem Ball. Die Stützwerte stammen aus den Minikarten von FC Mobile (REFERENZ.md):
+   *  [Ball aus eigener Sicht, letzte Reihe, vorderste Reihe] */
+  const BLOCK = { hat: T.ki.blockAngriff, ohne: T.ki.blockAbwehr }, kurve = (K, bu) => { let i = 1; while (i < K.length - 1 && bu > K[i][0]) i++; const A = K[i - 1], B = K[i], f = elfKl((bu - A[0]) / (B[0] - A[0]), 0, 1); return [elfMix(A[1], B[1], f), elfMix(A[2], B[2], f)] };
   function platz(p) {
-    const t = p.t, bu = t ? b.z : 105 - b.z, hat = S.besitz === t, [u0, x0] = ELF_AUFSTELLUNG[p.i], x_ = (t ? -1 : 1) * x0; if (!p.i) return [0, zu(t, 4)]; const f = T.ki.ketteTiefe, druck = S.uhr / hzDauer() > .8 && S.hz === 2 ? elfKl(S.tore[1 - t] - S.tore[t], -1, 1) * 5 : 0;
-    let u = u0 + (bu - 52) * (p.g === 1 ? f : p.g === 2 ? f + .06 : f - .06) + (hat ? p.g === 1 ? 7 : 9 : -5) + druck, x = hat ? x_ * T.ki.breite + b.x * .14 : x_ * .66 + b.x * .4; if (!hat) u -= (1 - pr[t].stufe) * (p.g === 3 ? 7 : p.g === 2 ? 3 : 0);
-    if (hat) { if (bu > 70 && p.g === 3) { u = Math.max(u, p.i === 9 ? 95 : 91); x = p.i === 9 ? -Math.sign(b.x || 1) * 2 : Math.sign(x_) === Math.sign(b.x) && Math.abs(b.x) > 9 ? x_ * .78 : x_ * .36 } if (bu > 70 && p.g === 2 && p.i !== 5) { u = Math.max(u, 82); x = x_ * .75 + b.x * .1 } if (p.g === 1 && (p.i === 2 || p.i === 3)) u = Math.min(u, 60); u = Math.min(elfKl(u, 9, 99), abseitsLinie(t) - .7) } else u = elfKl(u, p.g === 1 ? 8 : 15, 84);
+    const t = p.t, bu = t ? b.z : 105 - b.z, hat = S.besitz === t, [u0, x0] = ELF_AUFSTELLUNG[p.i], x_ = (t ? -1 : 1) * x0; if (!p.i) return [0, zu(t, 4)]; const druck = S.uhr / hzDauer() > .8 && S.hz === 2 ? elfKl(S.tore[1 - t] - S.tore[t], -1, 1) * 4 : 0;
+    const [hinten, vorn_] = kurve(hat ? BLOCK.hat : BLOCK.ohne, bu), r0 = (u0 - 21) / 50, r = hat ? r0 : p.g === 3 && p.i !== 9 ? .66 : r0 ** 1.35; let u = hinten + (vorn_ - hinten) * r + druck, x = hat ? x_ * T.ki.breite + b.x * .14 : x_ * T.ki.breiteAbwehr + b.x * .34;
+    if (hat) { if (bu > 74 && p.g === 3) { u = Math.max(u, p.i === 9 ? 95 : 91); x = p.i === 9 ? -Math.sign(b.x || 1) * 2 : Math.sign(x_) === Math.sign(b.x) && Math.abs(b.x) > 9 ? x_ * .78 : x_ * .4 } if (bu > 76 && p.g === 2 && p.i !== 5) { u = Math.max(u, 82); x = x_ * .8 + b.x * .1 } u = Math.min(elfKl(u, 7, 99), abseitsLinie(t) - .7) } else u = elfKl(u, p.g === 1 ? 7 : 12, 88);
     return [elfKl(x, -32, 32), zu(t, u)];
   }
   /** Freilaufen: ein paar Punkte um den Platz prüfen, den mit freiem Passweg und Abstand nehmen */
@@ -428,7 +431,7 @@ function elfSim(c) {
   /** Anbieten mit fester Aufgabe. Drei Mitspieler besetzen je einen Bereich um den Ballführenden:
    *  vorn zwischen den Linien, seitlich, und sicher dahinter oder auf der anderen Seite. Jeder sucht dort laufend den Punkt,
    *  der frei steht UND anspielbar ist. Ist er zugestellt, sprintet er in die nächste Lücke */
-  const BEREICHE = [{ n: 'vorn', w: [-.75, -.35, 0, .35, .75], r: [8, 11, 14], tief: .05 }, { n: 'seite', w: [1.0, 1.4, 1.8], r: [9, 12, 15], tief: .01 }, { n: 'seite2', w: [-1.0, -1.4, -1.8], r: [9, 12, 15], tief: .01 }, { n: 'hinten', w: [2.4, 2.8, 3.14, -2.8, -2.4], r: [9, 11, 13], tief: 0 }, { n: 'vorn2', w: [.3, .6, .95], r: [9, 12, 15], tief: .05 }, { n: 'vorn3', w: [-.3, -.6, -.95], r: [9, 12, 15], tief: .05 }];
+  const BEREICHE = [{ n: 'vorn', w: [-.75, -.35, 0, .35, .75], r: [10, 13, 16], tief: .05 }, { n: 'seite', w: [1.0, 1.4, 1.8], r: [10, 13, 17], tief: .01 }, { n: 'seite2', w: [-1.0, -1.4, -1.8], r: [10, 13, 17], tief: .01 }, { n: 'hinten', w: [2.4, 2.8, 3.14, -2.8, -2.4], r: [11, 13, 16], tief: 0 }, { n: 'vorn2', w: [.3, .6, .95], r: [10, 13, 17], tief: .05 }, { n: 'vorn3', w: [-.3, -.6, -.95], r: [10, 13, 17], tief: .05 }];
   function kurzKommen(O) {
     const t = O.t, li = abseitsLinie(t) - .6, h0 = Math.atan2(0, vorn(t)), mensch_ = c.mensch && !t, zahl = mensch_ ? T.ki.kurzDu : T.ki.kurz, F = M[t].filter(p => p.i && p !== O && !(p.lauf && !p.lauf.ball) && !mensch(p) && p.stun <= 0 && dist(p, O) < 34), vergeben = new Set(), B = mensch_ ? U(O) < 24 ? [1, 2, 4, 5, 3] : [4, 5, 1, 2, 3] : U(O) < 24 ? [1, 2, 0, 3] : [0, 1, 2, 3];
     const orte = B.slice(0, zahl).map(k => { const b_ = BEREICHE[k], P = []; for (const w of b_.w) for (const r of b_.r) { const a = h0 + w * vorn(t), x = O.x + O.vx * .55 + Math.sin(a) * r, z = O.z + O.vz * .55 + Math.cos(a) * r, u = U({ t, z }); if (Math.abs(x) > 32.8 || u < 4 || u > li) continue; let frei = 9; for (const g of M[1 - t]) frei = Math.min(frei, Math.hypot(g.x + g.vx * .3 - x, g.z + g.vz * .3 - z)); const l = luecke(O.x + O.vx * .3, O.z + O.vz * .3, x, z, r / 13, 1 - t); P.push({ x, z, a, k, n: Math.min(4.5, frei) * .34 + elfKl(l, -2, 1.1) * 1.5 + (u - U(O)) * b_.tief, frei, l }) } return P });
@@ -482,8 +485,8 @@ function elfSim(c) {
     if (rang === 0 && (D > .72 || dist(p, O) < 2.6 && D > .35)) return stellen(p, dt, O, menschD ? S.pressen : false);
     if (rang === 0) { /* Zustellen: zwischen Ball und Tor bleiben, Abstand halten, mitschieben, nicht hinterherrennen */ const w = elfMix(T.ki.abstandWeit, 2.6, elfKl(D / .72, 0, 1)), [px, pz] = platz(p), nX = O.x * .8 + ex * w + px * .06, nZ = O.z + ez * w, uN = 105 - U({ t: p.t, z: nZ }); void uN; const vor = U({ t: p.t, z: nZ }), grenze = U({ t: p.t, z: pz }) + elfMix(5, 24, D), z = zu(p.t, Math.min(vor, grenze)); return halte(p, nX, z, D > .55 && Math.hypot(nX - p.x, z - p.z) > 6 ? 1 : .8, dt, elfMix(2.6, 1, D)) }
     if (rang === 1 && D > .5) { const w = T.ki.sichern - 1.4 * q; return halte(p, O.x + O.vx * .3 + ex * w - Math.sign(O.x || 1) * 1.6, O.z + O.vz * .3 + ez * w, dist(p, O) > 9 ? 1 : .85, dt, 1.2) }
-    let [x, z] = platz(p), k = .75; const r = deckt[p.t].get(p); if (r) { const X = r.x + r.vx * (.15 + .25 * q), Z = r.z + r.vz * (.15 + .25 * q), gl = Math.hypot(g.x - X, g.z - Z) || 1, bl = Math.hypot(b.x - X, b.z - Z) || 1, w = 1.2 + (1 - q) * 1.5 + (1 - D) * 1.6, tief = r.lauf?.tief || U(r) > 72, n = elfKl((U(r) - 38) / 34, .3, 1) * (tief ? 1 : .4 + .6 * D); x = elfMix(x, X + (g.x - X) / gl * w + (b.x - X) / bl * .9 * q, n); z = elfMix(z, Z + (g.z - Z) / gl * w + (b.z - Z) / bl * .9 * q, n); k = tief && Math.hypot(r.vx, r.vz) > 5 || Math.hypot(p.x - x, p.z - z) > 5 && D > .4 ? 1 : .8 }
-    if (Math.hypot(p.x - x, p.z - z) > (D > .4 ? 12 : 20)) k = 1; halte(p, x, z, k, dt, r ? elfMix(2.2, 1.3, D) : 2.8);
+    let [x, z] = platz(p), k = .75; const r = deckt[p.t].get(p); if (r) { const X = r.x + r.vx * (.15 + .25 * q), Z = r.z + r.vz * (.15 + .25 * q), gl = Math.hypot(g.x - X, g.z - Z) || 1, bl = Math.hypot(b.x - X, b.z - Z) || 1, w = 1.2 + (1 - q) * 1.5 + (1 - D) * 1.6, tief = r.lauf?.tief || U(r) > 70, n = elfKl((U(r) - 38) / 34, .3, 1) * (tief ? 1 : .22 + .4 * D); x = elfMix(x, X + (g.x - X) / gl * w + (b.x - X) / bl * .9 * q, n); z = elfMix(z, Z + (g.z - Z) / gl * w + (b.z - Z) / bl * .9 * q, n); k = tief && Math.hypot(r.vx, r.vz) > 5 || Math.hypot(p.x - x, p.z - z) > 5 && D > .4 ? 1 : .8 }
+    if (Math.hypot(p.x - x, p.z - z) > (U({ t: p.t, z: p.z }) > U({ t: p.t, z }) + 6 ? 9 : D > .4 ? 12 : 20)) k = 1; halte(p, x, z, k, dt, r ? elfMix(2.2, 1.3, D) : 2.8);
   }
 
   // ---------- Entscheidungen am Ball ----------
@@ -590,7 +593,7 @@ function elfSim(c) {
       if (p.lauf) { geh(p, p.lauf.x, p.lauf.z, eil(p, 1), dt); if (p.lauf.tief && imAbseits(p, abseitsLinie(p.t) - .35) && b.l1?.t === p.t && b.o) { /* wartet an der Abseitslinie */ const n = Math.exp(-9 * dt); p.vz *= n } continue }
       const besitz = b.o ? b.o.t : S.besitz; if (besitz !== p.t) { if (b.o) verteidige(p, dt, b.o, rang?.get(p) ?? 9); else { const [x, z] = platz(p), r = deckt[p.t].get(p); if (r) geh(p, elfMix(x, r.x, .6), elfMix(z, r.z - vorn(p.t) * 1.3, .6), eil(p, .9), dt); else geh(p, x, z, eil(p, .8), dt) } continue }
       if (p.kurz && b.o && b.o.t === p.t) { const d = Math.hypot(p.kurz.x - p.x, p.kurz.z - p.z), zugestellt = p.kurz.l < 0 || p.kurz.frei < 1.8; halte(p, p.kurz.x, p.kurz.z, d > 5 || d > 2 && zugestellt ? 1 : .8, dt, 1.1); continue }
-      if (S.zeit > (p.anT || 0)) { p.anT = S.zeit + .4 + zuf() * .3; p.an = anbieten(p) } const [x, z] = p.an || platz(p), d = Math.hypot(x - p.x, z - p.z); halte(p, x, z, d > 12 || d > 4 && p.g > 1 && (p.t ? b.z : 105 - b.z) > 62 ? 1 : d > 5 ? .8 : .5, dt)
+      if (S.zeit > (p.anT || 0)) { p.anT = S.zeit + .4 + zuf() * .3; p.an = anbieten(p) } const [x, z] = p.an || platz(p), d = Math.hypot(x - p.x, z - p.z); halte(p, x, z, d > (p.g === 1 ? 8 : 12) || d > 4 && p.g > 1 && (p.t ? b.z : 105 - b.z) > 62 ? 1 : d > 5 ? .8 : .5, dt)
     }
     if (S.ruhe || S.jubel > 0) return; koerper(); ausdauer(dt); gang(dt);
     if (b.o) { const p = b.o; if (p.i || !p.haelt) { elfFlug(b, dt, T); if (p.i) { gedraenge(dt); if (b.o && raus(b.ox, b.oy, b.oz)) { b.o = null; return } } } } else if (freierBall(dt)) { if (S.jubel > 0 || S.ruhe) return }
