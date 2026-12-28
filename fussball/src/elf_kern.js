@@ -59,7 +59,7 @@ function elfSim(c) {
   function lenke(p, dx, dz, v, dt, f = 1) {
     const s = T.spieler, l = Math.hypot(dx, dz), sp = Math.hypot(p.vx, p.vz); p.wx = l > 1e-4 ? dx / l * v : 0; p.wz = l > 1e-4 ? dz / l * v : 0;
     if (v < .06 || l < 1e-4) { const n = Math.max(0, sp - s.bremsen * dt); if (sp > 0) { p.vx *= n / sp; p.vz *= n / sp } return }
-    const zx = dx / l, zz = dz / l, a = (s.beschl + s.beschlPlus * p.w.tempo) * (1 - .72 * Math.min(1, sp / vSprint(p)) ** 1.7);
+    const zx = dx / l, zz = dz / l, a = (s.beschl + s.beschlPlus * p.w.tempo) * (1 - s.antrittAbfall * Math.min(1, sp / vSprint(p)) ** s.antrittKurve) * (p.ruhig ? s.locker : 1) + .4;
     if (sp < 2.1) { const ex = zx * v - p.vx, ez = zz * v - p.vz, e = Math.hypot(ex, ez), m = Math.min(e, a * 1.25 * dt); if (e > 0) { p.vx += ex / e * m; p.vz += ez / e * m } return }
     const h = Math.atan2(p.vx, p.vz), w = elfWinkel(Math.atan2(zx, zz) - h), aw = Math.abs(w);
     if (aw > s.kehrt) { const n = Math.max(0, sp - s.bremsen * 1.75 * dt); p.vx = p.vx / sp * n + zx * 2.2 * dt; p.vz = p.vz / sp * n + zz * 2.2 * dt; return }
@@ -69,7 +69,13 @@ function elfSim(c) {
   }
   /** Zu einem Punkt laufen und dort zum Stehen kommen */
   function geh(p, x, z, v, dt) { const dx = x - p.x, dz = z - p.z, l = Math.hypot(dx, dz); lenke(p, dx, dz, l < .22 ? 0 : Math.min(v, Math.sqrt(2 * T.spieler.bremsen * .62 * l)), dt) }
-  function halte(p, x, z, k, dt, r = 2.4) { const d = Math.hypot(x - p.x, z - p.z); if (p.rast ? d < r : d < .5) { p.rast = true; return lenke(p, 0, 0, 0, dt) } p.rast = false; geh(p, x, z, eil(p, k), dt) }
+  /** Laufen ohne Ball: Das Ziel wandert ständig mit dem Spiel. Wie in FC Mobile läuft der Spieler dessen Tempo mit und gleicht den Rest
+   *  sanft aus, statt hinzusprinten, zu stoppen und wieder loszulaufen */
+  function halte(p, x, z, k, dt, r = 2.4) {
+    const h = p.hz; if (!h || S.zeit - h.t > .25 || Math.hypot(x - h.x, z - h.z) > 9) p.hz = { x, z, t: S.zeit, vx: 0, vz: 0 }; else { const g = 1 - Math.exp(-dt / .3), dx = (x - h.x) * g, dz = (z - h.z) * g, f = 1 - Math.exp(-dt / .35); h.x += dx; h.z += dz; h.vx += (dx / dt - h.vx) * f; h.vz += (dz / dt - h.vz) * f; h.t = S.zeit }
+    const q = p.hz, ex = q.x - p.x, ez = q.z - p.z, d = Math.hypot(ex, ez), zv = Math.hypot(q.vx, q.vz); if (zv < .9 && (p.rast ? d < r * .6 : d < .45)) { p.rast = true; p.ruhig = true; lenke(p, 0, 0, 0, dt); p.ruhig = false; return }
+    p.rast = false; const wx = q.vx + ex * 1.15, wz = q.vz + ez * 1.15, w = Math.hypot(wx, wz); p.ruhig = k < .9 || k >= 1 && d < 3 && !p.kurz; let v = eil(p, k); if (k >= 1) v = elfMix(Math.min(v, vTrab(p)), v, elfKl((d - 3.5) / 5, 0, 1)); lenke(p, wx, wz, Math.min(w, v), dt); p.ruhig = false;
+  }
   const eil = (p, k) => k >= 1 ? (p.sprintet = true, vSprint(p)) : k >= .9 ? vTrab(p) * 1.08 : vTrab(p) * k * T.ki.gemuetlich;
 
   // ---------- Bahn des freien Balls voraussehen ----------
@@ -591,8 +597,8 @@ function elfSim(c) {
       if (!b.o && J) { const j = J[p.t]; if (b.ziel === p) { const [, x, z] = treff(p, U(p) > 86 ? 2 : 1.1); geh(p, x, z, eil(p, 1), dt); if (U(p) > 84 && !p.akt) volleyKI(p); continue } if (j[1] === p) { geh(p, j[2][1], j[2][2], eil(p, 1), dt); if (p.t !== b.l1?.t && j[2][0] < .2 && !p.akt && Math.hypot(b.vx, b.vz) > 9 && zuf() < .02) starteTackle(p, 'steh'); continue } }
       if (p.lauf?.ziel2 && b.o) { /* hinterlaufen: erst neben den Ballführenden, dann vorbei */ const O = b.o, z = p.lauf.ziel2; if ((z.z - p.z) * vorn(p.t) < 11.5 || Math.hypot(p.lauf.x - p.x, p.lauf.z - p.z) < 2.5) { p.lauf.x = z.x; p.lauf.z = z.z; p.lauf.ziel2 = null } else p.lauf.z = O.z }
       if (p.lauf) { geh(p, p.lauf.x, p.lauf.z, eil(p, 1), dt); if (p.lauf.tief && imAbseits(p, abseitsLinie(p.t) - .35) && b.l1?.t === p.t && b.o) { /* wartet an der Abseitslinie */ const n = Math.exp(-9 * dt); p.vz *= n } continue }
-      const besitz = b.o ? b.o.t : S.besitz; if (besitz !== p.t) { if (b.o) verteidige(p, dt, b.o, rang?.get(p) ?? 9); else { const [x, z] = platz(p), r = deckt[p.t].get(p); if (r) geh(p, elfMix(x, r.x, .6), elfMix(z, r.z - vorn(p.t) * 1.3, .6), eil(p, .9), dt); else geh(p, x, z, eil(p, .8), dt) } continue }
-      if (p.kurz && b.o && b.o.t === p.t) { const d = Math.hypot(p.kurz.x - p.x, p.kurz.z - p.z), zugestellt = p.kurz.l < 0 || p.kurz.frei < 1.8; halte(p, p.kurz.x, p.kurz.z, d > 5 || d > 2 && zugestellt ? 1 : .8, dt, 1.1); continue }
+      const besitz = b.o ? b.o.t : S.besitz; if (besitz !== p.t) { if (b.o) verteidige(p, dt, b.o, rang?.get(p) ?? 9); else { const [x, z] = platz(p), r = deckt[p.t].get(p); if (r) halte(p, elfMix(x, r.x, .6), elfMix(z, r.z - vorn(p.t) * 1.3, .6), .85, dt); else halte(p, x, z, .8, dt) } continue }
+      if (p.kurz && b.o && b.o.t === p.t) { const d = Math.hypot(p.kurz.x - p.x, p.kurz.z - p.z), zugestellt = p.kurz.l < 0 || p.kurz.frei < 1.8; halte(p, p.kurz.x, p.kurz.z, d > 5 || d > 2 && zugestellt ? 1 : .95, dt, 1.1); continue }
       if (S.zeit > (p.anT || 0)) { p.anT = S.zeit + .4 + zuf() * .3; p.an = anbieten(p) } const [x, z] = p.an || platz(p), d = Math.hypot(x - p.x, z - p.z); halte(p, x, z, d > (p.g === 1 ? 8 : 12) || d > 4 && p.g > 1 && (p.t ? b.z : 105 - b.z) > 62 ? 1 : d > 5 ? .8 : .5, dt)
     }
     if (S.ruhe || S.jubel > 0) return; koerper(); ausdauer(dt); gang(dt);

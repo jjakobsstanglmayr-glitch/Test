@@ -89,3 +89,19 @@ Die Seiten von ea.com sind in dieser Umgebung gesperrt. Gelesen wurden nur die A
 | Kamera | siehe oben, gemessen |
 
 Knopflage (Stick links, vier Knöpfe im Bogen rechts unten, Sprint ganz außen) ist aus dem Gedächtnis nachempfunden, nicht belegt.
+
+## Bewegung, gemessen an einer Bildschirmaufnahme (28.12.2026)
+Quelle: 75 s FC Mobile, Modus VS-Angriff, 30 Bilder je Sekunde, zehn Szenen. Je Einzelbild wurde die Kamera aus den Feldlinien berechnet (mittlerer Fehler meist 0,2 bis 0,9 Bildpunkte), danach die Position jedes Spielers aus der Trikotfarbe. Rund 250 Spieler-Sekunden. Unsere Werte stammen aus 60 Angriffen KI gegen KI mit derselben Auswertung (`test/vergleich/`).
+
+| | FC Mobile | Wir vorher | Wir jetzt |
+|---|---|---|---|
+| Tempo Angreifer, Mittel / obere 10 % (m/s) | 4,9 / 7,0 | 5,8 / 8,2 | 5,0 / 7,3 |
+| Tempo Verteidiger, Mittel / obere 10 % | 3,3 / 5,9 | 4,4 / 8,0 | 3,6 / 6,6 |
+| Zeit im Vollsprint (über 6,5 m/s) | 13 % | 35 % | 17 % |
+| Vom Stand auf 5,5 m/s | 1,2 s (nur 8 Fälle) | 0,3 s | 0,5 s |
+| Tempo 0,9 s nach dem Abbremsen (m/s) | 1,8 | 4,7 | 3,5 |
+
+Pass über 10 m: Start rund 22 m/s, Ankunft rund 18 m/s (ein Pass gemessen). Schüsse: 21 und 29 m/s ohne Höhenanteil (zwei gemessen). Sprint mit Ball: 6 bis 7 m/s. Feldbreite 68 m bestätigt.
+
+Bewusst abweichend: Der Antritt ist schneller als im Original, damit der Stick direkt reagiert. Pässe kommen etwas langsamer an.
+Vorbehalt: Das Video zeigt nur Angriffe, kein ganzes Spiel. Drehgeschwindigkeit ist wegen Messrauschen nicht vergleichbar.
