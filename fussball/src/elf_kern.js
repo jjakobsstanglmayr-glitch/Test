@@ -70,7 +70,7 @@ function elfSim(c) {
   /** Zu einem Punkt laufen und dort zum Stehen kommen */
   function geh(p, x, z, v, dt) { const dx = x - p.x, dz = z - p.z, l = Math.hypot(dx, dz); lenke(p, dx, dz, l < .22 ? 0 : Math.min(v, Math.sqrt(2 * T.spieler.bremsen * .62 * l)), dt) }
   function halte(p, x, z, k, dt, r = 2.4) { const d = Math.hypot(x - p.x, z - p.z); if (p.rast ? d < r : d < .5) { p.rast = true; return lenke(p, 0, 0, 0, dt) } p.rast = false; geh(p, x, z, eil(p, k), dt) }
-  const eil = (p, k) => k >= 1 ? (p.sprintet = true, vSprint(p)) : vTrab(p) * (k < .75 ? k / .75 : 1);
+  const eil = (p, k) => k >= 1 ? (p.sprintet = true, vSprint(p)) : k >= .9 ? vTrab(p) * 1.08 : vTrab(p) * k * T.ki.gemuetlich;
 
   // ---------- Bahn des freien Balls voraussehen ----------
   let bahn = [], bahnT = -1;

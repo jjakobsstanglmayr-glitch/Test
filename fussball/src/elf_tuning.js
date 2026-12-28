@@ -3,7 +3,7 @@
 // Im Spiel änderbar: Pause, Entwickler. Dort auch speichern, laden und als Text kopieren.
 const ELF_STANDARD = {
   spieler: {
-    trab: 5.3, trabPlus: .7,          // Lauftempo ohne Sprint, Grundwert und Anteil durch den Wert Tempo
+    trab: 4.9, trabPlus: .7,          // Lauftempo ohne Sprint, Grundwert und Anteil durch den Wert Tempo
     sprint: 7.1, sprintPlus: 1.7,     // Sprinttempo
     beschl: 15, beschlPlus: 4,        // Antritt
     bremsen: 22,                      // Stehenbleiben
@@ -55,13 +55,14 @@ const ELF_STANDARD = {
     denken: .62, denkenPlus: .27,       // Pause zwischen zwei Entscheidungen am Ball
     rauschen: .5, rauschenPlus: .4,     // Zufall in den Entscheidungen
     pressen: 1.6, pressLinie: 52, pressLiniePlus: 10, pressTiefe: 16, pressPause: 48, gegenpress: 1.8, abstandWeit: 9, // ab wo, wie oft und wie nah angegriffen wird
+    gemuetlich: .88, // Lauftempo ohne Ball und ohne Not; in FIFA gemessen 3,4 bis 3,9 m/s
     sichern: 5.2, ketteTiefe: .58, breite: 1, laeufe: 1, laufPause: 6, kurz: 3, kurzDu: 5, laeufeDu: 2, laufPauseDu: 1.5, schussLust: 1.65
   },
   eingabe: {
     puffer: .2, pufferAnnahme: .75,     // Befehl vor der Ballannahme; länger, wenn der Ball schon zu dir unterwegs ist
     totzone: .14, voll: .42, stickWeg: 46, wischWeg: 24, halten: .24, doppelt: .3, passLaden: .55
   },
-  kamera: { hoehe: 15.8, abstand: 27.5, blick: 27, vor: 5, folgen: 3.2, tornah: .16, wackeln: 1 },
+  kamera: { hoehe: 28, abstand: 70, blick: 11.3, vor: 5.5, folgen: 3, tornah: .1, wackeln: 1 },
   regeln: { halbzeit: 180, warten: 8, foul: 1, gelb: .32, abseits: 1 }
 };
 /** Gespeicherte Änderungen über die Standardwerte legen. Unbekannte Namen werden ignoriert */

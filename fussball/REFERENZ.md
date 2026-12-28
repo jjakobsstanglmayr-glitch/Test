@@ -3,7 +3,18 @@
 Stand 27.12.2026. Drei Klassen: **gemessen**, **belegt** (Quelle), **geschätzt**.
 
 ## Gemessen am Original
-Nichts. Der Ordner `referenz/` existiert im Repo nicht, es gibt also keine Aufnahmen zum Auswerten. Alle Tempo-, Zeit- und Kamerawerte unten sind deshalb geschätzt.
+Quelle: ein GIF mit einer FIFA-Spielszene am Strafraum (gifdb.com, Kennung `eknf241lbpadspf2`, 498×331, 14,3 Bilder/s, vermutlich Konsolenfassung, **nicht** FC Mobile). Umrechnung über Strafraum- und Torraumlinien, Restfehler rund 5 von 966 Bildpunkten. Nur eine Szene von etwa 3 Sekunden; ob das GIF in Originalgeschwindigkeit läuft, ist nicht sicher.
+
+| Wert | Original | Unser Spiel vorher | Jetzt |
+|---|---|---|---|
+| Kamera-Entfernung | rund 100 m | 32 m | 75 m |
+| Bildwinkel | 9° | 27° | 11,3° |
+| Neigung | 20° | 30° | 22° |
+| Feldtiefe im Bild | 47 m | 31 m | 40 m (Handy ist kleiner) |
+| Spielergröße im Bild | 10,5 % | 12,7 % | 13 % |
+| Lauftempo ohne Ball, vier Spieler | meist 2 bis 4 m/s, Spitze 5,8 | meist 5,5 | meist 2,5 bis 4,5 |
+
+Von FC Mobile selbst gibt es weiterhin keine Messung, YouTube und ea.com sind hier gesperrt, der Ordner `referenz/` fehlt.
 
 Diese Aufnahmen würden fehlen (Bildschirmaufnahme quer, 60 Bilder/s, Berührungen sichtbar geschaltet):
 1. Ein Spieler aus dem Stand in den Vollsprint und wieder anhalten, entlang einer Mähstreifenkante oder Strafraumlinie. Dreimal.
@@ -43,6 +54,6 @@ Die Seiten von ea.com sind in dieser Umgebung gesperrt. Gelesen wurden nur die A
 | Ballkontakte im Sprint | alle 0,5 s, Ball bis 0,95 m vor dem Spieler |
 | Befehl bis Ballkontakt: Pass / Schuss / Power | 83 / 133 / 433 ms |
 | Flachpass / Schuss 50 % / Power | 51 / 81 / 118 km/h |
-| Kamera | 14,6 m hoch, 25,5 m Abstand, Bildwinkel 27° (vorher 17,5 / 30) |
+| Kamera | siehe oben, gemessen |
 
 Knopflage (Stick links, vier Knöpfe im Bogen rechts unten, Sprint ganz außen) ist aus dem Gedächtnis nachempfunden, nicht belegt.
