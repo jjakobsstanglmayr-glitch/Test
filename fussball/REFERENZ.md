@@ -43,6 +43,6 @@ Die Seiten von ea.com sind in dieser Umgebung gesperrt. Gelesen wurden nur die A
 | Ballkontakte im Sprint | alle 0,63 s, Ball bis 1,1 m vor dem Spieler |
 | Befehl bis Ballkontakt: Pass / Schuss / Power | 83 / 133 / 433 ms |
 | Flachpass / Schuss 50 % / Power | 51 / 81 / 118 km/h |
-| Kamera | 17,5 m hoch, 30 m Abstand, Bildwinkel 27° |
+| Kamera | 14,6 m hoch, 25,5 m Abstand, Bildwinkel 27° (vorher 17,5 / 30) |
 
 Knopflage (Stick links, vier Knöpfe im Bogen rechts unten, Sprint ganz außen) ist aus dem Gedächtnis nachempfunden, nicht belegt.

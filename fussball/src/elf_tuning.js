@@ -40,26 +40,26 @@ const ELF_STANDARD = {
     streuung: .1, ueberladen: 1.7, druck: .45, schwach: 1.4, balance: .5
   },
   zweikampf: {
-    fuss: .64, passiv: .1, stehReich: 1.3, stehDauer: .3, stehPause: .34, stehErfolg: .42,
+    fuss: .64, passiv: .07, stehReich: 1.3, stehDauer: .3, stehPause: .34, stehErfolg: .42,
     hartReich: 1.8, hartDauer: .44, hartPause: .72, hartFoul: .5,
     graetschTempo: 7.8, graetschDauer: .62, graetschPause: .85, graetschReich: 1.35, graetschFoul: .62,
-    wertGewicht: .55, taumeln: .42, trickErfolg: .72
+    gerangel: .38, wertGewicht: .55, taumeln: .42, trickErfolg: .72
   },
   torwart: {
     reaktion: .3, reaktionPlus: .15, sprungTempo: 4.1, sprungPlus: 1.2, sprungBeschl: 15,
     arm: .98, koerper: .4, fangen: 19, patzer: .035, raus: 13, lesen: .55
   },
   ki: {
-    reaktion: .46, reaktionPlus: .33, passReaktion: .8,   // Verzögerung, mit der Verteidiger den Ballführenden sehen
+    reaktion: .46, reaktionPlus: .33, passReaktion: 1,   // Verzögerung, mit der Verteidiger den Ballführenden sehen
     denken: .62, denkenPlus: .27,       // Pause zwischen zwei Entscheidungen am Ball
     rauschen: .5, rauschenPlus: .4,     // Zufall in den Entscheidungen
-    pressen: 1.35, sichern: 5.2, ketteTiefe: .58, breite: 1, laeufe: 1, laufPause: 6, kurz: 3, kurzAbstand: 9.5, schussLust: 1.65
+    pressen: 1.6, sichern: 5.2, ketteTiefe: .58, breite: 1, laeufe: 1, laufPause: 6, kurz: 3, kurzAbstand: 9.5, schussLust: 1.65
   },
   eingabe: {
     puffer: .2, pufferAnnahme: .75,     // Befehl vor der Ballannahme; länger, wenn der Ball schon zu dir unterwegs ist
     totzone: .14, stickWeg: 46, wischWeg: 24, halten: .24, doppelt: .3, passLaden: .55
   },
-  kamera: { hoehe: 17.5, abstand: 30, blick: 27, vor: 5.5, folgen: 3.4, tornah: .16, wackeln: 1 },
+  kamera: { hoehe: 14.6, abstand: 25.5, blick: 27, vor: 5, folgen: 3.2, tornah: .16, wackeln: 1 },
   regeln: { halbzeit: 180, warten: 8, foul: 1, gelb: .32, abseits: 1 }
 };
 /** Gespeicherte Änderungen über die Standardwerte legen. Unbekannte Namen werden ignoriert */
