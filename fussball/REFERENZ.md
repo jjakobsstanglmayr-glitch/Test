@@ -105,3 +105,20 @@ Pass über 10 m: Start rund 22 m/s, Ankunft rund 18 m/s (ein Pass gemessen). Sch
 
 Bewusst abweichend: Der Antritt ist schneller als im Original, damit der Stick direkt reagiert. Pässe kommen etwas langsamer an.
 Vorbehalt: Das Video zeigt nur Angriffe, kein ganzes Spiel. Drehgeschwindigkeit ist wegen Messrauschen nicht vergleichbar.
+
+## Ganzes Spiel, gemessen an einer Bildschirmaufnahme (28.12.2026)
+Quelle: 6 Minuten FC Mobile, 11 gegen 11 gegen einen Menschen, aufgenommen vom Nutzer. Ausgewertet wurden die Minikarte (995 Bilder mit Ball und mindestens acht Feldspielern je Team) und das große Bild (Kamera in 1687 Bildern aus den Feldlinien, Fehler rund 0,5 Bildpunkte).
+
+**Kamera im ganzen Spiel** (anders als im VS-Angriff): 97 m seitlich, 23,5 m hoch, Bildwinkel 11,6°. Sie bewegt sich kaum zur Seite (0,07 m je Meter Ball), sondern schwenkt mit. In Längsrichtung geht sie nur ein Drittel des Wegs mit und dreht sich vor den Toren um bis zu 17°. Die Bildmitte liegt fast genau auf dem Ball.
+
+| Du am Ball, Mittelfeld | FC Mobile | Wir vorher | Wir jetzt |
+|---|---|---|---|
+| Erster / zweiter / dritter Mitspieler (m) | 9 / 14 / 19 | 6 / 10 / 13 | 7 / 11 / 14 |
+| Breite der Mannschaft (m) | 49 | 43 | 47 |
+| Nächster Verteidiger (m) | 8 (Median, nur 25 Bilder mit allen Verteidigern) | 4 | 4 |
+
+**Steilpass:** Vorher brach der Empfänger auf 1,2 m/s ab und lief dem Ball entgegen. Jetzt bleibt er im Sprint (gestellte Szene: 7,5 m/s bis zur Annahme). Im Botspiel: Tempo 0,5 s nach der Annahme 6,9 m/s, Raumgewinn 14 statt 7 m, Ankunftsquote 75 statt 84 %.
+
+**Wenden:** Die Zeiten lagen schon in derselben Größenordnung (Original aus nur vier sauberen Fällen: 0,2 bis 0,9 s). Unterschied war die Haltung: Im Original steht das äußere Bein weit draußen und der Körper liegt schräg in der neuen Richtung.
+
+Offen: Mitspieler laufen im Mittelfeld noch mehr als im Original (58 statt 40 % über 5 m/s), vorne sind weniger Mitspieler frei (2 statt 3). Verteidiger direkt am Ball werden auf der Minikarte vom Ballkreuz verdeckt, ihre Abstände sind deshalb unsicher.

@@ -32,7 +32,7 @@ const ELF_STANDARD = {
   },
   annahme: { reichweite: .82, hilfe: .28, fehler: .55, brust: 1.45, kopf: 2.55 },
   pass: {
-    ankunft: 12, scharf: 16, steil: 6.6, ausholen: .07, ausholenHoch: .13,
+    ankunft: 12, scharf: 16, steil: 9, ausholen: .07, ausholenHoch: .13,
     winkel: 2.5, weg: .8, gedeckt: .22, abseits: 1.1,  // Zielwahl: Gewicht von Stickrichtung, freiem Weg, Bewachung, Abseits
     streuung: .062, druck: .5, hilfe: 1                 // hilfe 0 bis 1: 0 spielt genau in Stickrichtung
   },
@@ -56,16 +56,17 @@ const ELF_STANDARD = {
     reaktion: .46, reaktionPlus: .33, passReaktion: 1,   // Verzögerung, mit der Verteidiger den Ballführenden sehen
     denken: .62, denkenPlus: .27,       // Pause zwischen zwei Entscheidungen am Ball
     rauschen: .5, rauschenPlus: .4,     // Zufall in den Entscheidungen
-    pressen: 1.6, pressLinie: 52, pressLiniePlus: 10, pressTiefe: 26, pressPause: 48, gegenpress: 1.8, abstandWeit: 9, // ab wo, wie oft und wie nah angegriffen wird
+    pressen: 1.6, pressLinie: 52, pressLiniePlus: 10, pressTiefe: 30, pressPause: 48, gegenpress: 1.8, abstandWeit: 10.5, // ab wo, wie oft und wie nah angegriffen wird
     gemuetlich: .8, // Lauftempo ohne Ball und ohne Not; in FIFA gemessen 3,4 bis 3,9 m/s
     sichern: 5.2, blockAngriff: [[6, 9, 50], [30, 23, 60], [52, 40, 75], [70, 46, 88], [85, 41, 96], [99, 42, 99]], blockAbwehr: [[8, 5, 38], [21, 11, 48], [53, 31, 64], [75, 42, 78], [99, 55, 98]], // Ball, letzte Reihe, vorderste Reihe
-    breite: 1.02, breiteAbwehr: .82, laeufe: 1, laufPause: 6, kurz: 3, kurzDu: 4, laeufeDu: 2, laufPauseDu: 1.5, schussLust: 1.65
+    breite: 1.12, platzLassen: 10.5, breiteAbwehr: .82, laeufe: 1, laufPause: 6, kurz: 3, kurzDu: 4, laeufeDu: 2, laufPauseDu: 1.5, schussLust: 1.65
   },
   eingabe: {
     puffer: .2, pufferAnnahme: .75,     // Befehl vor der Ballannahme; länger, wenn der Ball schon zu dir unterwegs ist
     totzone: .14, voll: .42, stickWeg: 46, wischWeg: 24, halten: .24, doppelt: .3, passLaden: .55
   },
-  kamera: { hoehe: 17.6, abstand: 54, blick: 19.3, schwenk: .2, vor: 5.5, folgen: 3, tornah: 0, wackeln: 1 },
+  kamera: { hoehe: 23.5, abstand: 97, blick: 11.6, schwenk: .66, mitQuer: .07, vor: 2.5, // gemessen in einem ganzen Spiel, REFERENZ.md
+    folgen: 3, tornah: 0, wackeln: 1 },
   regeln: { halbzeit: 180, warten: 8, foul: 1, gelb: .32, abseits: 1 }
 };
 /** Gespeicherte Änderungen über die Standardwerte legen. Unbekannte Namen werden ignoriert */

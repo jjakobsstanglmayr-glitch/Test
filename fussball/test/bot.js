@@ -2,7 +2,7 @@
 // node test/bot.js [Spiele je Stufe]
 const { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
 function spiel(k, sch) {
-  const { elfSim } = require('../src/elf_kern.js'), { elfKnoepfe } = require('../src/elf_eingabe.js'), { team, zufall } = require('./sim.js'), r = zufall(k), st = .4 + (52 + 40 * sch - 50) * .0118, S = elfSim({ teams: [team(.62, .62, r), team(st, Math.min(1, .2 + .95 * sch), r)], mensch: 1, saat: k + 9, halbzeit: 120, anstoss: k % 2 });
+  const { elfSim } = require('../src/elf_kern.js'), { elfKnoepfe } = require('../src/elf_eingabe.js'), { team, zufall } = require('./sim.js'), r = zufall(k), st = .4 + (52 + 40 * sch - 50) * .0118, S = elfSim({ teams: [team(.62, .62, r), team(st, Math.min(1, .1 + .75 * sch), r)], mensch: 1, saat: k + 9, halbzeit: 120, anstoss: k % 2 });
   const an = () => S.ruhe ? !S.ruhe.t : S.b.o ? !S.b.o.t : S.besitz === 0 || !!S.b.ziel && !S.b.ziel.t, K = elfKnoepfe(S.T, f => S.befehl(f), (n, a) => { if (n === 'sprint') S.sprint = a; else S.pressen = a }, an); let i = 0, zu = 0, plan = [], druck = 0; const nah = p => Math.min(...S.M(1).map(q => Math.hypot(q.x - p.x, q.z - p.z)));
   const tippe = (k_, d) => { plan.push([S.zeit, () => K.runter(k_, S.zeit)], [S.zeit + d, () => K.hoch(k_, S.zeit)]); zu = S.zeit + d + .18 };
   for (; i < 90000 && !S.ende; i++) { plan = plan.filter(([t, f]) => t > S.zeit || (f(), false)); K.takt(S.zeit); const p = S.aktiv, b = S.b, ich = b.o === p; if (i % 11 === 0) { // etwa 180 ms Sehen und Entscheiden
