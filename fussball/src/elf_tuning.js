@@ -63,7 +63,7 @@ const ELF_STANDARD = {
     puffer: .2, pufferAnnahme: .75,     // Befehl vor der Ballannahme; länger, wenn der Ball schon zu dir unterwegs ist
     totzone: .14, voll: .42, stickWeg: 46, wischWeg: 24, halten: .24, doppelt: .3, passLaden: .55
   },
-  kamera: { hoehe: 17.6, abstand: 59.5, blick: 15.4, schwenk: .28, vor: 5.5, folgen: 3, tornah: .06, wackeln: 1 },
+  kamera: { hoehe: 17, abstand: 52, blick: 19.3, schwenk: .2, vor: 5.5, folgen: 3, tornah: 0, wackeln: 1 },
   regeln: { halbzeit: 180, warten: 8, foul: 1, gelb: .32, abseits: 1 }
 };
 /** Gespeicherte Änderungen über die Standardwerte legen. Unbekannte Namen werden ignoriert */

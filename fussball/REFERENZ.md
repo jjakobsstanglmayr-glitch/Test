@@ -26,6 +26,8 @@ Quellen: zwei offizielle Screenshots aus dem Play Store und ein öffentliches St
 | Schwenk vor dem Tor | 1° | 12° | 17° | rund 12° |
 | Spielergröße im Bild | 14,4 % | 9,4 % | 8,8 % | rund 11 % |
 
+Nachtrag: drei Standbilder aus dem VS-Angriff-Video `517MPAz6Nds` (FC Mobile 24), vom Nutzer genannt. Alle drei stimmen überein: Kamera 53 bis 55 m seitlich, 16,9 bis 17,2 m hoch, 7 bis 8 m zur Mitte versetzt, Neigung 18 bis 19°, Bildwinkel 19,1 bis 19,9°, 39 m Feldbreite, Spieler 9,3 %. Unsere Kamera steht seitdem auf 52 m, 17 m hoch, Bildwinkel 19,3°. Die Spalte „Unser Spiel“ oben zeigt den Stand davor.
+
 Abgelesen: Minikarte unten Mitte, durchsichtig, eigene Spieler Kreise, Gegner Dreiecke; Name und Ausdauer unter den Füßen, Dreieck über dem Kopf; Wechsel und Menü oben rechts; Sprint als größter Knopf unten rechts, Pass links daneben, Steilpass und Schuss darüber. Grafiken sind selbst gezeichnet, nichts wurde übernommen.
 
 ### Aufstellung der KI, gemessen an 20 Minikarten von FC Mobile (28.12.2026)
