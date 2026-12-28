@@ -35,14 +35,14 @@ Die Seiten von ea.com sind in dieser Umgebung gesperrt. Gelesen wurden nur die A
 | Wert | Ergebnis |
 |---|---|
 | Reaktion auf den Stick | nächster Takt (16,7 ms) |
-| 95 % Sprinttempo | 0,67 s |
-| Sprintspitze (Tempo 50 / 95) | 8,6 / 9,5 m/s |
-| Bremsweg aus dem Sprint | 1,7 bis 2,1 m |
-| 90°-Wende Trab / Sprint | 0,25 / 0,37 s |
-| 180°-Wende im Sprint | 0,52 s |
-| Ballkontakte im Sprint | alle 0,57 s, Ball bis 1,2 m vor dem Spieler |
-| Befehl bis Ballkontakt: Pass / Schuss / Power | 83 / 133 / 533 ms |
-| Flachpass / Schuss 50 % / Power | 63 / 87 / 121 km/h |
+| 95 % Sprinttempo | 0,76 s |
+| Sprintspitze (Tempo 50 / 95) | 6,7 / 7,3 m/s (vorher 8,6 / 9,5, nach Rückmeldung gesenkt) |
+| Bremsweg aus dem Sprint | 1,4 bis 1,7 m |
+| 90°-Wende Trab / Sprint | 0,28 / 0,45 s |
+| 180°-Wende im Sprint | 0,62 s |
+| Ballkontakte im Sprint | alle 0,63 s, Ball bis 1,1 m vor dem Spieler |
+| Befehl bis Ballkontakt: Pass / Schuss / Power | 83 / 133 / 433 ms |
+| Flachpass / Schuss 50 % / Power | 51 / 81 / 118 km/h |
 | Kamera | 17,5 m hoch, 30 m Abstand, Bildwinkel 27° |
 
 Knopflage (Stick links, vier Knöpfe im Bogen rechts unten, Sprint ganz außen) ist aus dem Gedächtnis nachempfunden, nicht belegt.
