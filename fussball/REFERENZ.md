@@ -14,7 +14,21 @@ Quelle: ein GIF mit einer FIFA-Spielszene am Strafraum (gifdb.com, Kennung `eknf
 | Spielergröße im Bild | 10,5 % | 12,7 % | 13 % |
 | Lauftempo ohne Ball, vier Spieler | meist 2 bis 4 m/s, Spitze 5,8 | meist 5,5 | meist 2,5 bis 4,5 |
 
-Von FC Mobile selbst gibt es weiterhin keine Messung, YouTube und ea.com sind hier gesperrt, der Ordner `referenz/` fehlt.
+### FC Mobile selbst (28.12.2026)
+Quellen: zwei offizielle Screenshots aus dem Play Store und ein öffentliches Standbild eines H2H-Videos (YouTube `_mr1cqkKve8`). Kamera aus 8 bis 10 Linienpunkten berechnet, Restfehler 1,3 bis 2,2 Bildpunkte bei 1484 Breite.
+
+| Wert | Bild 1 | Bild 2 | H2H-Video | Unser Spiel |
+|---|---|---|---|---|
+| Entfernung | 44 m | 53 m | 89 m | 62 m |
+| Höhe | 10,5 m | 16,9 m | 22,5 m | 17,6 m |
+| Neigung | 14° | 18° | 15° | 16,5° |
+| Bildwinkel | 15,6° | 19,3° | 12,7° | 15,4° |
+| Schwenk vor dem Tor | 1° | 12° | 17° | rund 12° |
+| Spielergröße im Bild | 14,4 % | 9,4 % | 8,8 % | rund 11 % |
+
+Abgelesen: Minikarte unten Mitte, durchsichtig, eigene Spieler Kreise, Gegner Dreiecke; Name und Ausdauer unter den Füßen, Dreieck über dem Kopf; Wechsel und Menü oben rechts; Sprint als größter Knopf unten rechts, Pass links daneben, Steilpass und Schuss darüber. Grafiken sind selbst gezeichnet, nichts wurde übernommen.
+
+Nicht messbar: Tempo und Bewegungen, dafür wären Videos nötig. Die Videoseite lehnte weitere Abrufe ab.
 
 Diese Aufnahmen würden fehlen (Bildschirmaufnahme quer, 60 Bilder/s, Berührungen sichtbar geschaltet):
 1. Ein Spieler aus dem Stand in den Vollsprint und wieder anhalten, entlang einer Mähstreifenkante oder Strafraumlinie. Dreimal.
