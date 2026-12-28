@@ -54,7 +54,8 @@ const ELF_STANDARD = {
     reaktion: .46, reaktionPlus: .33, passReaktion: 1,   // Verzögerung, mit der Verteidiger den Ballführenden sehen
     denken: .62, denkenPlus: .27,       // Pause zwischen zwei Entscheidungen am Ball
     rauschen: .5, rauschenPlus: .4,     // Zufall in den Entscheidungen
-    pressen: 1.6, sichern: 5.2, ketteTiefe: .58, breite: 1, laeufe: 1, laufPause: 6, kurz: 3, kurzDu: 5, laeufeDu: 2, laufPauseDu: 1.5, schussLust: 1.65
+    pressen: 1.6, pressLinie: 52, pressLiniePlus: 10, pressTiefe: 16, pressPause: 48, gegenpress: 1.8, abstandWeit: 9, // ab wo, wie oft und wie nah angegriffen wird
+    sichern: 5.2, ketteTiefe: .58, breite: 1, laeufe: 1, laufPause: 6, kurz: 3, kurzDu: 5, laeufeDu: 2, laufPauseDu: 1.5, schussLust: 1.65
   },
   eingabe: {
     puffer: .2, pufferAnnahme: .75,     // Befehl vor der Ballannahme; länger, wenn der Ball schon zu dir unterwegs ist

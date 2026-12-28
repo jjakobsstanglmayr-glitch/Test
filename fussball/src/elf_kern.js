@@ -91,7 +91,7 @@ function elfSim(c) {
     if (alt && alt.t !== p.t) { S.stat[p.t].zwei++; p.bilanz.zwei++ }
     if (!alt && b.pass) { const q = b.pass; if (q.von.t === p.t && q.von !== p) { S.stat[p.t].an++; q.von.bilanz.an++; if (!q.von.t && (q.mensch || q.von.du)) S.du.pa++ } else if (q.von.t !== p.t) S.stat[p.t].fang++ }
     b.pass = null; S.schuss = null; S.besitz = p.t; b.o = p; b.ziel = null; p.tb = 0; p.am = false; p.lage = undefined; p.seitK = 9; p.frisch = .16; p.plan = null; p.denk = Math.min(p.denk, .22) + .1 * zuf(); p.halt = 0; p.vorlage = 0; merke(p);
-    if (war !== p.t) { for (const q of L) q.lauf = null; abs = null }
+    if (war !== p.t) { for (const q of L) q.lauf = null; abs = null; Object.assign(pr[war], { verlust: S.zeit, vx: p.x, vz: p.z }); konter[p.t] = S.zeit }
     if (vorteil && vorteil.t !== p.t) return vorteilAus();
     if (!p.t) { S.aktiv = p } else if (war !== p.t || alt) autoWechsel(true);
   }
@@ -415,7 +415,7 @@ function elfSim(c) {
   /** Platz in der Formation, verschoben mit dem Ball */
   function platz(p) {
     const t = p.t, bu = t ? b.z : 105 - b.z, hat = S.besitz === t, [u0, x0] = ELF_AUFSTELLUNG[p.i], x_ = (t ? -1 : 1) * x0; if (!p.i) return [0, zu(t, 4)]; const f = T.ki.ketteTiefe, druck = S.uhr / hzDauer() > .8 && S.hz === 2 ? elfKl(S.tore[1 - t] - S.tore[t], -1, 1) * 5 : 0;
-    let u = u0 + (bu - 52) * (p.g === 1 ? f : p.g === 2 ? f + .06 : f - .06) + (hat ? p.g === 1 ? 7 : 9 : -5) + druck, x = hat ? x_ * T.ki.breite + b.x * .14 : x_ * .7 + b.x * .4;
+    let u = u0 + (bu - 52) * (p.g === 1 ? f : p.g === 2 ? f + .06 : f - .06) + (hat ? p.g === 1 ? 7 : 9 : -5) + druck, x = hat ? x_ * T.ki.breite + b.x * .14 : x_ * .66 + b.x * .4; if (!hat) u -= (1 - pr[t].stufe) * (p.g === 3 ? 7 : p.g === 2 ? 3 : 0);
     if (hat) { if (bu > 70 && p.g === 3) { u = Math.max(u, p.i === 9 ? 95 : 91); x = p.i === 9 ? -Math.sign(b.x || 1) * 2 : Math.sign(x_) === Math.sign(b.x) && Math.abs(b.x) > 9 ? x_ * .78 : x_ * .36 } if (bu > 70 && p.g === 2 && p.i !== 5) { u = Math.max(u, 82); x = x_ * .75 + b.x * .1 } if (p.g === 1 && (p.i === 2 || p.i === 3)) u = Math.min(u, 60); u = Math.min(elfKl(u, 9, 99), abseitsLinie(t) - .7) } else u = elfKl(u, p.g === 1 ? 8 : 15, 84);
     return [elfKl(x, -32, 32), zu(t, u)];
   }
@@ -461,23 +461,39 @@ function elfSim(c) {
     // Zustechen, wenn der Ball freiliegt. Schwächere stechen oft zur falschen Zeit
     p.stich = (p.stich ?? .6) - dt; const frei = Math.hypot(b.x - O.x, b.z - O.z); if (!dran && p.stich < 0 && db < T.zweikampf.stehReich + .25 && O.i && O.frisch <= 0) { const box = strafraum(O.t, p.x, p.z), gut = frei > .57 ? .34 + .5 * q : .06 + .16 * (1 - q); p.stich = .22 + .5 * (1 - q) * zuf() + (box ? .2 : 0); if (zuf() < gut * (hart ? 1.25 : 1) * (davor > -.3 ? 1 : .35)) { p.stich = 1.7 + zuf() * 1.1 - .9 * q; return void starteTackle(p, 'steh') } }
     if (davor < -.4 || d > 5.5) { const f = elfKl(d / v * .8, .1, 1.1); return geh(p, ax + A.vx * f + ex * 1.4, az + A.vz * f + ez * 1.4, eil(p, 1), dt) }
-    const w = hart ? .75 : T.ki.pressen + (1 - q) * .5, vv = Math.hypot(A.vx, A.vz); lenke(p, ax + A.vx * .22 + ex * w - p.x, az + A.vz * .22 + ez * w - p.z, Math.min(eil(p, 1), Math.hypot(ax + A.vx * .22 + ex * w - p.x, az + A.vz * .22 + ez * w - p.z) * 4 + vv * .8), dt);
+    const eng_ = U(O) > 78 ? .5 * q : 0, w = hart ? .75 : T.ki.pressen + (1 - q) * .5 - eng_, vv = Math.hypot(A.vx, A.vz); lenke(p, ax + A.vx * .22 + ex * w - p.x, az + A.vz * .22 + ez * w - p.z, Math.min(eil(p, 1), Math.hypot(ax + A.vx * .22 + ex * w - p.x, az + A.vz * .22 + ez * w - p.z) * 4 + vv * .8), dt);
   }
+  /** Wie hart presst Mannschaft t gerade? 0 = nur Raum zustellen, 1 = voll drauf.
+   *  Hinten darf der Gegner spielen. Angegriffen wird ab der Pressinglinie, kurz nach Ballverlust, in kurzen Pressingphasen und bei Rückstand am Ende */
+  const pr = [0, 1].map(() => ({ stufe: 0, bis: -9, naechste: 12 + zuf() * 14, verlust: -9, vx: 0, vz: 0 }));
+  function druckStufe(t, O) {
+    const k = T.ki, P = pr[t], u = U(O), linie = k.pressLinie - k.pressLiniePlus * Q[t]; let d = elfKl((u - linie) / k.pressTiefe, 0, 1);
+    if (S.zeit - P.verlust < k.gegenpress && u > 34 && Math.hypot(O.x - P.vx, O.z - P.vz) < 10) d = Math.max(d, .5 + .4 * Q[t]);
+    if (S.zeit > P.naechste) { P.bis = S.zeit + 3.5 + zuf() * 2.5; P.naechste = P.bis + k.pressPause * (1.35 - .6 * Q[t]) * (.7 + .6 * zuf()) } if (S.zeit < P.bis && u > 22) d = Math.max(d, .5 + .35 * Q[t]);
+    if (S.hz === 2 && S.uhr / hzDauer() > .8 && S.tore[t] < S.tore[1 - t]) d = Math.max(d, .75);
+    // Auslöser: Der Ballführende steht mit dem Rücken zum Spiel und hat den Ball gerade erst bekommen
+    if (u > linie - 5 && O.halt < .6 && Math.cos(elfWinkel(O.ry - Math.atan2(0, vorn(O.t)))) < -.5) d = Math.max(d, .55);
+    return c.mensch && !t && S.pressen ? 1 : d;
+  }
+  S.druck = t => pr[t].stufe;
   function verteidige(p, dt, O, rang) {
-    const g = { x: 0, z: gz(1 - p.t) }, q = Q[p.t], menschD = c.mensch && !p.t; if (rang === 0 && !(menschD && S.pressen === false && dist(p, O) > 9 && U(O) < 60)) return stellen(p, dt, O, menschD ? S.pressen : false);
-    if (rang <= 1) { const l = dist(O, g) || 1, w = T.ki.sichern - 1.4 * q; return halte(p, O.x + O.vx * .3 + (g.x - O.x) / l * w - Math.sign(O.x || 1) * 1.6, O.z + O.vz * .3 + (g.z - O.z) / l * w, dist(p, O) > 9 ? 1 : .85, dt, 1.2) }
-    let [x, z] = platz(p), k = .8; const r = deckt[p.t].get(p); if (r) { const X = r.x + r.vx * (.15 + .25 * q), Z = r.z + r.vz * (.15 + .25 * q), gl = Math.hypot(g.x - X, g.z - Z) || 1, bl = Math.hypot(b.x - X, b.z - Z) || 1, w = 1.2 + (1 - q) * 1.5, n = elfKl((U(r) - 38) / 34, .4, 1); x = elfMix(x, X + (g.x - X) / gl * w + (b.x - X) / bl * .9 * q, n); z = elfMix(z, Z + (g.z - Z) / gl * w + (b.z - Z) / bl * .9 * q, n); k = Math.hypot(r.vx, r.vz) > 6 || Math.hypot(p.x - x, p.z - z) > 4 ? 1 : .85 }
-    if (Math.hypot(p.x - x, p.z - z) > 9) k = 1; halte(p, x, z, k, dt, r ? 1.3 : 2.8);
+    const g = { x: 0, z: gz(1 - p.t) }, q = Q[p.t], menschD = c.mensch && !p.t, D = pr[p.t].stufe, l = dist(O, g) || 1, ex = (g.x - O.x) / l, ez = (g.z - O.z) / l;
+    if (rang === 0 && (D > .72 || dist(p, O) < 2.6 && D > .35)) return stellen(p, dt, O, menschD ? S.pressen : false);
+    if (rang === 0) { /* Zustellen: zwischen Ball und Tor bleiben, Abstand halten, mitschieben, nicht hinterherrennen */ const w = elfMix(T.ki.abstandWeit, 2.6, elfKl(D / .72, 0, 1)), [px, pz] = platz(p), nX = O.x * .8 + ex * w + px * .06, nZ = O.z + ez * w, uN = 105 - U({ t: p.t, z: nZ }); void uN; const vor = U({ t: p.t, z: nZ }), grenze = U({ t: p.t, z: pz }) + elfMix(5, 24, D), z = zu(p.t, Math.min(vor, grenze)); return halte(p, nX, z, D > .55 && Math.hypot(nX - p.x, z - p.z) > 6 ? 1 : .8, dt, elfMix(2.6, 1, D)) }
+    if (rang === 1 && D > .5) { const w = T.ki.sichern - 1.4 * q; return halte(p, O.x + O.vx * .3 + ex * w - Math.sign(O.x || 1) * 1.6, O.z + O.vz * .3 + ez * w, dist(p, O) > 9 ? 1 : .85, dt, 1.2) }
+    let [x, z] = platz(p), k = .75; const r = deckt[p.t].get(p); if (r) { const X = r.x + r.vx * (.15 + .25 * q), Z = r.z + r.vz * (.15 + .25 * q), gl = Math.hypot(g.x - X, g.z - Z) || 1, bl = Math.hypot(b.x - X, b.z - Z) || 1, w = 1.2 + (1 - q) * 1.5 + (1 - D) * 1.6, tief = r.lauf?.tief || U(r) > 72, n = elfKl((U(r) - 38) / 34, .3, 1) * (tief ? 1 : .4 + .6 * D); x = elfMix(x, X + (g.x - X) / gl * w + (b.x - X) / bl * .9 * q, n); z = elfMix(z, Z + (g.z - Z) / gl * w + (b.z - Z) / bl * .9 * q, n); k = tief && Math.hypot(r.vx, r.vz) > 5 || Math.hypot(p.x - x, p.z - z) > 5 && D > .4 ? 1 : .8 }
+    if (Math.hypot(p.x - x, p.z - z) > (D > .4 ? 12 : 20)) k = 1; halte(p, x, z, k, dt, r ? elfMix(2.2, 1.3, D) : 2.8);
   }
 
   // ---------- Entscheidungen am Ball ----------
   /** Geschätzte Torchance aus Entfernung, Winkel, Gegnern in der Schussbahn und Torwart */
   function chance(x, z, t) { const dz = Math.abs(gz(t) - z), d = Math.hypot(x, dz), w = Math.atan2(TB * 2 * dz, x * x + dz * dz - TB * TB), k = torw(1 - t); let bl = 0; for (const r of M[1 - t]) { if (!r.i) continue; const s = ((r.x - x) * -x + (r.z - z) * (gz(t) - z)) / d; if (s > .3 && s < d) { const e = Math.abs((r.x - x) * (gz(t) - z) / d - (r.z - z) * -x / d); if (e < .9) bl += .32; else if (e < 1.8) bl += .1 } } const raus_ = dist(k, { x: 0, z: gz(t) }) > 9 ? 1.5 : 1; return elfKl(Math.exp(-d * .115) * 1.25 * Math.min(1, (w < 0 ? 3 : w) * 1.5) * Math.max(.12, 1 - bl) * raus_, 0, .9) }
   S.chance = chance;
+  const konter = [-9, -9];
   function denken(p, dt) {
     const t = p.t, q = Q[t], u = U(p), [dn, r] = nah(p, gegner(p)), v = vorn(t); p.denk -= dt; if (r && dn < 2.4 && p.halt > .3 && (r.x - p.x) * p.vx + (r.z - p.z) * p.vz > 0) p.denk = Math.min(p.denk, .3 - .2 * q); if (p.akt) return zumBall(p, dt);
     if (p.denk <= 0) {
-      p.denk = Math.max(.12, T.ki.denken - T.ki.denkenPlus * q + zuf() * .2); const rausch = (T.ki.rauschen - T.ki.rauschenPlus * q), c0 = chance(p.x, p.z, t), li = abseitsLinie(t), O = []; const N = () => gauss() * rausch * .22;
+      p.denk = Math.max(.12, T.ki.denken - T.ki.denkenPlus * q + zuf() * .2) + (dn > 5 && u < 58 && S.zeit - konter[t] > 5 ? .55 + zuf() * .5 : 0); const rausch = (T.ki.rauschen - T.ki.rauschenPlus * q), c0 = chance(p.x, p.z, t), li = abseitsLinie(t), O = []; const N = () => gauss() * rausch * .22;
       if (u > 68) O.push([c0 * 2.5 * T.ki.schussLust + (u > 97 && Math.abs(p.x) < 9 ? .3 : 0) - (c0 < .055 ? .4 : 0) + (dn < 1.5 ? .04 : 0) + N(), 'schuss']);
       for (const m of M[t]) { if (m === p || !m.i && u > 30 || m.stun > .3) continue; const d = dist(p, m); if (d < 4 || d > 42) continue; const mu = U(m), z = rollen(d, T.pass.ankunft)[1], f = luecke(b.x, b.z, m.x + m.vx * z * .6, m.z + m.vz * z * .6, z, 1 - t), sicher = elfKl(.55 + f * .32, 0, 1), frei = Math.min(6, nah(m, gegner(m))[0]) / 6, gewinn = elfKl((mu - u) / 34, -.6, .8), ca = chance(m.x, m.z, t); if (imAbseits(m, li)) continue;
         O.push([sicher * .9 + frei * .24 + gewinn * .34 + ca * 1.5 - .8 - d * .0035 - (u < 30 ? (1 - sicher) * .5 : 0) - (m === b.l2 ? .06 : 0) + (dn < 3 ? .32 * (1 - dn / 4) : 0) * sicher + N(), 'flach', m, sicher]);
@@ -492,7 +508,7 @@ function elfSim(c) {
       if (was === 'weg') { const m2 = M[t].filter(m => m.g === 3).sort((a, c_) => nah(c_, gegner(c_))[0] - nah(a, gegner(a))[0])[0]; return void befehlAus(p, { art: 'pass', sorte: 'hoch', fest: m2, rx: s, rz: k }) } if (was !== 'lauf') return void befehlAus(p, { art: 'pass', sorte: was === 'flach' && zuf() < .15 * q && u > 55 ? 'doppel' : was, fest: m, rx: (m.x - p.x) / (dist(p, m) || 1), rz: (m.z - p.z) / (dist(p, m) || 1), kraft: .4 });
       if (r && dn < 1.9 && zuf() < (.1 + .32 * q) * p.w.drib && r.i) trick(p, zuf() < .6 ? 'uebersteiger' : zuf() < .7 ? 'roulette' : 'lupfer');
     }
-    const P = p.plan?.r || [0, v], raum = p.plan?.raum ?? 1, sprint = raum > .8 && dn > 2.6 && u < 96 ? 1 : 0, vv = (sprint ? eil(p, 1) : vTrab(p)) * T.dribbling_; fuehren(p, dt, P[0], P[1], vv, sprint);
+    const P = p.plan?.r || [0, v], raum = p.plan?.raum ?? 1, ruhig = u < 58 && dn > 5 && S.zeit - konter[t] > 5, sprint = raum > .8 && dn > 2.6 && u < 96 && !ruhig ? 1 : 0, vv = (sprint ? eil(p, 1) : vTrab(p) * (ruhig ? .72 : 1)) * T.dribbling_; fuehren(p, dt, P[0], P[1], vv, sprint);
   }
   T.dribbling_ = T.spieler.ballTempo;
   /** Während des Ausholens: zum Ball, damit der Fuß ihn auch erreicht. Der Körper bleibt in Bewegung */
@@ -556,12 +572,12 @@ function elfSim(c) {
     S.uhr += dt; const H = hzDauer(); if (S.uhr >= H && !S.nach) { S.nach = (1 + Math.min(3, Math.floor(S.unter / 9))) * H / 45; melde('nachspiel', { min: Math.max(1, Math.round(S.nach / H * 45)) }) } if (S.nach && S.uhr >= H + S.nach) { const O = b.o, heiss = S.schuss || O && U(O) > 76 || !O && b.z && (b.z < 22 || b.z > 83) && Math.hypot(b.vx, b.vz) > 4; if (!heiss || S.uhr > H + S.nach + 9) return abpfiff() }
     if (vorteil && S.zeit > vorteil.bis) vorteil = null; if (b.pass) b.passT = { ...b.pass, z: b.passT?.von === b.pass.von && b.passT.zu === b.pass.zu ? b.passT.z : S.zeit };
     const O = b.o; S.stat[S.besitz].besitz += dt; if (O) { spur.push({ x: O.x, z: O.z, vx: elfMix(O.vx, O.wx || 0, .6), vz: elfMix(O.vz, O.wz || 0, .6), bx: b.x, bz: b.z }) } else spur.push({ x: b.x, z: b.z, vx: b.vx, vz: b.vz, bx: b.x, bz: b.z }); if (spur.length > 45) spur.shift(); if (!O && S.zeit - bahnT > .3) planen();
-    if ((regieT -= dt) <= 0) { regieT = .25; if (O) { regie(); kurzKommen(O); zuordnen(1 - O.t) } else { zuordnen(0); zuordnen(1) } kiWechsel(); if (O?.t && c.mensch) autoWechsel(dist(S.aktiv, O) > 15) }
+    if ((regieT -= dt) <= 0) { regieT = .25; if (O) { regie(); kurzKommen(O); zuordnen(1 - O.t); pr[1 - O.t].stufe = druckStufe(1 - O.t, O) } else { zuordnen(0); zuordnen(1) } kiWechsel(); if (O?.t && c.mensch) autoWechsel(dist(S.aktiv, O) > 15) }
     for (const p of L) { p.stun = Math.max(0, p.stun - dt); p.cd = Math.max(0, p.cd - dt); p.frisch = Math.max(0, p.frisch - dt); p.trick = Math.max(0, p.trick - dt); if (b.o !== p) { p.sohle = false; if (p.trick > 0 && p.trickArt !== 'lupfer') p.trick = 0 } if (p.lauf && S.zeit > p.lauf.bis) p.lauf = null; if (p.stun <= 0) p.taumelt = 0 }
     puffer();
     // Wer geht zum freien Ball? Je Mannschaft der Schnellste, dazu der angespielte Mitspieler
     let J = null, rang = null; if (!b.o) { J = [0, 1].map(t => { let e = [99, null, null]; const spaet = b.pass && b.pass.von.t !== t && b.seit < (T.ki.reaktion - T.ki.reaktionPlus * Q[t]) * T.ki.passReaktion; if (spaet) return e; for (const p of M[t]) { if (p.stun > .2 || !p.i && Math.hypot(b.x, b.z - gz(1 - t)) > 20) continue; const T_ = treff(p); let z = T_[0] - (b.ziel === p ? 1.1 : 0); if (z < e[0]) e = [z, p, T_] } return e }); if (c.mensch && S.besitz !== 0 | b.ziel == null && J[0][1] && J[0][1] !== S.aktiv && S.zeit - (S.wechselT ?? -9) > .5 && J[0][1].i) { const a = S.aktiv && M[0].includes(S.aktiv) ? treff(S.aktiv)[0] : 99; if (a > J[0][0] + .35) { S.aktiv = J[0][1]; S.wechselT = S.zeit } } }
-    else { rang = new Map(); const E = M[1 - O.t].filter(p => p.i && p.stun <= 0 && !(mensch(p) && (S.stick || S.sprint))).map(p => [dist(p, O) + (105 - U(p) < U(O) - 1 ? 3 : 0), p]).sort((a, c_) => a[0] - c_[0]); E.slice(0, 2).forEach((e, k) => rang.set(e[1], k)); if (!O.t === false && c.mensch && S.aktiv && !S.pressen && rang.get(E[0]?.[1]) === 0 && dist(S.aktiv, O) < 7 && S.stick) { rang.set(E[0][1], 1); if (E[1]) rang.delete(E[1][1]) } }
+    else { rang = new Map(); const E = M[1 - O.t].filter(p => p.i && p.stun <= 0 && !(mensch(p) && (S.stick || S.sprint))).map(p => [dist(p, O) + (105 - U(p) < U(O) - 1 ? 8 : 0) + (p.g === 1 && U(O) < 60 ? 9 : 0) - (p.r0 ? 1.5 : 0), p]).sort((a, c_) => a[0] - c_[0]); for (const e of E) e[1].r0 = false; if (E[0]) E[0][1].r0 = true; E.slice(0, 2).forEach((e, k) => rang.set(e[1], k)); if (!O.t === false && c.mensch && S.aktiv && !S.pressen && rang.get(E[0]?.[1]) === 0 && dist(S.aktiv, O) < 7 && S.stick) { rang.set(E[0][1], 1); if (E[1]) rang.delete(E[1][1]) } }
     for (const p of L.slice()) {
       if (S.ruhe || S.jubel > 0) break; aktion(p, dt); if (S.ruhe || S.jubel > 0) break; const a = p.akt;
       if (a && ['steh', 'hart', 'graetsch'].includes(a.art)) continue; if (p.stun > 0 && mensch(p) && p.i && !p.liegt && !p.faellt) { p.stun = Math.max(0, Math.min(p.stun, .34) - dt * .4); if (S.stick) lenke(p, S.stick.x, S.stick.z, vTrab(p) * .72, dt); continue }
