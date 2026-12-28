@@ -35,8 +35,8 @@ const ELF_STANDARD = {
     streuung: .062, druck: .5, hilfe: 1                 // hilfe 0 bis 1: 0 spielt genau in Stickrichtung
   },
   schuss: {
-    tempo: 16, tempoPlus: 10.5, ausholen: .12, ladezeit: .8,
-    schlenzerTempo: .86, schlenzerDrall: .95, heberTempo: .62,
+    tempo: 18, tempoPlus: 10.5, ausholen: .12, ladezeit: .8,
+    schlenzerTempo: .9, schlenzerDrall: 1.15, heberTempo: .62,
     powerAusholen: .42, powerTempo: 34,
     streuung: .1, ueberladen: 1.7, druck: .45, schwach: 1.4, balance: .5
   },
@@ -47,8 +47,8 @@ const ELF_STANDARD = {
     gerangel: .38, wertGewicht: .55, taumeln: .42, trickErfolg: .72
   },
   torwart: {
-    reaktion: .3, reaktionPlus: .15, sprungTempo: 4.4, sprungPlus: 1.2, sprungBeschl: 15,
-    arm: .98, koerper: .4, fangen: 19, patzer: .035, raus: 13, lesen: .55
+    reaktion: .42, reaktionPlus: .15, schritt: 2.4, kurve: .35, sprungTempo: 3.5, sprungPlus: 1.0, sprungBeschl: 12,
+    arm: .92, koerper: .4, fangen: 19, patzer: .035, raus: 13, lesen: .55
   },
   ki: {
     reaktion: .46, reaktionPlus: .33, passReaktion: 1,   // Verzögerung, mit der Verteidiger den Ballführenden sehen

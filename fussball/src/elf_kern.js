@@ -183,11 +183,12 @@ function elfSim(c) {
     const G = T.schuss, t = p.t, z = gz(t), dz = z - b.z, k = torw(1 - t), typ = S.ruhe?.typ, elf = typ === 'elfer', kr = o.kraft ?? .5, m = mensch(p) || o.mensch, d0 = Math.hypot(b.x, dz), direkt = b.o !== p && !typ;
     let zx = o.zx, zy = o.zy;
     if (zx == null) { const r = o.rx != null && Math.hypot(o.rx, o.rz) > .2; if (r && o.rz * vorn(t) > -.35) { const gx = Math.atan2(-b.x, Math.abs(dz)), w = elfWinkel(Math.atan2(o.rx, o.rz * vorn(t)) - gx); zx = Math.abs(w) < .16 ? 0 : Math.sign(w) * elfMix(1.5, 3.05, elfKl((Math.abs(w) - .16) / .5, 0, 1)); if (!zx) zx = k.x > b.x * .1 ? -2.7 : 2.7 } else zx = k.x - b.x * .08 > 0 ? -2.75 : 2.75 }
+    if (m && Math.abs(zx) > 1.1 && art !== 'heber') zx = Math.sign(zx) * elfMix(Math.abs(zx), 3.18, .7);
     if (zy == null) zy = art === 'heber' ? 1.5 : art === 'kopf' ? .5 + zuf() * .9 : .25 + kr * 1.75 + (kr > .82 ? (kr - .82) * 5 : 0);
     const wert = typ === 'elfer' ? p.w.elfer ?? p.w.schuss : typ === 'frei' ? p.w.frei ?? p.w.schuss : art === 'kopf' ? p.w.kopf ?? p.w.phys : d0 > 21 ? p.w.weit ?? p.w.schuss : p.w.schuss, druck = nah(p, gegner(p))[0], sp = Math.hypot(p.vx, p.vz), a = Math.abs(elfWinkel(Math.atan2(zx - b.x, dz) - (sp > 1 ? Math.atan2(p.vx, p.vz) : p.ry)));
     const seite = Math.sign((b.x - p.x) * Math.cos(p.ry) - (b.z - p.z) * Math.sin(p.ry)) || 1, schwach = !typ && art !== 'kopf' && seite === (p.w.links ? -1 : 1) && !(p.w.beid) ? 1 : 0;
     let v = o.v ?? (art === 'power' ? G.powerTempo - 3 + 4 * wert : art === 'kopf' ? 13 + 4 * wert : (G.tempo + G.tempoPlus * Math.min(1, kr + .12) * (.75 + .4 * wert)) * (art === 'schlenzer' ? G.schlenzerTempo : 1)); if (elf) v = elfKl(v, 20, 27); if (schwach) v *= .92;
-    let sd = G.streuung * (1.32 - wert) * (1 + G.ueberladen * (o.fein ? .35 : 1) * Math.max(0, kr - .55)) * (druck < 1.4 && !typ ? 1 + G.druck : 1) * (schwach ? G.schwach : 1) * (1 + G.balance * elfKl((a - .7) / 1.2, 0, 1)) * (sp > 7 ? 1.18 : 1) * (direkt ? 1.3 : 1) * (art === 'schlenzer' ? .72 : art === 'power' ? .82 : art === 'kopf' ? 1.5 : 1) * (1 + .25 * (1 - p.aus)) * (m ? .92 : 1.3 - .5 * Q[t]);
+    let sd = G.streuung * (1.32 - wert) * (1 + G.ueberladen * (o.fein ? .35 : 1) * Math.max(0, kr - .55)) * (druck < 1.4 && !typ ? 1 + G.druck : 1) * (schwach ? G.schwach : 1) * (1 + G.balance * elfKl((a - .7) / 1.2, 0, 1)) * (sp > 7 ? 1.18 : 1) * (direkt ? 1.3 : 1) * (art === 'schlenzer' ? .72 : art === 'power' ? .82 : art === 'kopf' ? 1.5 : 1) * (1 + .25 * (1 - p.aus)) * (m ? .74 : 1.42 - .5 * Q[t]);
     if (elf) sd *= .5; const D = Math.hypot(zx - b.x, dz); if (S.zuspiel === p) sd *= .9;
     const X = zx + gauss() * sd * D, Y = Math.max(.12, zy + Math.abs(gauss()) * 0 + gauss() * sd * D * .55);
     let dr = o.effet ?? 0; if (art === 'schlenzer' && !o.effet) dr = -Math.sign((zx - b.x * .15) || 1) * vorn(t) * G.schlenzerDrall * -1; const tt = D / (v * .9);
@@ -297,9 +298,9 @@ function elfSim(c) {
         if (alter < reakt) { lenke(p, 0, 0, 0, dt); return }
         // Schnittpunkt mit der Torwartebene aus der echten Flugbahn, mit einem Lesefehler je nach Können
         const q = { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, dr: b.dr, top: b.top }, zk = p.z; let n = 0; while (n < 120 && (q.z - zk) * vorn(t) > .05) { elfFlug(q, .0167, T); n++ } const tt = n * .0167;
-        if (n < 120) { p.les ??= gauss() * W.lesen * (1.15 - .6 * wert - .3 * Q[t]) * elfKl(tt * 1.4, .35, 1); let dx = q.x + p.les - p.x, y = q.y; if (Math.abs(q.x) > TB + 1.4 || y > TH + .9) { geh(p, elfKl(q.x, -3, 3), p.z, vTrab(p), dt); return }
+        if (n < 120) { p.les ??= gauss() * W.lesen * (1.15 - .6 * wert - .3 * Q[t]) * elfKl(tt * 1.4, .35, 1); const kurve = b.dr ? elfKl(-b.dr * Math.sign(b.vz) * W.kurve * tt * tt * 9, -.95, .95) * (1.2 - .5 * wert) : 0; let dx = q.x + p.les + kurve - p.x, y = q.y; if (Math.abs(q.x) > TB + 1.4 || y > TH + .9) { geh(p, elfKl(q.x, -3, 3), p.z, vTrab(p), dt); return }
           if (s.elf && p.elf) { dx = p.elf.richtig ? dx + gauss() * .3 : p.elf.w * 2.2; if (!p.elf.w) dx = 0; p.elf = null; if (!dx) return hecht(p, .01, 1, tt); return hecht(p, dx, p.elf?.richtig ? y : .8, tt) }
-          if (Math.abs(dx) < .42) { lenke(p, dx, 0, Math.min(5, Math.abs(dx) * 6), dt); return } const zeit = Math.abs(dx) - W.arm * .8 < 0 ? .18 : .2 + Math.abs(dx) / (W.sprungTempo + W.sprungPlus * wert); if (tt > zeit + .14) { lenke(p, dx, 0, 5.4, dt); return } return hecht(p, dx, y, tt) } }
+          if (Math.abs(dx) < .42) { lenke(p, dx, 0, Math.min(5, Math.abs(dx) * 6), dt); return } const zeit = Math.abs(dx) - W.arm * .8 < 0 ? .18 : .2 + Math.abs(dx) / (W.sprungTempo + W.sprungPlus * wert); if (tt > zeit + .14) { lenke(p, dx, 0, W.schritt, dt); return } return hecht(p, dx, y, tt) } }
     } else p.les = null;
     // Stellungsspiel: auf der Winkelhalbierenden, weiter draußen, wenn der Ball näher kommt
     const O = b.o, dx = b.x, dz = b.z - g, d = Math.hypot(dx, dz) || 1; let r = d < 40 ? elfKl(1.2 + (d - 8) * .13, .9, 4.6) : elfKl(4 + (d - 40) * .16, 4, 13);
@@ -529,7 +530,8 @@ function elfSim(c) {
   function wechsel(fest) { if (b.o && !b.o.t && !S.ruhe) return false; if (fest) { S.aktiv = fest; S.wechselT = S.handT = S.zeit; melde('wechsel', { p: fest }); return true } if (!wReihe || S.zeit - wReihe.t > 1.4) wReihe = { L: wechselListe(), i: -1 }; wReihe.t = S.zeit; for (let k = 0; k < wReihe.L.length; k++) { wReihe.i = (wReihe.i + 1) % wReihe.L.length; if (wReihe.L[wReihe.i] !== S.aktiv) break } S.aktiv = wReihe.L[wReihe.i] || S.aktiv; S.wechselT = S.handT = S.zeit; melde('wechsel', { p: S.aktiv }); return true }
   function autoWechsel(sofort) { if (!c.mensch || !S.autoWechsel && !sofort || S.zeit - (S.handT ?? -9) < 1.2 || !sofort && S.zeit - (S.wechselT ?? -9) < .5) return; const W = wechselListe(), n = W[0]; if (!n || n === S.aktiv) return; const a = S.aktiv && M[0].includes(S.aktiv) ? wechselWert(S.aktiv) : 99; if (S.aktiv?.akt && !sofort) return; if (a > wechselWert(n) + (sofort ? 1 : 5)) { S.aktiv = n; S.wechselT = S.zeit } }
 
-  // ---------- Auswechseln ----------
+  // ---------- Positionen tauschen und auswechseln ----------
+  S.tauschen = (p, r) => { if (!p || !r || p === r || p.t !== r.t || !p.i || !r.i) return false; [p.i, r.i] = [r.i, p.i]; [p.g, r.g] = [r.g, p.g]; for (const q of [p, r]) { q.lauf = q.kurz = null; q.rast = false; q.anT = 0 } melde('tausch', { p, r }); return true };
   S.auswechseln = (t, raus_, k) => { const p = M[t].find(q => q === raus_), n = S.bank[t][k]; if (!p || !n || S.wechselFrei[t] < 1) return false; S.wechselFrei[t]--; S.bank[t].splice(k, 1); const alt = { name: p.name, nr: p.nr }; p.name = n.name; p.nr = n.nr; p.w = n.w; p.aus = n.aus ?? 1; p.gelb = 0; p.neu = true; p.du = false; p.bilanz = { tore: 0, vor: 0, pass: 0, an: 0, schuss: 0, zwei: 0 }; melde('auswechslung', { t, p, alt }); return true };
   function kiWechsel() { for (const t of [0, 1]) { if (c.mensch && !t) continue; if (S.hz < 2 || !S.bank[t].length) continue; const m = S.minute().m; if (m < 58 + (S.wechselZ?.[t] || 0) * 9) continue; (S.wechselZ ??= [0, 0])[t]++; const p = M[t].filter(q => q.i && !q.du).sort((a, c_) => a.aus - c_.aus)[0], k = S.bank[t].findIndex(n => n.g === p?.g); if (p && k >= 0) S.auswechseln(t, p, k) } }
 
@@ -611,6 +613,7 @@ function elfSim(c) {
   /** Spielernoten 1 (stark) bis 6 */
   S.note = p => elfKl(3.6 - p.bilanz.tore * .8 - p.bilanz.vor * .5 - p.bilanz.zwei * .07 - (p.bilanz.pass ? (p.bilanz.an / p.bilanz.pass - .7) * 1.4 : 0) - (p.i ? 0 : (S.stat[p.t].parade - S.tore[1 - p.t]) * .18) - (S.tore[p.t] - S.tore[1 - p.t]) * .15, 1, 6);
   S.M = t => M[t]; S.abseitsLinie = abseitsLinie; S.kontrolle = p => mensch(p); S.vorteil = () => vorteil;
+  if (c.duPos > 0 && c.duPos < 11) { const d = M[0].find(p => p.du), r = M[0].find(p => p.i === c.duPos); if (d && r && d !== r) S.tauschen(d, r); S.ereignisse.length = 0 }
   S.aktiv = M[0].find(p => p.i === 9) || M[0][0]; setz('anstoss', c.anstoss ?? 0, 0, 52.5); aufstellen(); void team; return S;
 }
 if (typeof module !== 'undefined') { const t = require('./elf_tuning.js'); globalThis.ELF_TUNE ??= t.ELF_TUNE; module.exports = { elfSim, elfFlug, ELF_TOR, ELF_AUFSTELLUNG } }
