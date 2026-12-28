@@ -23,3 +23,6 @@ node test/bot.js 20               # Bot gegen fünf Schwierigkeitsstufen
 node test/mess.js                 # Lauf-, Dribbel- und Schusswerte
 ```
 Schwierigkeit: `sch` (0 bis 1) kommt aus `gegnerSchwer()` und steuert Reaktionszeit, Entscheidungen und Genauigkeit des Gegners. Tempo und Können der Spieler kommen allein aus ihren Werten.
+
+## Stadion und Grafik
+`src/elf_stadion.js` lädt vor `elf_bild.js`. Rasen und Linien werden je Bildpunkt gerechnet, das Publikum steht in echten Stufen, die LED-Banden blättern alle 8 Sekunden. Rasenfarben sind nach dem Video von FC Mobile eingestellt. Zeichenaufrufe je Bild: 133 statt 189.
