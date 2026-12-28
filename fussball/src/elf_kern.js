@@ -62,7 +62,7 @@ function elfSim(c) {
     const zx = dx / l, zz = dz / l, a = (s.beschl + s.beschlPlus * p.w.tempo) * (1 - .72 * Math.min(1, sp / vSprint(p)) ** 1.7);
     if (sp < 2.1) { const ex = zx * v - p.vx, ez = zz * v - p.vz, e = Math.hypot(ex, ez), m = Math.min(e, a * 1.25 * dt); if (e > 0) { p.vx += ex / e * m; p.vz += ez / e * m } return }
     const h = Math.atan2(p.vx, p.vz), w = elfWinkel(Math.atan2(zx, zz) - h), aw = Math.abs(w);
-    if (aw > s.kehrt) { const n = Math.max(0, sp - s.bremsen * 1.15 * dt); p.vx = p.vx / sp * n + zx * 2.2 * dt; p.vz = p.vz / sp * n + zz * 2.2 * dt; return }
+    if (aw > s.kehrt) { const n = Math.max(0, sp - s.bremsen * 1.75 * dt); p.vx = p.vx / sp * n + zx * 2.2 * dt; p.vz = p.vz / sp * n + zz * 2.2 * dt; return }
     const om = s.wenden * f * (.82 + .36 * p.w.drib) / Math.max(3, sp), dreh = Math.sign(w) * Math.min(aw, om * dt), vz = v * (1 - .34 * Math.min(1, aw / 1.7));
     let n = sp; if (n < vz) n = Math.min(vz, n + a * dt); else n = Math.max(vz, n - s.bremsen * .55 * dt);
     const h2 = h + dreh; p.vx = Math.sin(h2) * n; p.vz = Math.cos(h2) * n;
@@ -90,34 +90,31 @@ function elfSim(c) {
     if (b.o === p) return; const alt = b.o, war = S.besitz;
     if (alt && alt.t !== p.t) { S.stat[p.t].zwei++; p.bilanz.zwei++ }
     if (!alt && b.pass) { const q = b.pass; if (q.von.t === p.t && q.von !== p) { S.stat[p.t].an++; q.von.bilanz.an++; if (!q.von.t && (q.mensch || q.von.du)) S.du.pa++ } else if (q.von.t !== p.t) S.stat[p.t].fang++ }
-    b.pass = null; S.schuss = null; S.besitz = p.t; b.o = p; b.ziel = null; p.tb = 0; p.seitK = 9; p.frisch = .16; p.plan = null; p.denk = Math.min(p.denk, .22) + .1 * zuf(); p.halt = 0; p.vorlage = 0; merke(p);
+    b.pass = null; S.schuss = null; S.besitz = p.t; b.o = p; b.ziel = null; p.tb = 0; p.am = false; p.lage = undefined; p.seitK = 9; p.frisch = .16; p.plan = null; p.denk = Math.min(p.denk, .22) + .1 * zuf(); p.halt = 0; p.vorlage = 0; merke(p);
     if (war !== p.t) { for (const q of L) q.lauf = null; abs = null }
     if (vorteil && vorteil.t !== p.t) return vorteilAus();
     if (!p.t) { S.aktiv = p } else if (war !== p.t || alt) autoWechsel(true);
   }
   const merke = p => { if (b.l1 !== p) { b.l2 = b.l1; b.l1 = p } };
   const los = () => { b.o = null; b.seit = 0; planen() };
-  /** Den Ball mit dem Fuß so vorlegen, dass er beim nächsten Kontakt richtig liegt */
-  function kontakt(p, wx, wz, v, sprint) {
-    const D = T.dribbling, eng = p.eng, lage = eng ? D.vorEng : elfMix(D.vor, D.vorSprint, sprint), takt = eng ? D.taktEng : elfMix(D.takt, D.taktSprint, sprint), k = 1.14 - .28 * p.w.drib, sp = Math.hypot(p.vx, p.vz);
-    const still = v < .4, zeit = still ? .16 : takt, h = sp > .5 ? Math.atan2(p.vx, p.vz) : Math.atan2(wx, wz), w = elfWinkel(Math.atan2(wx, wz) - h), om = T.spieler.wenden / Math.max(3, sp) * zeit, hh = h + (Math.abs(w) > T.spieler.kehrt ? w : Math.sign(w) * Math.min(Math.abs(w), om * 1.25)), sv = still ? 0 : Math.min(v, sp + 7 * zeit);
-    const px = p.x + (p.vx + Math.sin(hh) * sv) / 2 * zeit, pz = p.z + (p.vz + Math.cos(hh) * sv) / 2 * zeit, l = (still ? .42 : lage * k * elfKl(sv / 5, .55, 1.1)), f = gauss() * .1 * (1.1 - p.w.drib) * (1 + sprint);
-    let X = px + Math.sin(hh + f) * l - b.x, Z = pz + Math.cos(hh + f) * l - b.z; const d = Math.hypot(X, Z), vv = still ? Math.min(3.5, d / zeit) : Math.min(17, d / zeit + D.bremse * zeit * .5);
-    if (d > .02) { b.vx = X / d * vv; b.vz = Z / d * vv } if (b.y > .3) b.vy = Math.min(b.vy, 0); b.dr = b.top = 0; p.tb = zeit; p.seitK = 0; p.fuss = -(p.fuss || 1); p.kw = hh; merke(p); melde('kontakt', { p, v: vv });
-  }
-  /** Der Ballführende läuft, der Ball rollt frei vor ihm her */
+  /** Ballführung: Der Ball gehört zum Fuß. Er pendelt im Takt der Schritte vor dem Spieler, zieht bei einer Wende zuerst mit
+   *  und wartet nie irgendwo. Frei wird er nur durch Gegner, Schuss, Pass oder Vorlage */
+  function kontakt(p, wx, wz) { p.dw = Math.atan2(wx, wz); p.ph = 0; p.am = true; p.seitK = 0; p.fuss = -(p.fuss || 1); merke(p); melde('kontakt', { p, v: Math.hypot(p.vx, p.vz) }) }
   function dribble(p, dt, wx, wz, v, sprint) {
-    const D = T.dribbling, dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz), reich = elfMix(D.reichweite, D.reichweiteSprint, sprint), bv = Math.hypot(b.vx, b.vz); p.tb -= dt; p.seitK += dt;
-    if (d > (p.vorlage > 0 ? D.verlorenVorlage : D.verloren)) { p.vorlage = 0; return los() }
-    if (p.vorlage > 0) { p.vorlage -= dt; if (d < 1.1 && p.vorlage < 1.1) p.vorlage = 0; else return }
-    const w = v > .4 && bv > .8 ? Math.abs(elfWinkel(Math.atan2(wx, wz) - Math.atan2(b.vx, b.vz))) : v > .4 ? 0 : bv > .6 ? 9 : 0, stillPasst = v < .4 && d < .62 && d > .28 && bv < .3;
-    if (b.y < .75 && d < reich && !stillPasst && (p.tb <= 0 || w > .38 && p.seitK > D.sofort || v > .4 && bv < 1 && d < .7 && p.seitK > .08)) kontakt(p, wx, wz, v, sprint);
+    const D = T.dribbling, d = Math.hypot(b.x - p.x, b.z - p.z), sp = Math.hypot(p.vx, p.vz); p.tb -= dt; p.seitK += dt;
+    if (p.vorlage > 0) { p.vorlage -= dt; p.am = false; if (d > D.verlorenVorlage) { p.vorlage = 0; return los() } if (d < 1.15 && p.seitK > .3) p.vorlage = 0; else return }
+    if (!p.am) { if (d > D.verloren) return los(); if (d < D.reichweite && b.y < .9 && p.tb <= 0) { p.am = true; p.dw = d > .15 ? Math.atan2(b.x - p.x, b.z - p.z) : p.ry; p.ph = 0; p.seitK = 0 } else return }
+    // Richtung: Der Ball geht mit dem Stick, der Körper folgt
+    const ziel = v > .4 ? Math.atan2(wx, wz) : p.dw, w = elfWinkel(ziel - p.dw), n = Math.min(Math.abs(w), elfMix(D.drehen, D.drehenSprint, sprint) * dt); if (Math.abs(w) > .5 && p.seitK > .16) { p.seitK = 0; p.fuss = -(p.fuss || 1); p.ph = 0; melde('kontakt', { p, v: sp }) } p.dw += Math.sign(w) * n;
+    const takt = p.eng ? D.taktEng : elfMix(D.takt, D.taktSprint, sprint), tempo_ = Math.min(1, sp / 4.5); p.ph += dt / takt * tempo_; if (p.ph >= 1) { p.ph -= 1; p.seitK = 0; p.fuss = -(p.fuss || 1); merke(p); melde('kontakt', { p, v: sp }) }
+    const vor = p.eng ? D.vorEng : elfMix(D.vor, D.vorSprint, sprint), hub = (p.eng ? .06 : elfMix(D.hub, D.hubSprint, sprint)) * (1.15 - .3 * p.w.drib) * tempo_; p.lage = (p.lage ?? vor) + (vor - (p.lage ?? vor)) * Math.min(1, dt * 9);
+    const l = p.lage + hub * Math.sin(p.ph * PI), X = p.x + p.vx * dt + Math.sin(p.dw) * l - b.x, Z = p.z + p.vz * dt + Math.cos(p.dw) * l - b.z, k = 1 - Math.exp(-dt * D.fest); let vx = X * k / dt, vz = Z * k / dt; const vb = Math.hypot(vx, vz), mx = Math.max(11, sp + 7); if (vb > mx) { vx *= mx / vb; vz *= mx / vb } b.vx = vx; b.vz = vz; b.dr = b.top = 0; if (b.y > .13) b.vy = Math.min(b.vy, -2); else { b.y = T.ball.radius; b.vy = 0 }
   }
   /** Freien Ball annehmen. Der Stick bestimmt die Richtung des ersten Kontakts */
   function annahme(p, rx, rz, v) {
     const A = T.annahme, rel = Math.hypot(b.vx - p.vx, b.vz - p.vz), dr = nah(p, gegner(p))[0], gut = .55 * p.w.drib + .45 * p.w.pass, h = Math.hypot(rx, rz), sp = Math.hypot(p.vx, p.vz);
     const f = elfKl((rel - 7) / 22, 0, 1) * (1.15 - gut) * A.fehler + (b.y > .6 ? .12 : 0) + (dr < 1.6 ? .1 * (1.2 - gut) : 0), wx = h > .1 ? rx / h : sp > 1 ? p.vx / sp : Math.sin(p.ry), wz = h > .1 ? rz / h : sp > 1 ? p.vz / sp : Math.cos(p.ry), e = gauss() * f * 1.1, cs = Math.cos(e), sn = Math.sin(e), vv = (h > .1 ? 2.1 + sp * .75 : .9 + sp * .5) + f * 5.5;
-    besitzer(p); b.vx = p.vx * .25 + (wx * cs - wz * sn) * vv; b.vz = p.vz * .25 + (wx * sn + wz * cs) * vv; b.vy = b.y > .4 ? -1.5 : 0; b.dr = b.top = 0; p.tb = .15; p.seitK = 0; melde('annahme', { p, v: rel }); void v;
+    besitzer(p); b.vx = p.vx * .25 + (wx * cs - wz * sn) * vv; b.vz = p.vz * .25 + (wx * sn + wz * cs) * vv; b.vy = b.y > .4 ? -1.5 : 0; b.dr = b.top = 0; p.tb = f > .25 ? .16 : .05; p.am = false; p.lage = undefined; p.seitK = 0; melde('annahme', { p, v: rel }); void v;
   }
 
   // ---------- Zielen ----------
@@ -260,7 +257,7 @@ function elfSim(c) {
       const d = Math.hypot(b.x - p.x, b.z - p.z); if (p.stun > 0 || p.cd > 0 || p.akt || b.y > 1) continue;
       if (!p.i) { if (d < 1.15 && strafraum(O.t, p.x, p.z)) { O.stun = .3; b.o = null; besitzer(p); b.y = .9; p.haelt = true; melde('gefangen', { p }); return } continue }
       if (d > Z.fuss) continue; const zwischen = (O.x - p.x) * (b.x - p.x) + (O.z - p.z) * (b.z - p.z) > 0 && dist(p, O) < d + .1; if (zwischen) continue;
-      const frei = dO > 1.02 ? 1 : 0, k = Z.passiv * (.55 + p.w.def - .45 * O.w.drib) * (O.trick > 0 ? .1 : 1) * (O.eng || O.sohle ? .5 : 1) * (mensch(O) ? 1 : 1);
+      const frei = dO > .92 ? 1 : 0, k = Z.passiv * (.55 + p.w.def - .45 * O.w.drib) * (O.trick > 0 ? .1 : 1) * (O.eng || O.sohle ? .5 : 1) * (mensch(O) ? 1 : 1);
       if (frei && d < dO - .15 && O.vorlage <= 0 || O.vorlage > 0 && d < dO || zuf() < k * dt * 8) { O.stun = .55; b.o = null; S.stat[p.t].zwei++; p.bilanz.zwei++; besitzer(p); b.vx = p.vx * .8 + gauss(); b.vz = p.vz * .8 + gauss(); p.tb = .1; p.frisch = .75; melde('gewonnen', { p, wie: 'steh' }); return } p.cd = Math.max(p.cd, .1);
     }
   }
@@ -276,7 +273,7 @@ function elfSim(c) {
     if (!p.t && (mensch(p) || p.du)) { S.du.l++; if (gut) S.du.lg++ } melde('trick', { p, gut, wie: art }); return true;
   }
   /** Ball während eines Tricks am Fuß führen: Er läuft auf einen Punkt neben dem Spieler zu */
-  const amFuss = (p, w, l) => { const X = p.x + p.vx * .05 + Math.sin(w) * l - b.x, Z = p.z + p.vz * .05 + Math.cos(w) * l - b.z, d = Math.hypot(X, Z) || 1, v = Math.min(11, d / .055); b.vx = X / d * v; b.vz = Z / d * v; b.y = TB_; b.vy = 0; p.seitK = .3; p.tb = .1 }, TB_ = T.ball.radius;
+  const amFuss = (p, w, l) => { const X = p.x + p.vx * .05 + Math.sin(w) * l - b.x, Z = p.z + p.vz * .05 + Math.cos(w) * l - b.z, d = Math.hypot(X, Z) || 1, v = Math.min(11, d / .055); b.vx = X / d * v; b.vz = Z / d * v; b.y = TB_; b.vy = 0; p.seitK = .3; p.tb = 0; p.am = true; p.dw = w }, TB_ = T.ball.radius;
   function trickLauf(p, dt) {
     const t = p.trickN - p.trick, a = p.trickArt, w = p.trickW, ende = p.trick <= dt * 1.5;
     if (a === 'lupfer') { /* Ball fliegt, der Spieler läuft am Gegner vorbei zum Landepunkt */ const dx = b.x + b.vx * .12 - p.x, dz = b.z + b.vz * .12 - p.z, hv = Math.hypot(b.vx, b.vz), vor = (b.x - p.x) * Math.sin(w) + (b.z - p.z) * Math.cos(w); lenke(p, dx, dz, Math.min(vSprint(p), Math.max(1.5, hv + (vor - .75) * 3.2)), dt, 1.3); if (b.y < .7 && t > .35 && Math.hypot(b.x - p.x, b.z - p.z) < 1.15) { p.trick = 0; p.seitK = 9; p.tb = 0 } else if (ende) { p.trick = 0; p.vorlage = 1 } return }
@@ -284,7 +281,7 @@ function elfSim(c) {
     if (a === 'roulette') { lenke(p, Math.sin(w), Math.cos(w), Math.max(3.6, Math.min(4.6, p.trickV)), dt, 2); amFuss(p, w + Math.sin(t / p.trickN * PI) * .9 * p.trickS, .42) }
     else if (a === 'zurueck') { lenke(p, Math.sin(w), Math.cos(w), 3.6, dt, 2); amFuss(p, p.trickH + (p.trickW - p.trickH) * elfKl(t / p.trickN * 1.3, 0, 1), .42) }
     else { const vor = t < .27; lenke(p, Math.sin(vor ? p.trickH : w), Math.cos(vor ? p.trickH : w), vor ? Math.max(1.6, p.trickV * .62) : vSprint(p) * .95, dt, 2.4); amFuss(p, vor ? p.trickH : w, vor ? .5 : .62) }
-    if (ende) { p.trick = 0; p.tb = 0; p.seitK = 9; const v = Math.max(4.2, Math.hypot(p.vx, p.vz)); p.vx = Math.sin(w) * v; p.vz = Math.cos(w) * v; kontakt(p, Math.sin(w), Math.cos(w), vSprint(p) * .9, .5) }
+    if (ende) { p.trick = 0; p.tb = 0; p.seitK = 9; const v = Math.max(4.2, Math.hypot(p.vx, p.vz)); p.vx = Math.sin(w) * v; p.vz = Math.cos(w) * v; kontakt(p, Math.sin(w), Math.cos(w)) }
   }
 
   // ---------- Torwart ----------
@@ -292,7 +289,7 @@ function elfSim(c) {
   function hecht(k, dx, y, t) { const s = Math.sign(dx) || 1; k.akt = { art: 'hecht', t: 0, n: Math.max(.55, t + .3), seite: s, dx, y, weit: elfKl(Math.abs(dx), 0, 3.6), dauer: Math.max(.2, t), v: 0 }; melde('hecht', { p: k }) }
   function torwart(p, dt) {
     const t = p.t, g = gz(1 - t), s = S.schuss, W = T.torwart, wert = p.w.tor ?? p.w.def; if (p.akt?.art === 'hecht') { const a = p.akt, vm = W.sprungTempo + W.sprungPlus * wert, rest = Math.max(0, a.weit - W.arm * .82 - a.ge); if (a.ge == null) a.ge = 0; if (rest > 0 || a.ge === 0) { a.v = Math.min(vm, a.v + W.sprungBeschl * dt); const w = Math.min(a.v * dt, Math.max(0, a.weit - W.arm * .82 - a.ge)); a.ge += w; p.vx = a.seite * w / dt; p.vz = 0 } else { p.vx *= .9; p.vz = 0 } return }
-    if (b.o === p) { p.haelt = strafraum(1 - t, p.x, p.z); lenke(p, 0, 0, 0, dt); b.x = p.x + Math.sin(p.ry) * .32; b.z = p.z + Math.cos(p.ry) * .32; b.y = p.haelt ? 1.05 : .11; b.vx = b.vy = b.vz = 0; p.halt = (p.halt || 0) + dt; p.ry += elfWinkel(Math.atan2(0, vorn(t)) - p.ry) * Math.min(1, dt * 6); if (!mensch(p) && p.halt > 1.1 || p.halt > 6) return abwurf(p); return } p.haelt = false;
+    if (b.o === p) { p.haelt = strafraum(1 - t, p.x, p.z); lenke(p, 0, 0, 0, dt); b.x = p.x + Math.sin(p.ry) * .32; b.z = p.z + Math.cos(p.ry) * .32; b.y = p.haelt ? 1.05 : .11; b.vx = b.vy = b.vz = 0; p.halt = (p.halt || 0) + dt; p.ry += elfWinkel(Math.atan2(0, vorn(t)) - p.ry) * Math.min(1, dt * 6); if (!mensch(p) && p.halt > 1.1 || p.halt > 2.2 && !S.stick || p.halt > 6) return abwurf(p); if (mensch(p) && S.stick && p.haelt && p.halt > .4) { const u = U({ t, z: p.z + S.stick.z * .3 }); if (Math.abs(p.x + S.stick.x * .3) < 19 && u > .6 && u < 15.5) lenke(p, S.stick.x, S.stick.z, 3.2, dt) } return } p.haelt = false;
     if (s && s.t !== t && !b.o) {
       const vz = b.vz * -vorn(t); // Tempo zum Tor
       if (vz > 2) { const alter = S.zeit - s.t0, reakt = s.elf ? (p.elf ? p.elf.t - s.t0 : .2) : W.reaktion - W.reaktionPlus * (.55 * wert + .45 * Q[t]);
@@ -452,7 +449,7 @@ function elfSim(c) {
   function stellen(p, dt, O, hart, dran = false) {
     const g = { x: 0, z: gz(1 - p.t) }, A = gesehen(p.t), rk = (T.ki.reaktion - T.ki.reaktionPlus * Q[p.t]) * .55, ax = A.x + A.vx * rk, az = A.z + A.vz * rk, l = Math.hypot(g.x - ax, g.z - az) || 1, ex = (g.x - ax) / l, ez = (g.z - az) / l, d = dist(p, O), db = Math.hypot(b.x - p.x, b.z - p.z), davor = (p.x - O.x) * ex + (p.z - O.z) * ez, v = vSprint(p), q = dran ? .7 : Q[p.t];
     // Zustechen, wenn der Ball freiliegt. Schwächere stechen oft zur falschen Zeit
-    p.stich = (p.stich ?? .6) - dt; const frei = Math.hypot(b.x - O.x, b.z - O.z); if (!dran && p.stich < 0 && db < T.zweikampf.stehReich + .25 && O.i && O.frisch <= 0) { const box = strafraum(O.t, p.x, p.z), gut = frei > .66 ? .3 + .4 * q : .05 + .16 * (1 - q); p.stich = .22 + .5 * (1 - q) * zuf() + (box ? .2 : 0); if (zuf() < gut * (hart ? 1.25 : 1) * (davor > -.3 ? 1 : .35)) { p.stich = 1.9 + zuf() * 1.3 - .7 * q; return void starteTackle(p, 'steh') } }
+    p.stich = (p.stich ?? .6) - dt; const frei = Math.hypot(b.x - O.x, b.z - O.z); if (!dran && p.stich < 0 && db < T.zweikampf.stehReich + .25 && O.i && O.frisch <= 0) { const box = strafraum(O.t, p.x, p.z), gut = frei > .57 ? .34 + .5 * q : .06 + .16 * (1 - q); p.stich = .22 + .5 * (1 - q) * zuf() + (box ? .2 : 0); if (zuf() < gut * (hart ? 1.25 : 1) * (davor > -.3 ? 1 : .35)) { p.stich = 1.7 + zuf() * 1.1 - .9 * q; return void starteTackle(p, 'steh') } }
     if (davor < -.4 || d > 5.5) { const f = elfKl(d / v * .8, .1, 1.1); return geh(p, ax + A.vx * f + ex * 1.4, az + A.vz * f + ez * 1.4, eil(p, 1), dt) }
     const w = hart ? .75 : T.ki.pressen + (1 - q) * .5, vv = Math.hypot(A.vx, A.vz); lenke(p, ax + A.vx * .22 + ex * w - p.x, az + A.vz * .22 + ez * w - p.z, Math.min(eil(p, 1), Math.hypot(ax + A.vx * .22 + ex * w - p.x, az + A.vz * .22 + ez * w - p.z) * 4 + vv * .8), dt);
   }
@@ -489,11 +486,12 @@ function elfSim(c) {
   }
   T.dribbling_ = T.spieler.ballTempo;
   /** Während des Ausholens: zum Ball, damit der Fuß ihn auch erreicht. Der Körper bleibt in Bewegung */
-  function zumBall(p, dt, s) { const dx = b.x + b.vx * .08 - p.x, dz = b.z + b.vz * .08 - p.z, d = Math.hypot(dx, dz), sp = Math.hypot(p.vx, p.vz); if (p.akt.art === 'power' && d < .9) return lenke(p, 0, 0, 0, dt); if (d > .75) return lenke(p, dx, dz, Math.max(4.5, Math.min(vSprint(p), sp + 2)), dt, 1.4); lenke(p, s ? s.x : p.vx, s ? s.z : p.vz, sp * .86, dt) }
+  function zumBall(p, dt, s) { const dx = b.x + b.vx * .08 - p.x, dz = b.z + b.vz * .08 - p.z, d = Math.hypot(dx, dz), sp = Math.hypot(p.vx, p.vz); if (p.akt.art === 'power' && d < .9) return lenke(p, 0, 0, 0, dt); if (d > .75) return lenke(p, dx, dz, Math.max(4.5, Math.min(vSprint(p), sp + 2)), dt, 1.4); lenke(p, s ? s.x : p.vx, s ? s.z : p.vz, Math.max(sp * .97, s ? 2 : 0), dt) }
   /** Laufen mit Ball: Die Beine folgen dem Ball, wenn er weiter weg liegt */
   function fuehren(p, dt, wx, wz, v, sprint) {
     const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz); let x = wx, z = wz, vv = v; if (p.trick > 0) return trickLauf(p, dt); if (p.sohle) { if (v > .4) { p.sohle = false; p.tb = 0; p.seitK = 9 } else { const n = Math.exp(-13 * dt); p.vx *= n; p.vz *= n; return amFuss(p, p.trickH, .34) } }
-    const weg = d > .75 ? elfKl((d - .75) / 1.3, 0, 1) : 0; if (weg) { x = x * (1 - weg * .75) + dx / d * weg * .95; z = z * (1 - weg * .75) + dz / d * weg * .95; if (vv < 2) vv = Math.min(5, d * 3) } if (p.vorlage > 0) { x = dx / (d || 1); z = dz / (d || 1); vv = eil(p, 1) }
+    if (p.vorlage > 0) { x = dx / (d || 1); z = dz / (d || 1); vv = vSprint(p); p.sprintet = true }
+    else if (!p.am && d > .8) { const f = .85; x = wx * (1 - f) + dx / d * f; z = wz * (1 - f) + dz / d * f; vv = Math.max(v, Math.min(vSprint(p), Math.hypot(b.vx, b.vz) + 2.5)) }
     lenke(p, x, z, vv, dt, T.spieler.ballWenden); dribble(p, dt, wx, wz, v, sprint)
   }
 
@@ -512,7 +510,7 @@ function elfSim(c) {
     if (['pass', 'steil', 'schuss'].includes(f.art) && !(b.o && b.o.t)) { S.puffer = { f, bis: S.zeit + (b.ziel === p || !b.o ? T.eingabe.pufferAnnahme : T.eingabe.puffer) }; return true } if (f.art === 'schicken' && b.o && !b.o.t) return schicken(b.o, f); return false;
   };
   function finte(p) { if (p.akt) return false; p.akt = { art: 'finte', t: 0, n: .3 }; let gut = false; for (const q of gegner(p)) if (dist(p, q) < 3.4 && zuf() < .62 - .3 * Q[q.t]) { q.stun = Math.max(q.stun, .36); q.taumelt = 1; gut = true } const k = torw(1 - p.t); if (U(p) > 84 && zuf() < .45 - .3 * Q[k.t]) k.stun = Math.max(k.stun, .2); if (!p.t) { S.du.l++; if (gut) S.du.lg++ } melde('trick', { p, gut, finte: true }); return true }
-  function vorlegen(p) { if (Math.hypot(p.vx, p.vz) < 2) return trick(p, 'zurueck'); const s = S.stick, sp = Math.hypot(p.vx, p.vz), wx = s ? s.x : Math.sin(p.ry), wz = s ? s.z : Math.cos(p.ry), d = Math.hypot(b.x - p.x, b.z - p.z); if (d > 1.7) return false; const v = sp + T.dribbling.vorlage; b.vx = wx * v; b.vz = wz * v; p.vorlage = 1.7; p.seitK = 0; melde('kontakt', { p, v, vor: 1 }); return true }
+  function vorlegen(p) { if (Math.hypot(p.vx, p.vz) < 2) return trick(p, 'zurueck'); const s = S.stick, sp = Math.hypot(p.vx, p.vz), wx = s ? s.x : Math.sin(p.ry), wz = s ? s.z : Math.cos(p.ry), d = Math.hypot(b.x - p.x, b.z - p.z); if (d > 1.7) return false; const v = sp + T.dribbling.vorlage; b.vx = wx * v; b.vz = wz * v; p.vorlage = 1.9; p.am = false; p.seitK = 0; melde('kontakt', { p, v, vor: 1 }); return true }
   function schicken(p, f) { const m = partner(p, f.rx ?? 0, f.rz ?? vorn(p.t), 'steil', .3); if (!m) return false; const li = abseitsLinie(p.t); m.lauf = { x: elfKl(m.x * .8, -29, 29), z: zu(p.t, Math.min(99, Math.max(li + 9, U(m) + 14))), bis: S.zeit + 2.6, tief: true }; S.passZiel = m; melde('schicken', { m }); return true }
 
   // ---------- Spielerwechsel ----------
@@ -530,9 +528,9 @@ function elfSim(c) {
   let stillT = 0;
   function selbst(p, dt) {
     const s = S.stick, hat = b.o === p, spr = S.sprint ? 1 : 0; p.eng = S.eng && hat;
-    if (hat) { if (!p.i) return torwart(p, dt); p.halt += dt; const v = !s ? 0 : (spr && !p.eng ? eil(p, 1) : vTrab(p) * Math.max(.45, s.l)) * T.spieler.ballTempo * (p.eng ? T.dribbling.eng : 1); if (p.akt && !p.akt.frei) return zumBall(p, dt, s); fuehren(p, dt, s ? s.x : 0, s ? s.z : 0, v, spr && s ? 1 : 0); S.du.m += Math.hypot(p.vx, p.vz) * dt; return }
+    if (hat) { if (!p.i) return torwart(p, dt); p.halt += dt; const v = !s ? 0 : (spr && !p.eng ? eil(p, 1) : vTrab(p) * s.l) * T.spieler.ballTempo * (p.eng ? T.dribbling.eng : 1); if (p.akt && !p.akt.frei) return zumBall(p, dt, s); fuehren(p, dt, s ? s.x : 0, s ? s.z : 0, v, spr && s ? 1 : 0); S.du.m += Math.hypot(p.vx, p.vz) * dt; return }
     if (p.akt && ['steh', 'hart', 'graetsch'].includes(p.akt.art)) return;
-    if (!b.o) { /* Der Ball kommt zu dir: Die Figur geht ihm entgegen, der Stick hilft mit und bestimmt den ersten Kontakt */ const [t, x, z] = treff(p, p.akt && !p.akt.frei || S.puffer?.f.art === 'schuss' ? 2.2 : 1.2), mein = b.ziel === p || b.ziel == null && (!s || t < 1.6 && (x - p.x) * s.x + (z - p.z) * s.z > .35 * Math.hypot(x - p.x, z - p.z)); if (mein) { const d = Math.hypot(x - p.x, z - p.z), v = d > 1.2 || t < .5 ? eil(p, d / Math.max(.12, t) > vTrab(p) * .92 || spr ? 1 : .95) : vTrab(p); return geh(p, x + (s ? s.x * .25 : 0), z + (s ? s.z * .25 : 0), v, dt) } }
+    if (!b.o) { /* Der Ball kommt zu dir: Die Figur geht ihm entgegen, der Stick hilft mit und bestimmt den ersten Kontakt */ const [t, x, z] = treff(p, p.akt && !p.akt.frei || S.puffer?.f.art === 'schuss' ? 2.2 : 1.2), db_ = Math.hypot(b.x - p.x, b.z - p.z), mein = b.ziel === p || db_ < 3.2 || b.ziel == null && (!s || t < 1.8 && (x - p.x) * s.x + (z - p.z) * s.z > .1 * Math.hypot(x - p.x, z - p.z)); if (mein) { const d = Math.hypot(x - p.x, z - p.z), v = d > 1.2 || t < .5 ? eil(p, d / Math.max(.12, t) > vTrab(p) * .92 || spr ? 1 : .95) : vTrab(p); if (d < .25) return lenke(p, b.x - p.x, b.z - p.z, 2.2, dt); return lenke(p, x - p.x, z - p.z, Math.min(v, Math.max(2.6, d / Math.max(.1, t) * 1.05)), dt, 1.5) } }
     const O = b.o; if (O?.t && spr && s && dist(p, O) < 4.2 && (O.x - p.x) * s.x + (O.z - p.z) * s.z > .3 * dist(p, O)) { /* Sprint neben dem Gegner: enger Druck */ const f = elfKl(dist(p, O) / 9, .06, .4), X = b.x + O.vx * f, Z = b.z + O.vz * f; const l = Math.hypot(X - p.x, Z - p.z) || 1; lenke(p, (X - p.x) / l * .6 + s.x * .4, (Z - p.z) / l * .6 + s.z * .4, eil(p, 1), dt); if (Math.hypot(b.x - p.x, b.z - p.z) < 1 && (p.stich = (p.stich ?? 0) - dt) < 0) { p.stich = .5; starteTackle(p, 'steh') } return }
     if (s) { stillT = 0; return lenke(p, s.x, s.z, spr ? eil(p, 1) : vTrab(p) * s.l, dt) } stillT += dt; if (!p.i) return torwart(p, dt); if (O && O.t && stillT > .45) return stellen(p, dt, O, false, true); if (O && !O.t && stillT > .6) { const [x, z] = anbieten(p); return geh(p, x, z, vTrab(p), dt) } lenke(p, 0, 0, 0, dt);
   }
@@ -555,7 +553,8 @@ function elfSim(c) {
     else { rang = new Map(); const E = M[1 - O.t].filter(p => p.i && p.stun <= 0 && !(mensch(p) && (S.stick || S.sprint))).map(p => [dist(p, O) + (105 - U(p) < U(O) - 1 ? 3 : 0), p]).sort((a, c_) => a[0] - c_[0]); E.slice(0, 2).forEach((e, k) => rang.set(e[1], k)); if (!O.t === false && c.mensch && S.aktiv && !S.pressen && rang.get(E[0]?.[1]) === 0 && dist(S.aktiv, O) < 7 && S.stick) { rang.set(E[0][1], 1); if (E[1]) rang.delete(E[1][1]) } }
     for (const p of L.slice()) {
       if (S.ruhe || S.jubel > 0) break; aktion(p, dt); if (S.ruhe || S.jubel > 0) break; const a = p.akt;
-      if (a && ['steh', 'hart', 'graetsch'].includes(a.art)) continue; if (p.stun > 0) { const n = Math.exp(-7 * dt); p.vx *= n; p.vz *= n; if (b.o === p && p.stun > .3) { b.o = null; los() } continue }
+      if (a && ['steh', 'hart', 'graetsch'].includes(a.art)) continue; if (p.stun > 0 && mensch(p) && p.i && !p.liegt && !p.faellt) { p.stun = Math.max(0, Math.min(p.stun, .34) - dt * .4); if (S.stick) lenke(p, S.stick.x, S.stick.z, vTrab(p) * .72, dt); continue }
+      if (p.stun > 0) { const n = Math.exp(-7 * dt); p.vx *= n; p.vz *= n; if (b.o === p && p.stun > .3) { b.o = null; los() } continue }
       if (mensch(p)) { selbst(p, dt); continue } if (!p.i) { torwart(p, dt); if (b.o !== p && a && !a.frei && a.art === 'hecht') continue; continue }
       if (b.o === p) { p.halt += dt; denken(p, dt); continue }
       if (!b.o && J) { const j = J[p.t]; if (b.ziel === p) { const [, x, z] = treff(p, U(p) > 86 ? 2 : 1.1); geh(p, x, z, eil(p, 1), dt); if (U(p) > 84 && !p.akt) volleyKI(p); continue } if (j[1] === p) { geh(p, j[2][1], j[2][2], eil(p, 1), dt); if (p.t !== b.l1?.t && j[2][0] < .2 && !p.akt && Math.hypot(b.vx, b.vz) > 9 && zuf() < .02) starteTackle(p, 'steh'); continue } }
@@ -565,7 +564,7 @@ function elfSim(c) {
       if (S.zeit > (p.anT || 0)) { p.anT = S.zeit + .4 + zuf() * .3; p.an = anbieten(p) } const [x, z] = p.an || platz(p), d = Math.hypot(x - p.x, z - p.z); halte(p, x, z, d > 12 ? 1 : d > 5 ? .8 : .5, dt)
     }
     if (S.ruhe || S.jubel > 0) return; koerper(); ausdauer(dt); gang(dt);
-    if (b.o) { const p = b.o; if (p.i || !p.haelt) { elfFlug(b, dt, T); if (b.o === p && !(p.vorlage > 0) && !(p.trick > 0) && b.y < .2) { const h = Math.hypot(b.vx, b.vz), n = Math.max(0, h - T.dribbling.bremse * dt * .8) / (h || 1); b.vx *= n; b.vz *= n } if (p.i) { gedraenge(dt); if (b.o && raus(b.ox, b.oy, b.oz)) { b.o = null; return } } } } else if (freierBall(dt)) { if (S.jubel > 0 || S.ruhe) return }
+    if (b.o) { const p = b.o; if (p.i || !p.haelt) { elfFlug(b, dt, T); if (p.i) { gedraenge(dt); if (b.o && raus(b.ox, b.oy, b.oz)) { b.o = null; return } } } } else if (freierBall(dt)) { if (S.jubel > 0 || S.ruhe) return }
     if (c.mensch && b.o && !b.o.t && b.o !== S.aktiv) S.aktiv = b.o;
   };
   /** Direktabnahme der KI bei Flanken und Rückpässen */

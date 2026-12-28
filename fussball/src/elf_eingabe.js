@@ -34,7 +34,7 @@ function elfStick(T) {
   s.runter = (x, y, t) => { s.eng = kurz && t - letzte < E.doppelt; s.an = true; s.mx = x; s.my = y; s.x = s.y = 0; s.t0 = t; s.weit = 0 };
   s.zug = (x, y) => { let dx = x - s.mx, dy = y - s.my, l = Math.hypot(dx, dy); s.weit = Math.max(s.weit, l); const R = E.stickWeg; if (l > R * 1.25) { const f = (l - R * 1.25) / l; s.mx += dx * f; s.my += dy * f; dx = x - s.mx; dy = y - s.my; l = Math.hypot(dx, dy) } const k = Math.min(1, l / R) / (l || 1); s.x = dx * k; s.y = dy * k };
   s.hoch = t => { kurz = t - s.t0 < .22 && s.weit < 14; letzte = t; s.an = s.eng = false; s.x = s.y = 0; return kurz };
-  s.wert = () => { const l = Math.hypot(s.x, s.y); return l < E.totzone ? null : { x: s.x / l, y: s.y / l, l: Math.min(1, (l - E.totzone) / (.82 - E.totzone)) } }; return s;
+  s.wert = () => { const l = Math.hypot(s.x, s.y); return l < E.totzone ? null : { x: s.x / l, y: s.y / l, l: l > E.voll ? 1 : .55 + .45 * (l - E.totzone) / (E.voll - E.totzone) } }; return s;
 }
 /** Wischbahn auf dem Feld auswerten: Länge, Tempo (Bildhöhen je Sekunde), Bogen von -1 bis 1 (rechts positiv) */
 function elfBahn(P, sek, hoehe) { const a = P[0], e = P[P.length - 1], l = Math.hypot(e[0] - a[0], e[1] - a[1]); if (!l) return { l: 0, tempo: 0, bogen: 0 }; const nx = -(e[1] - a[1]) / l, ny = (e[0] - a[0]) / l; let w = 0; for (const p of P) { const d = (p[0] - a[0]) * nx + (p[1] - a[1]) * ny; if (Math.abs(d) > Math.abs(w)) w = d } return { l, tempo: l / hoehe / Math.max(.03, sek), bogen: Math.max(-1, Math.min(1, -w / l * 4)) } }

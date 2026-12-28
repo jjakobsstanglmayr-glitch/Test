@@ -3,13 +3,13 @@
 // Im Spiel änderbar: Pause, Entwickler. Dort auch speichern, laden und als Text kopieren.
 const ELF_STANDARD = {
   spieler: {
-    trab: 4.1, trabPlus: .6,          // Lauftempo ohne Sprint, Grundwert und Anteil durch den Wert Tempo
-    sprint: 5.9, sprintPlus: 1.5,     // Sprinttempo
-    beschl: 9.5, beschlPlus: 3.5,        // Antritt
-    bremsen: 15,                      // Stehenbleiben
-    wenden: 19,                       // Querbeschleunigung: bestimmt den Wendekreis (Radius = v² / wenden)
+    trab: 5.3, trabPlus: .7,          // Lauftempo ohne Sprint, Grundwert und Anteil durch den Wert Tempo
+    sprint: 7.1, sprintPlus: 1.7,     // Sprinttempo
+    beschl: 15, beschlPlus: 4,        // Antritt
+    bremsen: 22,                      // Stehenbleiben
+    wenden: 30,                       // Querbeschleunigung: bestimmt den Wendekreis (Radius = v² / wenden)
     kehrt: 2.05,                      // ab diesem Winkel wird erst gebremst, dann gedreht
-    ballTempo: .93,                   // Tempo mit Ball
+    ballTempo: .95,                   // Tempo mit Ball
     ballWenden: .9,
     muedeTempo: .1,                   // so viel Tempo fehlt mit leerer Ausdauer
     sprintKosten: .0125, erholung: .0045, // Ausdauer je Sekunde (bei 3 Minuten je Halbzeit)
@@ -21,13 +21,14 @@ const ELF_STANDARD = {
     sprung: .58, sprungBremse: .84, pfosten: .68
   },
   dribbling: {
-    reichweite: 1.0, reichweiteSprint: 1.45,
-    takt: .4, taktSprint: .62, taktEng: .24,       // Zeit zwischen zwei Ballkontakten
-    vor: .5, vorSprint: .74, vorEng: .38, bremse: 10, // so weit liegt der Ball beim nächsten Kontakt vor dem Spieler
-    verloren: 3.4, verlorenVorlage: 9,
-    vorlage: 5.2, eng: .62, sofort: .1              // sofort: kürzester Abstand zweier Kontakte bei Richtungswechsel
+    reichweite: 1.25, verloren: 5, verlorenVorlage: 11,
+    takt: .36, taktSprint: .5, taktEng: .24,        // Zeit zwischen zwei Ballkontakten
+    vor: .48, vorSprint: .62, vorEng: .38,          // so weit liegt der Ball beim Kontakt vor dem Spieler
+    hub: .24, hubSprint: .58,                       // so weit rollt er dazwischen zusätzlich voraus
+    drehen: 15, drehenSprint: 9.5, fest: 26,        // wie schnell der Ball mit dem Stick herumkommt; fest: Führung am Fuß
+    vorlage: 5.2, eng: .66
   },
-  annahme: { reichweite: .82, hilfe: .28, fehler: .85, brust: 1.45, kopf: 2.55 },
+  annahme: { reichweite: .82, hilfe: .28, fehler: .55, brust: 1.45, kopf: 2.55 },
   pass: {
     ankunft: 8.4, scharf: 13, steil: 5.4, ausholen: .07, ausholenHoch: .13,
     winkel: 2.5, weg: .8, gedeckt: .22, abseits: 1.1,  // Zielwahl: Gewicht von Stickrichtung, freiem Weg, Bewachung, Abseits
@@ -40,13 +41,13 @@ const ELF_STANDARD = {
     streuung: .1, ueberladen: 1.7, druck: .45, schwach: 1.4, balance: .5
   },
   zweikampf: {
-    fuss: .64, passiv: .07, stehReich: 1.3, stehDauer: .3, stehPause: .34, stehErfolg: .42,
+    fuss: .64, passiv: .07, stehReich: 1.3, stehDauer: .3, stehPause: .34, stehErfolg: .5,
     hartReich: 1.8, hartDauer: .44, hartPause: .72, hartFoul: .5,
-    graetschTempo: 7.8, graetschDauer: .62, graetschPause: .85, graetschReich: 1.35, graetschFoul: .62,
+    graetschTempo: 9, graetschDauer: .62, graetschPause: .85, graetschReich: 1.35, graetschFoul: .62,
     gerangel: .38, wertGewicht: .55, taumeln: .42, trickErfolg: .72
   },
   torwart: {
-    reaktion: .3, reaktionPlus: .15, sprungTempo: 4.1, sprungPlus: 1.2, sprungBeschl: 15,
+    reaktion: .3, reaktionPlus: .15, sprungTempo: 4.4, sprungPlus: 1.2, sprungBeschl: 15,
     arm: .98, koerper: .4, fangen: 19, patzer: .035, raus: 13, lesen: .55
   },
   ki: {
@@ -57,7 +58,7 @@ const ELF_STANDARD = {
   },
   eingabe: {
     puffer: .2, pufferAnnahme: .75,     // Befehl vor der Ballannahme; länger, wenn der Ball schon zu dir unterwegs ist
-    totzone: .14, stickWeg: 46, wischWeg: 24, halten: .24, doppelt: .3, passLaden: .55
+    totzone: .14, voll: .42, stickWeg: 46, wischWeg: 24, halten: .24, doppelt: .3, passLaden: .55
   },
   kamera: { hoehe: 14.6, abstand: 25.5, blick: 27, vor: 5, folgen: 3.2, tornah: .16, wackeln: 1 },
   regeln: { halbzeit: 180, warten: 8, foul: 1, gelb: .32, abseits: 1 }
@@ -65,5 +66,5 @@ const ELF_STANDARD = {
 /** Gespeicherte Änderungen über die Standardwerte legen. Unbekannte Namen werden ignoriert */
 function elfTuneMisch(ziel, von) { for (const g in ziel) for (const k in ziel[g]) { const v = von?.[g]?.[k]; if (typeof v === 'number' && isFinite(v)) ziel[g][k] = v } return ziel }
 const elfTuneNeu = von => elfTuneMisch(JSON.parse(JSON.stringify(ELF_STANDARD)), von);
-const ELF_TUNE = elfTuneNeu((() => { try { return JSON.parse(localStorage.getItem('elf11-werte')) } catch { return null } })());
+const ELF_TUNE = elfTuneNeu((() => { try { return JSON.parse(localStorage.getItem('elf11-werte2')) } catch { return null } })());
 if (typeof module !== 'undefined') module.exports = { ELF_STANDARD, ELF_TUNE, elfTuneNeu, elfTuneMisch };
